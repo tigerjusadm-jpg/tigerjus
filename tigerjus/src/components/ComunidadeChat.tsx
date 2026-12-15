@@ -202,7 +202,7 @@ export default function ComunidadeChat(props: any) {
   return (
     <div style={{ flex: 1, display: 'flex', height: 'calc(100vh - 60px)', minHeight: 0 }}>
       <div style={{ flex: 1, display: 'flex', flexDirection: 'column', minWidth: 0 }}>
-        <div style={{ padding: '14px 20px 10px', borderBottom: '1px solid rgba(255,255,255,0.06)', display: 'flex', alignItems: 'center', gap: 12 }}>
+        <div className="tj-chat-head" style={{ padding: '14px 20px 10px', borderBottom: '1px solid rgba(245,166,35,0.22)', display: 'flex', alignItems: 'center', gap: 12 }}>
           <div style={{ flex: 1 }}>
             <h1 style={{ fontFamily: 'var(--font-display)', fontSize: 'clamp(19px,4vw,25px)', fontWeight: 900, display: 'flex', alignItems: 'center', gap: 10 }}>
               Comunidade <span style={{ color: 'var(--gold)' }}>Tiger</span>

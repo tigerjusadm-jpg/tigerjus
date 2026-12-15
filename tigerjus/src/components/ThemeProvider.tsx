@@ -29,7 +29,7 @@ export default function ThemeProvider({ children }: { children: React.ReactNode 
 
     // ── 1) Aplica tokens do tema preset (comportamento atual preservado) ──
     // Se o usuário ativou o Claro, usa 'claro'; senão, usa o tema do admin.
-    const themeName = claroAtivo ? 'claro' : (settings.background_style || 'tech')
+    const themeName = claroAtivo ? 'claro' : (settings.background_style || 'tigre')
     const theme = getTheme(themeName)
     Object.entries(theme).forEach(([key, value]) => {
       root.style.setProperty(key, value)
@@ -59,6 +59,8 @@ export default function ThemeProvider({ children }: { children: React.ReactNode 
     root.style.setProperty('--field-fg',     claroAtivo ? '#1C1C1A'  : '#F5F0E8')
     root.style.setProperty('--field-scheme', claroAtivo ? 'light'    : 'dark')
     root.setAttribute('data-user-theme', claroAtivo ? 'claro' : 'escuro')
+    // Nome do tema ativo: ativa os detalhes visuais da identidade Tigre no CSS.
+    root.setAttribute('data-theme-name', themeName)
 
     // ── 3) Aplica card glow ──
     if (!settings.card_glow_enabled) {

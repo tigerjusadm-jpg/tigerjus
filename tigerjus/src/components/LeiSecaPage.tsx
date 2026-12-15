@@ -1,4 +1,5 @@
 'use client'
+import PageHero from '@/components/tigre/PageHero'
 import { useState, useEffect } from 'react'
 import { supabase } from '@/lib/supabase'
 
@@ -177,15 +178,9 @@ export default function LeiSecaPage() {
   if (!slugAberta) {
     const q = busca.trim()
     return (
-      <div style={{ maxWidth: 760, margin: '0 auto', padding: '4px' }}>
-        <div style={{ marginBottom: 12 }}>
-          <h1 style={{ fontFamily: 'var(--font-display)', fontSize: 26, fontWeight: 900, color: 'var(--gold)', display: 'flex', alignItems: 'center', gap: 10, margin: 0 }}>
-            📜 Lei Seca
-          </h1>
-          <p style={{ fontSize: 14, color: 'var(--text-muted)', marginTop: 6, lineHeight: 1.6 }}>
-            Digite um tema, palavra ou número de artigo para buscar em todas as leis — ou escolha uma lei abaixo para navegar.
-          </p>
-        </div>
+      <div style={{ maxWidth: 980, margin: '0 auto', padding: '4px' }}>
+        <PageHero titulo="Lei Seca" emoji="📜" arte="justica"
+          subtitulo="Digite um tema, palavra ou número de artigo para buscar em todas as leis — ou escolha uma lei abaixo para navegar." />
 
         <input
           value={busca}
@@ -221,18 +216,17 @@ export default function LeiSecaPage() {
                 return (
                   <button
                     key={l.lei_slug}
+                    className="tj-glass tj-skin tj-click"
                     onClick={() => abrirLei(l)}
-                    style={{ ...card, padding: 16, display: 'flex', alignItems: 'center', gap: 14, cursor: 'pointer', textAlign: 'left', width: '100%', transition: 'transform 0.15s, border-color 0.15s' }}
-                    onMouseEnter={e => { e.currentTarget.style.transform = 'translateY(-2px)'; e.currentTarget.style.borderColor = 'var(--gold)' }}
-                    onMouseLeave={e => { e.currentTarget.style.transform = 'translateY(0)'; e.currentTarget.style.borderColor = 'var(--tj-card-border,rgba(99,130,200,0.18))' }}
+                    style={{ padding: '16px 18px', display: 'flex', alignItems: 'center', gap: 16, cursor: 'pointer', textAlign: 'left', width: '100%' }}
                   >
-                    <div style={{ fontSize: 34, lineHeight: 1 }}>{meta.icone}</div>
+                    <div className="tj-lei-icone">{meta.icone}</div>
                     <div style={{ flex: 1, minWidth: 0 }}>
-                      <div style={{ fontSize: 16, fontWeight: 800, color: 'var(--white)' }}>{meta.curto}</div>
-                      <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 2 }}>{l.lei_nome}</div>
-                      <div style={{ fontSize: 11, color: 'var(--gold)', marginTop: 6, fontWeight: 700 }}>{l.total_artigos} artigos</div>
+                      <div style={{ fontFamily: 'var(--font-display)', fontSize: 19, fontWeight: 900, color: 'var(--white)' }}>{meta.curto}</div>
+                      <div style={{ fontSize: 12.5, color: 'var(--text-muted)', marginTop: 2 }}>{l.lei_nome}</div>
+                      <span className="tj-chip" style={{ marginTop: 8, padding: '3px 10px' }}>{l.total_artigos} artigos</span>
                     </div>
-                    <div style={{ color: 'var(--gold)', fontSize: 20, fontWeight: 700 }}>→</div>
+                    <span className="tj-seta" style={{ width: 34, height: 34, fontSize: 16 }}>→</span>
                   </button>
                 )
               })}
@@ -248,7 +242,7 @@ export default function LeiSecaPage() {
   const totalLei = indice.find(l => l.lei_slug === slugAberta)?.total_artigos
   const q = busca.trim()
   return (
-    <div style={{ maxWidth: 760, margin: '0 auto', padding: '4px' }}>
+    <div style={{ maxWidth: 980, margin: '0 auto', padding: '4px' }}>
       <button
         onClick={voltar}
         style={{ background: 'none', border: 'none', color: 'var(--gold)', fontSize: 14, fontWeight: 700, cursor: 'pointer', padding: '2px 0', marginBottom: 10 }}

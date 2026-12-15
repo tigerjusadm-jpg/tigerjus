@@ -1,4 +1,5 @@
 'use client'
+import PageHero from '@/components/tigre/PageHero'
 import { useState } from 'react'
 import { supabase } from '@/lib/supabase'
 import { TigerAvatar, TIGER_IDS, isTigerId } from '@/components/TigerAvatars'
@@ -74,9 +75,9 @@ export default function MeuPerfilPage(props: any) {
 
   return (
     <div style={{ flex: 1, padding: '24px 20px', overflowY: 'auto' }}>
-      <div style={{ maxWidth: 720, margin: '0 auto' }}>
-        <h1 style={{ fontFamily: 'var(--font-display)', fontSize: 'clamp(22px,4vw,30px)', fontWeight: 900, marginBottom: 4 }}>Meu <span style={{ color: 'var(--gold)' }}>Perfil</span></h1>
-        <p style={{ fontSize: 13, color: 'var(--text-muted)', marginBottom: 22 }}>Escolha seu avatar e conte um pouco sobre você. Aparece na Comunidade e no ranking.</p>
+      <div style={{ maxWidth: 860, margin: '0 auto' }}>
+        <PageHero titulo={<>Meu <span style={{ color: '#FFC861' }}>Perfil</span></>} emoji="👤" arte="perfil"
+          subtitulo="Escolha seu avatar e conte um pouco sobre você. Aparece na Comunidade e no ranking." />
 
         {/* topo: avatar atual + nome */}
         <div style={{ display: 'flex', alignItems: 'center', gap: 16, marginBottom: 22, padding: 16, background: 'linear-gradient(135deg,rgba(212,168,67,0.10),rgba(232,98,26,0.05))', border: '1px solid rgba(212,168,67,0.22)', borderRadius: 16 }}>

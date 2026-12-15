@@ -228,7 +228,7 @@ Você pode encerrar a conta a qualquer momento. Reembolsos seguem a legislação
   { key: 'secondary_color',    value: '#E8621A',  type: 'color',   description: 'Cor secundária do tema' },
   { key: 'background_color',   value: '#0a0a0a',  type: 'color',   description: 'Cor de fundo principal' },
   { key: 'accent_color',       value: '#34d399',  type: 'color',   description: 'Cor de destaque (sucesso)' },
-  { key: 'background_style',   value: 'tech',     type: 'text',    description: 'Estilo do background: classic | tech | neon | gold | cyber | minimal' },
+  { key: 'background_style',   value: 'tech',     type: 'text',    description: 'Estilo do background: tigre (oficial) | classic | tech | neon | gold | cyber | minimal' },
   { key: 'card_glow_enabled',  value: 'true',     type: 'boolean', description: 'Ativa efeito glow nos cards ao hover' },
   // ── NOVO: Background customizável ──
   { key: 'background_type',           value: 'preset', type: 'text',    description: 'Tipo de fundo: preset | color | image | gradient' },
@@ -550,7 +550,7 @@ function BackgroundDesigner({
           color: '#888',
           lineHeight: 1.6,
         }}>
-          📦 Modo preset ativo — o background usa o estilo definido em <code style={{color:'#D4A843'}}>background_style</code> abaixo (tech, neon, gold, cyber, minimal, classic).
+          📦 Modo preset ativo — o background usa o estilo definido em <code style={{color:'#D4A843'}}>background_style</code> abaixo (tigre, tech, neon, gold, cyber, minimal, classic).
         </div>
       )}
 

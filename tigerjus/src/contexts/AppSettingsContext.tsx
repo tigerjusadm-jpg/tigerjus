@@ -175,7 +175,7 @@ const FALLBACKS: AppSettings = {
   primary_color:        '#D4A843',
   secondary_color:      '#E8621A',
   background_color:     '#0a0a0a',
-  background_style:     'tech',
+  background_style:     'tigre',
   card_glow_enabled:    true,
   // ── NOVO: Background customizável (fallbacks) ──
   background_type:           'preset',  // padrão: usar o preset do background_style

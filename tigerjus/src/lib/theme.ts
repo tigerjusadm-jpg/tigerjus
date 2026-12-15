@@ -30,11 +30,36 @@ export interface ThemeTokens {
   '--tj-text-secondary':  string
 }
 
-export type ThemeName = 'classic' | 'tech' | 'neon' | 'gold' | 'cyber' | 'minimal' | 'claro'
+export type ThemeName = 'tigre' | 'classic' | 'tech' | 'neon' | 'gold' | 'cyber' | 'minimal' | 'claro'
 
 // ─── TEMAS ────────────────────────────────────────────────────────────────────
 
 export const THEMES: Record<ThemeName, ThemeTokens> = {
+
+  // ── TIGRE — identidade visual oficial (dez/2026) ──────────────────────────
+  // Ônix + dourado/âmbar + toques de ciano, vidro e luz cinematográfica.
+  // Os detalhes de vidro, cards e fundo ficam em globals.css
+  // (bloco "IDENTIDADE TIGRE"), ativados por html[data-theme-name="tigre"].
+  tigre: {
+    '--tj-bg':                '#07090b',
+    '--tj-bg-secondary':      '#0a0e11',
+    '--tj-bg-tertiary':       '#0e1418',
+    '--tj-card-bg':           'rgba(12,22,26,0.78)',
+    '--tj-card-border':       'rgba(240,170,60,0.28)',
+    '--tj-card-hover-border': 'rgba(255,190,80,0.7)',
+    '--tj-card-glow':         'rgba(245,160,40,0.28)',
+    '--tj-border':            'rgba(240,170,60,0.14)',
+    '--tj-sidebar-bg':        'rgba(8,10,12,0.88)',
+    '--tj-sidebar-border':    'rgba(240,170,60,0.22)',
+    '--tj-glow-color':        'rgba(245,160,40,0.25)',
+    '--tj-glow-strength':     '26px',
+    '--tj-grid-opacity':      '0',
+    '--tj-grid-color':        'transparent',
+    '--tj-radial-glow':       'radial-gradient(ellipse 70% 45% at 85% 0%, rgba(240,150,40,0.12) 0%, transparent 70%)',
+    '--tj-blur':              'none',
+    '--tj-text':              '#F6EFE3',
+    '--tj-text-secondary':    '#A39C90',
+  },
 
   // ── TECH — tema principal ─────────────────────────────────────────────────
   // Inspiração: Linear, Cursor, Vercel
@@ -203,11 +228,12 @@ export const THEMES: Record<ThemeName, ThemeTokens> = {
 // ─── HELPERS ──────────────────────────────────────────────────────────────────
 
 export function getTheme(name: string): ThemeTokens {
-  return THEMES[name as ThemeName] ?? THEMES.tech
+  return THEMES[name as ThemeName] ?? THEMES.tigre
 }
 
 export const THEME_OPTIONS: { value: ThemeName; label: string; desc: string }[] = [
-  { value: 'tech',     label: '⚡ Tech',     desc: 'Linear + Cursor — tema principal' },
+  { value: 'tigre',    label: '🐯 Tigre',    desc: 'Identidade oficial — ônix, âmbar e vidro' },
+  { value: 'tech',     label: '⚡ Tech',     desc: 'Linear + Cursor' },
   { value: 'classic',  label: '⚖️ Classic',  desc: 'Jurídico premium' },
   { value: 'gold',     label: '✨ Gold',     desc: 'Executivo premium' },
   { value: 'neon',     label: '🎮 Neon',     desc: 'Jovem e gamificado' },
