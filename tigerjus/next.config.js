@@ -16,7 +16,7 @@ const nextConfig = {
       },
       // Mídia do pacote skins-3d: cache longo (ao trocar um arquivo, mudar o nome).
       {
-        source: '/:dir(animacao|icones3d|avatares)/:file*',
+        source: '/:dir(animacao|icones3d|avatares|landing)/:file*',
         headers: [{ key: 'Cache-Control', value: 'public, max-age=2592000, stale-while-revalidate=86400' }],
       },
     ]
