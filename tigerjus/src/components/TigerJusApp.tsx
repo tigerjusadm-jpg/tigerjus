@@ -370,7 +370,8 @@ function Notification({ msg, onClose }: { msg: string; onClose: () => void }) {
 function XPTooltip({ xp }: { xp: number }) {
   const [show,setShow]=useState(false)
   const _tn=getNivelByXp(xp); const xpNext=_tn.xp_max??999999; const xpPrev=_tn.xp_min; const levelName=_tn.nome
-  const pct=Math.min(100,Math.round(((xp-xpPrev)/(xpNext-xpPrev))*100))
+  const topo=_tn.xp_max==null
+  const pct=topo?100:Math.min(100,Math.round(((xp-xpPrev)/(xpNext-xpPrev))*100))
   return(
     <div style={{position:'relative',display:'inline-block'}} onMouseEnter={()=>setShow(true)} onMouseLeave={()=>setShow(false)}>
       <span style={{cursor:'help',borderBottom:'1px dashed rgba(212,168,67,0.4)',color:'var(--gold)',fontWeight:700}}>{xp.toLocaleString()} XP ℹ️</span>
@@ -378,7 +379,7 @@ function XPTooltip({ xp }: { xp: number }) {
         <div style={{fontSize:12,fontWeight:700,color:'var(--gold)',marginBottom:8}}>O que é XP?</div>
         <div style={{fontSize:12,color:'var(--text-muted)',lineHeight:1.6,marginBottom:12}}>XP representa seus pontos de evolução.</div>
         <div style={{background:'rgba(255,255,255,0.08)',borderRadius:100,height:6,overflow:'hidden'}}><div style={{width:`${pct}%`,height:'100%',background:'linear-gradient(90deg,var(--gold),var(--orange))',borderRadius:100}}/></div>
-        <div style={{marginTop:10,fontSize:11,color:'var(--text-dim)'}}>Faltam <strong style={{color:'var(--gold)'}}>{(xpNext-xp).toLocaleString()} XP</strong> para o próximo nível</div>
+        <div style={{marginTop:10,fontSize:11,color:'var(--text-dim)'}}>{topo?<>Você está no <strong style={{color:'var(--gold)'}}>nível máximo</strong> — {levelName} 👑</>:<>Faltam <strong style={{color:'var(--gold)'}}>{(xpNext-xp).toLocaleString()} XP</strong> para o próximo nível</>}</div>
         <div style={{marginTop:8,fontSize:11,color:'var(--text-muted)'}}>💡 Questão certa = +100 XP · Login diário = +50 XP</div>
       </div>)}
     </div>
@@ -744,7 +745,8 @@ function DashHome({ profile, onNav, onMini, showUpgrade, isPago, canAccessPremiu
   const streak=profile?.streak||0; const xpNext=_niv.xp_max??999999; const xpPrev=_niv.xp_min
   const proxNivel=getNextNivel(xp); const xpFalta=Math.max(0,xpNext-xp)
   const primeiroNome=profile?.nome?.split(' ')[0]||'Tigre'
-  const pct=Math.min(100,Math.round(((xp-xpPrev)/(xpNext-xpPrev))*100))
+  const nivelMax=_niv.xp_max==null
+  const pct=nivelMax?100:Math.min(100,Math.round(((xp-xpPrev)/(xpNext-xpPrev))*100))
   const questoes=profile?.questoes_respondidas||0; const corretas=profile?.questoes_corretas||0
   const taxa=questoes>0?Math.round((corretas/questoes)*100):0
   return(
@@ -788,11 +790,11 @@ function DashHome({ profile, onNav, onMini, showUpgrade, isPago, canAccessPremiu
         <div className="tj-nivel-info">
           <div className="tj-nivel-rotulo">NÍVEL — {levelName.toUpperCase()}</div>
           <div className="tj-nivel-xp"><XPTooltip xp={xp}/></div>
-          <div className="tj-nivel-falta">{xp<xpNext?<>{(xpNext-xp).toLocaleString()} XP para o próximo nível <span aria-hidden="true">🏆</span></>:'Nível máximo! 👑'}</div>
+          <div className="tj-nivel-falta">{!nivelMax?<>{(xpNext-xp).toLocaleString()} XP para o próximo nível <span aria-hidden="true">🏆</span></>:<>Nível máximo alcançado <span aria-hidden="true">👑</span></>}</div>
         </div>
         <div className="tj-nivel-barra">
           <div className="tj-nivel-trilho" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}><div className="tj-nivel-preench" style={{width:`${Math.max(pct,3)}%`}}/></div>
-          <div className="tj-nivel-num"><span>{xp.toLocaleString()}</span> / {xpNext>=999999?'∞':xpNext.toLocaleString()} XP</div>
+          <div className="tj-nivel-num">{nivelMax?<><span>{xp.toLocaleString()}</span> XP · topo da selva</>:<><span>{xp.toLocaleString()}</span> / {xpNext.toLocaleString()} XP</>}</div>
         </div>
         <div className="tj-nivel-brasoes" aria-label="Próximos níveis">
           <img src="/skin/nivel-atual.webp" alt={`Nível atual: ${levelName}`} className="atual" width={90} height={108}/>

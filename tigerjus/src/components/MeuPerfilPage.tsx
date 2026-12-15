@@ -294,8 +294,8 @@ function VisaoPerfil({ profile, avatar, nome, discs, discIcone, onEditar, onNav,
           <span><small>NÍVEL</small><b>{nv.nivel}</b></span>
         </div>
         <div className="info">
-          <h3>{nv.nome} Jurídico</h3>
-          <div className="xp">{xp.toLocaleString('pt-BR')} XP / {(nv.xp_max ? fim + 1 : xp).toLocaleString('pt-BR')} XP</div>
+          <h3>{nv.nome.includes(' ') ? nv.nome : `${nv.nome} Jurídico`}</h3>
+          <div className="xp">{nv.xp_max ? <>{xp.toLocaleString('pt-BR')} XP / {(fim + 1).toLocaleString('pt-BR')} XP</> : <>{xp.toLocaleString('pt-BR')} XP · nível máximo 👑</>}</div>
           <div className="barra"><i><s style={{ width: `${pctNv}%` }} /></i><b>{pctNv}%</b></div>
         </div>
       </div>
