@@ -1876,3 +1876,6 @@ html[data-user-theme="claro"] .tj-sino-btn { background: #fff; }
 @media (max-width: 768px) { .tj-letreiro { height: 32px; margin: 4px 0 12px; border-radius: 8px; } .tj-letreiro-selo { font-size: 10px; padding-left: 10px; padding-right: 18px; } .tj-letreiro-item { font-size: 12.5px; } }
 @media (prefers-reduced-motion: reduce) { .tj-letreiro-trilho { animation-duration: 240s; } }
 html[data-user-theme="claro"] .tj-letreiro { background: #fff; } html[data-user-theme="claro"] .tj-letreiro-item { color: #1C1C1A; }
+/* Banner do Início dentro da plataforma: ignora a margem de topo da landing (que era compensada com -120px
+   e, com o banner desligado, puxava a saudação para baixo da faixa TIGER, cortando o título). */
+.tj-inicio-banner .tj-top-banner-wrap { margin-top: 0 !important; margin-bottom: 14px !important; }

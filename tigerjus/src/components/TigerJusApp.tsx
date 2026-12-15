@@ -769,7 +769,7 @@ function DashHome({ profile, onNav, onMini, showUpgrade, isPago, canAccessPremiu
   return(
     <div style={{padding:'24px 20px',flex:1,overflowY:'auto',maxWidth:'100%'}}>
       {/* ── Banner parceiros — mesmo da página inicial, full-width ── */}
-      <div className="tj-inicio-banner" style={{marginTop:-120,marginBottom:4,overflowX:'hidden'}}>
+      <div className="tj-inicio-banner" style={{overflowX:'hidden'}}>
         <LandingTopBanner/>
       </div>
       {/* ── Banner de imagem configurável pelo admin ── */}
