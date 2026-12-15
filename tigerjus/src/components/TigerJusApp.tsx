@@ -1,5 +1,6 @@
 'use client'
 import PageHero from '@/components/tigre/PageHero'
+import TjIcon, { type NomeIcone } from '@/components/tigre/TjIcon'
 import { useState, useEffect, useRef } from 'react'
 import { useRouter } from 'next/navigation'
 import { supabase } from '@/lib/supabase'
@@ -764,18 +765,21 @@ function DashHome({ profile, onNav, onMini, showUpgrade, isPago, canAccessPremiu
   return(
     <div style={{padding:'24px 20px',flex:1,overflowY:'auto',maxWidth:'100%'}}>
       {/* ── Banner parceiros — mesmo da página inicial, full-width ── */}
-      <div style={{marginTop:-120,marginLeft:-20,marginRight:-20,marginBottom:12,overflowX:'hidden'}}>
+      <div className="tj-inicio-banner" style={{marginTop:-120,marginBottom:4,overflowX:'hidden'}}>
         <LandingTopBanner/>
       </div>
       {/* ── Banner de imagem configurável pelo admin ── */}
       <DashboardTopBanner/>
-      <PageHero titulo={<>Olá, {primeiroNome}!</>} emoji="🐯" arte="perfil" subtitulo={<>Você é um <strong style={{color:'var(--gold)'}}>{levelName}</strong>{proxNivel?<> — faltam <strong style={{color:'var(--gold)'}}>{xpFalta.toLocaleString()} XP</strong> pra virar {proxNivel.nome} 🐯</>:<> — você chegou ao topo da selva! 👑</>}</>}>
-        {streak>0&&<span className="tj-chip">🔥 {streak} {streak===1?'dia':'dias'} de streak</span>}
-      </PageHero>
+      {/* ── Cena de boas-vindas (skin Início): Justiça + tigre ao fundo ── */}
+      <section className="tj-inicio-cena">
+        <div className="tj-inicio-arte" aria-hidden="true"/>
+        {streak>0&&<div className="tj-inicio-streak"><TjIcon nome="fogo" size={20} strokeWidth={2}/> {streak} {streak===1?'dia':'dias'}</div>}
+        <h1 className="tj-inicio-ola">Olá, {primeiroNome}! <span aria-hidden="true">🐯</span></h1>
+        <p className="tj-inicio-sub">Você é um <strong style={{color:'var(--gold)'}}>{levelName}</strong>{proxNivel?<> — faltam <strong style={{color:'var(--gold)'}}>{xpFalta.toLocaleString()} XP</strong> pra virar {proxNivel.nome} 🐯</>:<> — você chegou ao topo da selva! 👑</>}</p>
       {/* ── AÇÃO PRIMEIRO ───────────────────────────────────────── */}
-      <div style={{marginBottom:20}}>
-        <h2 style={{fontFamily:'var(--font-display)',fontSize:'clamp(16px,4vw,20px)',fontWeight:900,marginBottom:12}}>O que você quer fazer agora?</h2>
-        <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(150px,1fr))',gap:12}}>
+      <div className="tj-inicio-acoes">
+        <h2 className="tj-inicio-h2">O que você quer fazer agora?</h2>
+        <div className="tj-acoes-grid">
           {[
             {icon:'📝',label:'Estudar questões',sub:'Quiz OAB',key:'quiz',lock:false,grad:'linear-gradient(135deg,rgba(212,168,67,0.16),rgba(232,98,26,0.08))',bd:'rgba(212,168,67,0.3)'},
             {icon:'📋',label:'Fazer simulado',sub:'Estilo OAB',key:'simulados',lock:false,grad:'linear-gradient(135deg,rgba(58,143,232,0.14),rgba(212,168,67,0.05))',bd:'rgba(58,143,232,0.28)'},
@@ -784,23 +788,36 @@ function DashHome({ profile, onNav, onMini, showUpgrade, isPago, canAccessPremiu
             {icon:'🃏',label:'Revisar',sub:'Flashcards',key:'flashcards',lock:!isPago,grad:'linear-gradient(135deg,rgba(76,175,125,0.14),rgba(212,168,67,0.05))',bd:'rgba(76,175,125,0.28)'},
             {icon:'🧭',label:'Minha trilha',sub:'Onde focar agora',key:'trilhas',lock:!canAccessPremium,grad:'linear-gradient(135deg,rgba(212,168,67,0.16),rgba(58,143,232,0.06))',bd:'rgba(212,168,67,0.32)'},
           ].map(a=>(
-            <button key={a.label} className="tj-skin tj-click tj-acao" onClick={()=>(a as any).action==='mini'?onMini():onNav(a.key)} style={{textAlign:'left',cursor:'pointer',border:'1.5px solid transparent',background:`${a.grad},var(--tj-card-fill)`,borderRadius:18,padding:'16px 16px 14px',position:'relative'}}>
+            <button key={a.label} className={`tj-skin tj-click tj-acao${a.key==='quiz'?' destaque':''}`} onClick={()=>(a as any).action==='mini'?onMini():onNav(a.key)} style={{textAlign:'left',cursor:'pointer',border:'1.5px solid transparent',background:`${a.grad},var(--tj-card-fill)`,borderRadius:18,padding:'16px 16px 14px',position:'relative'}}>
               {a.lock&&<span style={{position:'absolute',top:10,right:10,fontSize:9,fontWeight:800,letterSpacing:1,textTransform:'uppercase',background:'rgba(212,168,67,0.15)',border:'1px solid rgba(212,168,67,0.3)',color:'var(--gold)',padding:'3px 7px',borderRadius:100}}>🔒 Premium</span>}
-              <div className="tj-card-icone">{a.icon}</div>
-              <div className="tj-card-nome" style={{fontSize:15}}>{a.label}</div>
-              <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:8}}><span style={{fontSize:11.5,color:'var(--text-muted)'}}>{a.sub}</span><span className="tj-seta">›</span></div>
+              <div className="tj-card-icone tj-acao-icone">{a.icon}</div>
+              <div className="tj-acao-rodape"><div><div className="tj-card-nome" style={{fontSize:17,marginBottom:2}}>{a.label}</div><span className="tj-acao-sub">{a.sub}</span></div><span className="tj-seta"><TjIcon nome="seta" size={14} strokeWidth={2.4}/></span></div>
             </button>
           ))}
         </div>
       </div>
+      </section>
       {!isPago&&<DegustacaoCard freeQ={freeQ} freeIA={freeIA} limites={limites} showUpgrade={showUpgrade}/>}
-      <div className="tj-glass" style={{padding:'24px',marginBottom:20,position:'relative',overflow:'hidden'}}>
-        <div style={{position:'absolute',right:-10,top:-18,fontSize:110,opacity:0.07,pointerEvents:'none'}}>🐯</div>
-        <div style={{fontSize:10,fontWeight:700,letterSpacing:'2.5px',textTransform:'uppercase',color:'var(--gold)',marginBottom:6}}>NÍVEL — {levelName.toUpperCase()}</div>
-        <div style={{fontFamily:'var(--font-display)',fontSize:'clamp(20px,5vw,32px)',fontWeight:900,marginBottom:4}}><XPTooltip xp={xp}/></div>
-        <div style={{fontSize:13,color:'var(--text-muted)',marginBottom:16}}>{xp<xpNext?`${(xpNext-xp).toLocaleString()} XP para o próximo nível 🏆`:'Nível máximo! 👑'}</div>
-        <div style={{background:'rgba(255,255,255,0.08)',borderRadius:100,height:8,overflow:'hidden'}}><div style={{width:`${pct}%`,height:'100%',background:'linear-gradient(90deg,var(--gold),var(--orange))',borderRadius:100,transition:'width 1s ease'}}/></div>
-        <div style={{display:'flex',justifyContent:'space-between',marginTop:6,fontSize:11,color:'var(--text-muted)'}}><span>{levelName}</span><span>{pct}%</span><span>Próximo</span></div>
+      <div className="tj-nivel-wrap">
+      <div className="tj-glass tj-nivel">
+        <div className="tj-nivel-info">
+          <div className="tj-nivel-rotulo">NÍVEL — {levelName.toUpperCase()}</div>
+          <div className="tj-nivel-xp"><XPTooltip xp={xp}/></div>
+          <div className="tj-nivel-falta">{xp<xpNext?<>{(xpNext-xp).toLocaleString()} XP para o próximo nível <span aria-hidden="true">🏆</span></>:'Nível máximo! 👑'}</div>
+        </div>
+        <div className="tj-nivel-barra">
+          <div className="tj-nivel-trilho" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}><div className="tj-nivel-preench" style={{width:`${Math.max(pct,3)}%`}}/></div>
+          <div className="tj-nivel-num"><span>{xp.toLocaleString()}</span> / {xpNext>=999999?'∞':xpNext.toLocaleString()} XP</div>
+        </div>
+        <div className="tj-nivel-brasoes" aria-label="Próximos níveis">
+          <img src="/skin/nivel-atual.webp" alt={`Nível atual: ${levelName}`} className="atual" width={90} height={108}/>
+          {proxNivel&&<><span className="tj-nivel-setas" aria-hidden="true">»</span>
+          <img src="/skin/nivel-pantera.webp" alt={`Próximo: ${proxNivel.nome}`} className="bloq" width={68} height={73} title={proxNivel.nome}/>
+          <TjIcon nome="cadeado" size={18} style={{color:'#9a9488'}}/>
+          <img src="/skin/nivel-branco.webp" alt="Níveis seguintes" className="bloq" width={68} height={73}/></>}
+        </div>
+      </div>
+      <div className="tj-livros" aria-hidden="true"/>
       </div>
       <div style={{display:'grid',gridTemplateColumns:'repeat(2,1fr)',gap:12,marginBottom:20}}>
         {[{label:'Questões',value:questoes.toLocaleString(),cls:'var(--gold)',sub:'respondidas'},{label:'Taxa Acerto',value:`${taxa}%`,cls:'var(--success)',sub:'aproveitamento'},{label:'Streak',value:`${streak} 🔥`,cls:'var(--orange)',sub:'dias seguidos'},{label:'XP Total',value:xp.toLocaleString(),cls:'var(--gold)',sub:'pontos ganhos'}].map(s=>(
@@ -1145,7 +1162,7 @@ function QuizPage({ freeQ, setFreeQ, showUpgrade, onXp, profile, isPago }: any) 
 
   if(!started) return(
     <div style={{padding:'24px 20px',flex:1}}>
-      <PageHero titulo="Quiz OAB" emoji="📝" subtitulo="Questões reais das provas oficiais da OAB/FGV." arte="rugido"><span className="tj-chip">📋 {totalQuestoes !== null ? totalQuestoes.toLocaleString('pt-BR') : '…'} questões reais no banco</span></PageHero>
+      <PageHero titulo="Quiz OAB" emoji="📝" subtitulo="Questões reais das provas oficiais da OAB/FGV." arte="rugido" justicaCentro><span className="tj-chip">📋 {totalQuestoes !== null ? totalQuestoes.toLocaleString('pt-BR') : '…'} questões reais no banco</span></PageHero>
       {temCota&&<div style={{background:'rgba(212,168,67,0.06)',border:'1px solid rgba(212,168,67,0.15)',borderRadius:12,padding:'12px 16px',marginBottom:20,fontSize:13,color:'var(--gold)'}}>⚡ <strong>{freeQ} questões restantes hoje</strong>. {isPago?'Suba para o Pro e tenha questões ilimitadas.':'Faça upgrade para mais questões por dia.'}</div>}
       {emAndamento&&<div style={{maxWidth:560,background:'rgba(212,168,67,0.1)',border:'1px solid rgba(212,168,67,0.4)',borderRadius:16,padding:'16px 18px',marginBottom:20}}>
         <div style={{fontSize:14,fontWeight:800,color:'var(--gold)',marginBottom:4}}>⏸️ Quiz em andamento</div>
@@ -1155,29 +1172,30 @@ function QuizPage({ freeQ, setFreeQ, showUpgrade, onXp, profile, isPago }: any) 
           <button className="btn-secondary" style={{flex:1}} onClick={descartar}>Descartar</button>
         </div>
       </div>}
-      <div className="tj-skin" style={{maxWidth:560,border:'1.5px solid transparent',background:'var(--tj-card-fill) padding-box,var(--tj-card-edge) border-box',borderRadius:20,padding:'24px'}}>
-        <div style={{marginBottom:20}}>
-          <label style={{fontSize:11,fontWeight:700,letterSpacing:'1.5px',textTransform:'uppercase',color:'var(--text-muted)',display:'block',marginBottom:10}}>Disciplina (opcional)</label>
-          <select value={disciplina} onChange={e=>setDisciplina(e.target.value)} style={{width:'100%',background:'var(--field-bg)',border:'1px solid var(--tj-border)',borderRadius:10,padding:'12px 16px',color:'var(--field-fg)',fontSize:14,fontFamily:'var(--font-body)',colorScheme:'var(--field-scheme)'}}>
+      <div className="tj-glass tj-quiz-form">
+        <div style={{marginBottom:22}}>
+          <label className="tj-form-rotulo">Disciplina (opcional)</label>
+          <select className="tj-select" value={disciplina} onChange={e=>setDisciplina(e.target.value)}>
             <option value="">Todas as disciplinas</option>
             {Object.keys(DISC_MAP).map(d=><option key={d} value={d}>{d}</option>)}
           </select>
         </div>
-        <div style={{marginBottom:28}}>
-          <label style={{fontSize:11,fontWeight:700,letterSpacing:'1.5px',textTransform:'uppercase',color:'var(--text-muted)',display:'block',marginBottom:10}}>Modo — <span style={{color:'var(--gold)'}}>{modo} ({MODO_QTD[modo]} questões · {Math.round(MODO_QTD[modo]*MODO_TEMPO[modo]/60)} min · {Math.round(MODO_TEMPO[modo]/60)} min/questão)</span></label>
-          <div style={{display:'grid',gridTemplateColumns:'1fr 1fr 1fr',gap:8}}>
+        <div style={{marginBottom:30}}>
+          <label className="tj-form-rotulo">Modo — <span style={{color:'var(--gold)'}}>{modo} ({MODO_QTD[modo]} questões · {Math.round(MODO_QTD[modo]*MODO_TEMPO[modo]/60)} min · {Math.round(MODO_TEMPO[modo]/60)} min/questão)</span></label>
+          <div className="tj-modos">
             {(['Fácil','Médio','Difícil'] as const).map(m=>{
               const bloqueado=!modosLib.includes(m)
               return(
-              <button key={m} onClick={()=>{if(bloqueado){showUpgrade();return}setModo(m)}} style={{padding:'12px 8px',borderRadius:10,border:modo===m?'1px solid rgba(212,168,67,0.5)':'1px solid rgba(255,255,255,0.08)',background:modo===m?'rgba(212,168,67,0.1)':'transparent',color:modo===m?'var(--gold)':bloqueado?'var(--text-dim)':'var(--text-muted)',fontSize:12,fontWeight:700,cursor:'pointer',fontFamily:'var(--font-body)',textAlign:'center'}}>
-                <div>{m} {bloqueado&&'🔒'}</div>
-                <div style={{fontSize:10,marginTop:3,opacity:0.7}}>{MODO_QTD[m]}q · {Math.round(MODO_QTD[m]*MODO_TEMPO[m]/60)}min</div>
+              <button key={m} className={`tj-modo${modo===m?' ativo':''}${bloqueado?' bloq':''}`} onClick={()=>{if(bloqueado){showUpgrade();return}setModo(m)}}>
+                {modo===m&&<span className="tj-modo-check" aria-hidden="true">✓</span>}
+                <div className="tj-modo-nome">{m} {bloqueado&&'🔒'}</div>
+                <div className="tj-modo-info">{MODO_QTD[m]}q · {Math.round(MODO_QTD[m]*MODO_TEMPO[m]/60)}min</div>
               </button>
             )})}
           </div>
         </div>
-        <button className="btn-primary" style={{width:'100%',fontSize:15,padding:16}} onClick={startQuiz} disabled={loadingQ}>{loadingQ?'⏳ Carregando...':'INICIAR QUIZ →'}</button>
-        <div style={{marginTop:10,textAlign:'center',fontSize:12,color:'var(--text-muted)'}}>{!temCota?'✓ Ilimitado':freeQ>0?`${freeQ} restantes hoje`:'🔒 Limite diário atingido'}</div>
+        <button className="btn-primary tj-btn-grande" onClick={startQuiz} disabled={loadingQ}>{loadingQ?'⏳ Carregando...':'INICIAR QUIZ →'}</button>
+        <div className="tj-form-nota">{!temCota?'✓ Ilimitado':freeQ>0?`${freeQ} restantes hoje`:'🔒 Limite diário atingido'}</div>
       </div>
     </div>
   )
@@ -1301,24 +1319,24 @@ function IAPage({ freeIA, setFreeIA, showUpgrade, profile, isPago, iaIlimitada }
   const chips=['Explique habeas corpus','O que é dolo eventual?','Resumir Constitucional','Cláusula pétrea','Princípio da legalidade penal']
   return(
     <div style={{padding:'24px 20px',flex:1,display:'flex',flexDirection:'column'}}>
-      <PageHero titulo="IA Jurídica" emoji="🤖" arte="perfil" subtitulo={<>Tutor inteligente 24/7. {freeIA>0?<span style={{color:'var(--gold)',fontWeight:700}}>{freeIA} pergunta{freeIA!==1?'s':''} restante{freeIA!==1?'s':''} hoje</span>:<span style={{color:'var(--danger)'}}>🔒 Limite atingido</span>}</>}/>
+      <PageHero titulo="IA Jurídica" emoji="🤖" arte="tigre" compacto subtitulo={<>Tutor inteligente 24/7. {freeIA>0?<span style={{color:'var(--gold)',fontWeight:700}}>{freeIA} pergunta{freeIA!==1?'s':''} restante{freeIA!==1?'s':''} hoje</span>:<span style={{color:'var(--danger)'}}>🔒 Limite atingido</span>}</>}/>
       {!iaIlimitada&&freeIA<=0&&(<div style={{background:'rgba(232,66,26,0.08)',border:'1px solid rgba(232,66,26,0.25)',borderRadius:12,padding:'14px 16px',marginBottom:16,fontSize:13,lineHeight:1.6}}><div style={{fontWeight:800,color:'var(--danger)',letterSpacing:'0.3px',marginBottom:profile?.plano==='elite'?0:4}}>🔒 SEU LIMITE DIÁRIO EXCEDEU. RETORNE AMANHÃ.</div>{profile?.plano!=='elite'&&<button onClick={showUpgrade} style={{color:'var(--gold)',background:'none',border:'none',cursor:'pointer',fontSize:13,fontFamily:'var(--font-body)',fontWeight:700,padding:0}}>ou vire Pro pra mais perguntas hoje →</button>}</div>)}
-      <div style={{display:'flex',gap:6,flexWrap:'wrap',marginBottom:14}}>{chips.map(c=><button key={c} onClick={()=>send(c)} style={{background:'rgba(212,168,67,0.06)',border:'1px solid rgba(212,168,67,0.14)',borderRadius:100,padding:'5px 12px',fontSize:11,color:'var(--text-muted)',cursor:'pointer',fontFamily:'var(--font-body)'}}>{c}</button>)}</div>
+      <div className="tj-ia-chips">{chips.map(c=><button key={c} className="tj-ia-chip" onClick={()=>send(c)}>{c}</button>)}</div>
       {!iaIlimitada&&<div style={{display:'flex',justifyContent:'flex-end',alignItems:'center',gap:6,marginBottom:8,fontSize:12,fontWeight:700}}><span style={{opacity:0.6}}>🐯 IA Tiger:</span>{freeIA>0?<span style={{color:'var(--gold)'}}>{freeIA} pergunta{freeIA!==1?'s':''} restante{freeIA!==1?'s':''} hoje</span>:<span style={{color:'var(--danger)'}}>limite diário atingido</span>}</div>}
-      <div className="tj-skin" style={{flex:1,border:'1.5px solid transparent',background:'var(--tj-card-fill) padding-box,var(--tj-card-edge) border-box',borderRadius:20,overflow:'hidden',display:'flex',flexDirection:'column',minHeight:350}}>
-        <div style={{flex:1,overflowY:'auto',display:'flex',flexDirection:'column',gap:14,padding:20}}>
+      <div className="tj-ia-chat" style={{flex:1,overflow:'hidden',display:'flex',flexDirection:'column',minHeight:350}}>
+        <div className="tj-ia-msgs" style={{flex:1,overflowY:'auto',display:'flex',flexDirection:'column'}}>
           {msgs.map((m,i)=>(
             <div key={i} style={{display:'flex',gap:10,maxWidth:'85%',alignSelf:m.role==='user'?'flex-end':'flex-start',flexDirection:m.role==='user'?'row-reverse':'row'}}>
-              <div style={{width:34,height:34,borderRadius:10,flexShrink:0,display:'flex',alignItems:'center',justifyContent:'center',fontSize:15,background:m.role==='user'?'var(--gray-light)':'linear-gradient(135deg,var(--gold),var(--orange))'}}>{m.role==='user'?'👤':'🐯'}</div>
-              <div style={{background:m.role==='user'?'rgba(212,168,67,0.1)':'rgba(255,255,255,0.04)',border:m.role==='user'?'1px solid rgba(212,168,67,0.2)':'1px solid rgba(255,255,255,0.06)',borderRadius:14,padding:'12px 16px',fontSize:13,lineHeight:1.7,color:'var(--tj-text)',whiteSpace:'pre-wrap'}}>{m.text}</div>
+              <div className={`tj-ia-avatar${m.role==='user'?' usuario':''}`}>{m.role==='user'?'👤':<img src="/toca/tigre.webp" alt="" width={44} height={44}/>}</div>
+              <div className={`tj-ia-balao${m.role==='user'?' usuario':''}`}>{m.text}</div>
             </div>
           ))}
           {loading&&<div style={{display:'flex',gap:10}}><div style={{width:34,height:34,borderRadius:10,display:'flex',alignItems:'center',justifyContent:'center',background:'linear-gradient(135deg,var(--gold),var(--orange))'}}>🐯</div><div style={{background:'rgba(255,255,255,0.04)',border:'1px solid rgba(255,255,255,0.06)',borderRadius:14,padding:'12px 16px',fontSize:13,opacity:0.6,fontStyle:'italic'}}>Analisando...</div></div>}
           <div ref={endRef}/>
         </div>
-        <div style={{display:'flex',gap:10,padding:14,background:'var(--gray-mid)',borderTop:'1px solid rgba(255,255,255,0.06)'}}>
-          <textarea className="form-input" placeholder="Pergunte algo jurídico..." value={input} onChange={e=>setInput(e.target.value)} onKeyDown={e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send()}}} style={{flex:1,resize:'none',minHeight:42}} rows={1} disabled={!iaIlimitada&&freeIA<=0}/>
-          <button onClick={()=>send()} disabled={!iaIlimitada&&freeIA<=0} style={{background:'linear-gradient(135deg,var(--gold),var(--orange))',border:'none',borderRadius:10,width:42,height:42,display:'flex',alignItems:'center',justifyContent:'center',cursor:'pointer',fontSize:17,color:'var(--deep-black)',opacity:(!iaIlimitada&&freeIA<=0)?0.4:1}}>➤</button>
+        <div className="tj-ia-entrada">
+          <textarea className="form-input" placeholder="Pergunte algo jurídico..." value={input} onChange={e=>setInput(e.target.value)} onKeyDown={e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send()}}} style={{flex:1,resize:'none'}} rows={1} disabled={!iaIlimitada&&freeIA<=0}/>
+          <button className="tj-ia-enviar" onClick={()=>send()} disabled={!iaIlimitada&&freeIA<=0} style={{opacity:(!iaIlimitada&&freeIA<=0)?0.4:1}}><TjIcon nome="enviar" size={26} strokeWidth={2.2}/></button>
         </div>
       </div>
     </div>
@@ -1575,18 +1593,20 @@ function DisciplinesPage({ showUpgrade, profile, isPago, canAccessPremium, podeP
 
   return(
     <div style={{padding:'24px 20px',flex:1}}>
+     <div className="tj-moldura">
       <PageHero titulo="Disciplinas" emoji="📚" subtitulo="20 disciplinas com resumos, quizzes, flashcards e PDFs." arte="perfil"/>
-      <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(min(176px,42vw),1fr))',gap:14}}>
+      <div className="tj-disc-grid">
         {DISCIPLINES.map(d=>(
-          <div className="tj-skin tj-click" key={d.id} style={{border:'1.5px solid transparent',background:'var(--tj-card-fill) padding-box,var(--tj-card-edge) border-box',borderRadius:16,padding:'18px 16px',cursor:'pointer'}}
+          <div className="tj-skin tj-click tj-disc-card" key={d.id} style={{border:'1.5px solid transparent',background:'var(--tj-card-fill) padding-box,var(--tj-card-edge) border-box',borderRadius:18,cursor:'pointer'}}
             onClick={()=>setSelected(d)}>
             <div className="tj-card-icone">{d.icon}</div>
             <div className="tj-card-nome">{d.name}</div>
-            <div style={{fontSize:11,color:'var(--text-muted)',marginBottom:8}}>{discCounts[d.name] ?? '…'} questões</div>
-            <div style={{display:'flex',gap:4,flexWrap:'wrap'}}>{d.tags.map(t=><span key={t} className="tj-tag">{t}</span>)}</div>
+            <div className="tj-card-qtd">{discCounts[d.name] ?? '…'} questões</div>
+            <div className="tj-tags">{d.tags.map(t=><span key={t} className="tj-tag">{t}</span>)}</div>
           </div>
         ))}
       </div>
+     </div>
     </div>
   )
 }
@@ -1628,15 +1648,15 @@ function FlashCardsPage({ isPago, showUpgrade }: any){
   )
   if(!disciplinaAtiva) return(
     <div style={{padding:'24px 20px',flex:1}}>
-      <PageHero titulo="Flashcards" emoji="🃏" subtitulo="Escolha uma disciplina para revisar com flashcards gerados das questões reais da OAB." arte="perfil"/>
-      <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(min(176px,42vw),1fr))',gap:14}}>
+      <PageHero titulo="Flashcards" emoji="🃏" subtitulo="Escolha uma disciplina para revisar com flashcards gerados das questões reais da OAB." arte="perfil" sublinhado/>
+      <div className="tj-resumo-grid">
         {DISCIPLINES.map(d=>(
-          <div className="tj-skin tj-click" key={d.id} style={{border:'1.5px solid transparent',background:'var(--tj-card-fill) padding-box,var(--tj-card-edge) border-box',borderRadius:16,padding:'18px 16px',cursor:'pointer'}}
+          <div className="tj-skin tj-click tj-flash-card" key={d.id} style={{border:'1.5px solid transparent',background:'var(--tj-card-fill) padding-box,var(--tj-card-edge) border-box',borderRadius:18,cursor:'pointer'}}
             onClick={()=>setDisciplinaAtiva(d.name)}>
             <div className="tj-card-icone">{d.icon}</div>
             <div className="tj-card-nome">{d.name}</div>
-            <div style={{fontSize:11,color:'var(--text-muted)',marginBottom:10}}>{discCounts[d.name] ?? '…'} questões</div>
-            <div className="tj-card-acao ouro"><span>🃏 Ver flashcards</span><span className="tj-seta">→</span></div>
+            <div className="tj-card-qtd"><TjIcon nome="resumos" size={17}/> {discCounts[d.name] ?? '…'} questões</div>
+            <div className="tj-flash-acao"><TjIcon nome="flashcards" size={18}/> Ver flashcards <TjIcon nome="flecha" size={18} strokeWidth={2.4}/></div>
           </div>
         ))}
       </div>
@@ -2328,23 +2348,24 @@ function SimuladosPage({ showUpgrade, freeQ, setFreeQ, onXp, profile, isPago, ca
   }
 
   return(
-    <div style={{padding:'24px 20px',flex:1}}>
-      <PageHero titulo="Simulados" emoji="📋" subtitulo="Treine com provas reais da OAB, com o Simuladão Tiger ou com um treino rápido de aquecimento." arte="perfil"/>
+    <div className="tj-pagina-estreita" style={{padding:'24px 20px',flex:1}}>
+      <PageHero titulo="Simulados" emoji="📋" subtitulo="Treine com provas reais da OAB, com o Simuladão Tiger ou com um treino rápido de aquecimento." arte="tigre" compacto/>
       {!isPago&&<div style={{background:'rgba(212,168,67,0.06)',border:'1px solid rgba(212,168,67,0.15)',borderRadius:12,padding:'12px 16px',marginBottom:20,fontSize:13,color:'var(--gold)'}}>🔒 Plano gratuito: apenas Mini Simulados disponíveis. <button onClick={showUpgrade} style={{color:'var(--gold)',background:'none',border:'none',cursor:'pointer',fontSize:13,fontFamily:'var(--font-body)',fontWeight:700}}>Fazer upgrade →</button></div>}
       <div style={{display:'flex',gap:8,marginBottom:24,flexWrap:'wrap'}}>
         {([['oficiais','🏛️ Provas OAB'],['pratica','⚡ Treino Rápido']] as const).map(([key,label])=>(
-          <button key={key} onClick={()=>setTab(key)} style={{padding:'10px 18px',borderRadius:10,border:tab===key?'1px solid rgba(212,168,67,0.4)':'1px solid rgba(255,255,255,0.08)',background:tab===key?'rgba(212,168,67,0.1)':'transparent',color:tab===key?'var(--gold)':'var(--text-muted)',fontSize:13,fontWeight:700,cursor:'pointer',fontFamily:'var(--font-body)'}}>{label}</button>
+          <button key={key} className={`tj-aba${tab===key?' ativa':''}`} onClick={()=>setTab(key)} style={{padding:'10px 18px',borderRadius:10,border:tab===key?'1px solid rgba(212,168,67,0.4)':'1px solid rgba(255,255,255,0.08)',background:tab===key?'rgba(212,168,67,0.1)':'transparent',color:tab===key?'var(--gold)':'var(--text-muted)',fontSize:13,fontWeight:700,cursor:'pointer',fontFamily:'var(--font-body)'}}>{label}</button>
         ))}
       </div>
       {tab==='oficiais'&&(
         <div>
           {(()=>{const liberadoSimuladao=profile?.role==='admin'||canAccess(profile?.plano,'elite');return(
-          <div style={{position:'relative',overflow:'hidden',borderRadius:20,marginBottom:20,padding:'26px 24px',background:'linear-gradient(120deg,#150f04 0%,#3d2608 42%,#b3760f 100%)',border:'1px solid rgba(212,168,67,0.6)',boxShadow:'0 0 0 1px rgba(212,168,67,0.2),0 14px 44px -10px rgba(232,98,26,0.5)'}}>
+          <div className="tj-simuladao" style={{position:'relative',overflow:'hidden',borderRadius:22,marginBottom:14,padding:'22px 28px'}}>
+            <div className="tj-simuladao-arte" aria-hidden="true"/>
             <style>{`@keyframes tjShine{0%{transform:translateX(-140%) skewX(-18deg)}55%,100%{transform:translateX(420%) skewX(-18deg)}}@keyframes tjGlow{0%,100%{box-shadow:0 0 16px 2px rgba(232,98,26,.55)}50%{box-shadow:0 0 30px 7px rgba(232,98,26,.9)}}`}</style>
             <div style={{position:'absolute',top:0,left:0,width:'34%',height:'100%',background:'linear-gradient(105deg,transparent,rgba(255,255,255,0.22),transparent)',animation:'tjShine 5s ease-in-out infinite',pointerEvents:'none'}}/>
             <div style={{position:'absolute',top:15,right:-42,transform:'rotate(45deg)',background:'var(--danger)',color:'#fff',fontSize:10,fontWeight:900,letterSpacing:2,padding:'5px 48px',boxShadow:'0 2px 8px rgba(0,0,0,0.4)'}}>NOVO</div>
             <div style={{position:'relative',display:'flex',alignItems:'center',gap:20,flexWrap:'wrap'}}>
-              <div style={{fontSize:54,lineHeight:1,filter:'drop-shadow(0 3px 8px rgba(0,0,0,0.55))'}}>🐯</div>
+              <img src="/toca/tigre.webp" alt="" width={76} height={76} className="tj-simuladao-emblema"/>
               <div style={{flex:1,minWidth:230}}>
                 <div style={{display:'flex',gap:8,marginBottom:10,flexWrap:'wrap'}}>
                   <span style={{fontSize:10,fontWeight:900,letterSpacing:2,background:'#000',color:'#f0c04a',padding:'4px 11px',borderRadius:100,border:'1px solid #f0c04a'}}>★ EXCLUSIVO ELITE</span>
@@ -2368,20 +2389,21 @@ function SimuladosPage({ showUpgrade, freeQ, setFreeQ, onXp, profile, isPago, ca
             </div>
           </div>
           )})()}
-          <div style={{background:'linear-gradient(135deg,rgba(212,168,67,0.08),rgba(232,98,26,0.04))',border:'1px solid rgba(212,168,67,0.2)',borderRadius:16,padding:18,marginBottom:20}}>
+          <div className="tj-glass tj-provas-painel">
+          <div style={{padding:'4px 4px 12px'}}>
             <div style={{display:'flex',alignItems:'center',gap:10,marginBottom:6,flexWrap:'wrap'}}><span style={{fontSize:18}}>📋</span><div style={{fontSize:14,fontWeight:700}}>Provas Oficiais da OAB</div><span style={{fontSize:11,color:'var(--text-muted)'}}>Acesso progressivo por plano</span></div>
             <div style={{display:'flex',gap:8,flexWrap:'wrap',marginTop:8}}>{Object.entries(BADGE_COR).map(([plano,b])=><span key={plano} style={{fontSize:10,fontWeight:800,letterSpacing:'1px',background:b.bg,color:b.color,padding:'3px 10px',borderRadius:100,border:`1px solid ${b.color}33`}}>{b.label}</span>)}</div>
           </div>
           {loadingProva&&<div style={{textAlign:'center',padding:40,color:'var(--gold)'}}>⏳ Carregando...</div>}
-          <div style={{display:'flex',flexDirection:'column',gap:14}}>
+          <div className="tj-provas-lista">
             {provasOAB.map((prova,i)=>{
               const planoMin=planoMinimoParaSimulado(prova.numero_exame);const badge=BADGE_COR[planoMin];const liberado=podeLiberarProva(prova)
               const spOf=savedMap['oficial:'+prova.id];const respOf=spOf?((spOf.cur||0)+(spOf.answered?1:0)):0;const txOf=respOf>0?Math.round((spOf.score||0)/respOf*100):0
-              return(<div key={prova.id} style={{background:'var(--gray)',border:`1px solid ${liberado?'rgba(212,168,67,0.15)':'rgba(255,255,255,0.06)'}`,borderRadius:16,padding:'18px',display:'flex',alignItems:'center',justifyContent:'space-between',flexWrap:'wrap',gap:14,transition:'border-color 0.2s'}} onMouseEnter={e=>e.currentTarget.style.borderColor='rgba(212,168,67,0.25)'} onMouseLeave={e=>e.currentTarget.style.borderColor=liberado?'rgba(212,168,67,0.15)':'rgba(255,255,255,0.06)'}>
+              return(<div key={prova.id} className={`tj-prova-linha${liberado?'':' bloq'}`}>
                 <div style={{display:'flex',alignItems:'center',gap:14}}>
-                  <div style={{width:44,height:44,borderRadius:12,background:i===0?'linear-gradient(135deg,var(--gold),var(--orange))':'rgba(255,255,255,0.06)',display:'flex',alignItems:'center',justifyContent:'center',fontSize:i===0?18:13,fontWeight:900,color:i===0?'#000':'var(--text-muted)',fontFamily:'var(--font-display)',flexShrink:0}}>{i===0?'🆕':`${prova.numero_exame}º`}</div>
+                  <div className="tj-prova-num">{prova.numero_exame}º</div>
                   <div>
-                    <div style={{display:'flex',alignItems:'center',gap:8,marginBottom:4,flexWrap:'wrap'}}><span style={{fontSize:14,fontWeight:700}}>{prova.edicao}</span>{i===0&&<span style={{fontSize:9,fontWeight:900,background:'linear-gradient(135deg,var(--gold),var(--orange))',color:'#000',padding:'2px 8px',borderRadius:100}}>RECENTE</span>}<span style={{fontSize:9,fontWeight:800,background:badge.bg,color:badge.color,padding:'2px 8px',borderRadius:100,border:`1px solid ${badge.color}44`}}>{liberado?'✓ ':''}{badge.label}</span></div>
+                    <div style={{display:'flex',alignItems:'center',gap:8,marginBottom:1,flexWrap:'wrap'}}><span style={{fontSize:15,fontWeight:700}}>{prova.edicao}</span>{i===0&&<span style={{fontSize:9,fontWeight:900,background:'linear-gradient(135deg,var(--gold),var(--orange))',color:'#000',padding:'2px 8px',borderRadius:100}}>RECENTE</span>}<span style={{fontSize:9,fontWeight:800,background:badge.bg,color:badge.color,padding:'2px 8px',borderRadius:100,border:`1px solid ${badge.color}44`}}>{liberado?'✓ ':''}{badge.label}</span></div>
                     <div style={{display:'flex',gap:12,fontSize:11,color:'var(--text-muted)',flexWrap:'wrap'}}><span>📝 {prova.total_questoes}q</span>{spOf&&<span style={{color:'var(--gold)',fontWeight:700}}>▶ {respOf}/{prova.total_questoes} respondidas{respOf>0?` · ${txOf}% acerto`:' · iniciado'}</span>}{!liberado&&<span style={{color:'var(--text-dim)'}}>🔒 Requer {badge.label}</span>}</div>
                   </div>
                 </div>
@@ -2391,10 +2413,11 @@ function SimuladosPage({ showUpgrade, freeQ, setFreeQ, onXp, profile, isPago, ca
                     <button onClick={()=>descartarProgresso('oficial:'+prova.id)} className="btn-secondary" style={{fontSize:12,padding:'10px 14px'}}>↺ Recomeçar</button>
                   </div>
                 ):(
-                  <button onClick={()=>iniciarProvaOficial(prova)} className={liberado?'btn-primary':'btn-secondary'} style={{fontSize:12,padding:'10px 20px',opacity:liberado?1:0.7}} disabled={loadingProva}>{liberado?'▶ INICIAR':`🔒 ${badge.label}`}</button>
+                  <button onClick={()=>iniciarProvaOficial(prova)} className={liberado?'btn-primary tj-btn-iniciar':'btn-secondary tj-btn-iniciar'} style={{opacity:liberado?1:0.7}} disabled={loadingProva}>{liberado?'▶ INICIAR':`🔒 ${badge.label}`}</button>
                 )}
               </div>)
             })}
+          </div>
           </div>
         </div>
       )}
@@ -2482,14 +2505,14 @@ function ResumosPage({ profile, showUpgrade, onNav }: any){
   )
   return(
     <div style={{padding:'24px 20px',flex:1}}>
-      <PageHero titulo="Resumos" emoji="📒" subtitulo="Resumos inteligentes de cada disciplina, baseados em todas as provas oficiais da OAB/FGV cadastradas na plataforma." arte="perfil"/>
-      <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(min(176px,42vw),1fr))',gap:14}}>
+      <PageHero titulo="Resumos" emoji="📒" subtitulo="Resumos inteligentes de cada disciplina, baseados em todas as provas oficiais da OAB/FGV cadastradas na plataforma." arte="tigre"/>
+      <div className="tj-resumo-grid">
         {DISCIPLINES.map(d=>(
-          <div className="tj-skin tj-click" key={d.id} style={{border:'1.5px solid transparent',background:'var(--tj-card-fill) padding-box,var(--tj-card-edge) border-box',borderRadius:16,padding:'18px 16px',cursor:'pointer'}}
+          <div className="tj-skin tj-click tj-resumo-card" key={d.id} style={{border:'1.5px solid transparent',background:'var(--tj-card-fill) padding-box,var(--tj-card-edge) border-box',borderRadius:18,cursor:'pointer'}}
             onClick={()=>setSelected(d)}>
             <div className="tj-card-icone">{d.icon}</div>
             <div className="tj-card-nome">{d.name}</div>
-            <div className="tj-card-acao"><span>📖 Ver resumo</span><span className="tj-seta">›</span></div>
+            <div className="tj-card-acao"><span className="tj-acao-rot"><TjIcon nome="livro" size={20}/> Ver resumo</span><span className="tj-seta"><TjIcon nome="seta" size={15}/></span></div>
           </div>
         ))}
       </div>
@@ -2575,9 +2598,9 @@ function TrilhasPage({ canAccessPremium, showUpgrade, onNav }: any){
     </div>
   )
   const Metodo=()=>(
-    <div style={{background:'rgba(255,255,255,0.03)',border:'1px solid rgba(255,255,255,0.07)',borderRadius:14,padding:'14px 16px',marginBottom:24}}>
-      <div style={{fontSize:12,fontWeight:700,color:'var(--text-muted)',marginBottom:6}}>Como usar sua trilha</div>
-      <div style={{fontSize:12,color:'var(--text-muted)',lineHeight:1.6}}>Em cada disciplina abaixo, siga a ordem: <strong style={{color:'var(--gold)'}}>Resumo → Flashcards → Lei Seca → Refazer quiz</strong>. Os botões levam direto para a etapa.</div>
+    <div className="tj-glass tj-trilha-metodo">
+      <div className="tj-trilha-metodo-tit">Como usar sua trilha</div>
+      <div className="tj-trilha-metodo-txt">Em cada disciplina abaixo, siga a ordem: <strong>Resumo → Flashcards → Lei Seca → Refazer quiz.</strong><br/>Os botões levam direto para a etapa.</div>
     </div>
   )
 
@@ -2588,17 +2611,17 @@ function TrilhasPage({ canAccessPremium, showUpgrade, onNav }: any){
   )
 
   return(
-    <div>
+    <div className="tj-trilhas">
       <PageHero titulo="Trilhas" emoji="🧭" subtitulo="Montada pelo seu desempenho real nos quizzes. Foque onde você mais erra." arte="rugido"/>
       <Metodo/>
 
       {loading?(
         <p style={{color:'var(--text-muted)'}}>Carregando seu desempenho…</p>
       ):avaliadas.length===0?(
-        <div style={{textAlign:'center',padding:'40px 20px',background:'rgba(255,255,255,0.02)',border:'1px dashed rgba(255,255,255,0.1)',borderRadius:16}}>
-          <div style={{fontSize:44,marginBottom:12}}>🧭</div>
-          <p style={{fontSize:15,color:'var(--text-muted)',lineHeight:1.6,marginBottom:18}}>Faça alguns quizzes nas disciplinas e sua trilha vai se montar sozinha,<br/>destacando onde você precisa focar.</p>
-          <button className="btn-primary" onClick={()=>irPara(DISCIPLINES[0].name,'quiz')}>Começar pelo primeiro quiz →</button>
+        <div className="tj-glass tj-trilha-vazia">
+          <div className="tj-trilha-bussola" aria-hidden="true">🧭</div>
+          <p>Faça alguns quizzes nas disciplinas e sua trilha vai se montar sozinha,<br/>destacando onde você precisa focar.</p>
+          <button className="btn-primary tj-btn-grande tj-trilha-cta" onClick={()=>irPara(DISCIPLINES[0].name,'quiz')}>Começar pelo primeiro quiz →</button>
         </div>
       ):(
         <>
@@ -3051,21 +3074,21 @@ function IndiceJuridico({ showUpgrade, isPago }: any) {
       )}
 
       {/* Cabeçalho */}
-      <PageHero titulo="Índice Jurídico" emoji="📚" subtitulo="Busca em termos, questões OAB e flashcards simultaneamente." arte="rugido"/>
+      <PageHero titulo="Índice Jurídico" emoji="📚" subtitulo="Busca em termos, questões OAB e flashcards simultaneamente." arte="rugido" justicaCentro/>
 
       {/* Campo de busca */}
-      <div style={{position:'relative',marginBottom:16,maxWidth:580}}>
-        <span style={{position:'absolute',left:14,top:'50%',transform:'translateY(-50%)',fontSize:16,pointerEvents:'none'}}>🔍</span>
+      <div className="tj-busca-grande">
+        <span className="tj-busca-ico"><TjIcon nome="busca" size={28}/></span>
         <input value={busca} onChange={e=>handleBusca(e.target.value)}
           placeholder="Buscar em toda a plataforma... ex: Tutela, Prescrição, Dolo"
-          className="form-input" style={{width:'100%',paddingLeft:42,fontSize:14}}/>
+          className="form-input"/>
         {busca&&<button onClick={()=>{setBusca('');setTermos([]);setQuestoesBusca([]);setFlashBusca([]);setLetraSel(null)}} style={{position:'absolute',right:12,top:'50%',transform:'translateY(-50%)',background:'none',border:'none',color:'#888',cursor:'pointer',fontSize:18}}>✕</button>}
       </div>
 
       {/* Filtro A-Z */}
-      <div style={{display:'flex',flexWrap:'wrap',gap:6,marginBottom:24}}>
-        {LETRAS.map(l=>(
-          <button key={l} onClick={()=>handleLetra(l)} style={{width:34,height:34,borderRadius:8,border:letraSel===l?'1px solid var(--gold)':'1px solid rgba(255,255,255,0.08)',background:letraSel===l?'rgba(212,168,67,0.15)':'rgba(255,255,255,0.03)',color:letraSel===l?'var(--gold)':'var(--text-muted)',fontSize:13,fontWeight:700,cursor:'pointer',fontFamily:'var(--font-mono)',transition:'all 0.15s'}}>
+      <div className="tj-letras">
+        {LETRAS.map((l,li)=>(
+          <button key={l} onClick={()=>handleLetra(l)} className={`tj-letra${letraSel===l||(letraSel===null&&!busca&&li===0)?' ativa':''}`}>
             {l}
           </button>
         ))}
@@ -3074,9 +3097,9 @@ function IndiceJuridico({ showUpgrade, isPago }: any) {
 
       {/* Estado inicial */}
       {!buscaAtiva&&!loading&&(
-        <div style={{textAlign:'center',padding:'40px 20px'}}>
-          <div style={{fontSize:44,marginBottom:14}}>📖</div>
-          <p style={{fontSize:14,color:'var(--text-muted)',lineHeight:1.7,maxWidth:400,margin:'0 auto'}}>Digite qualquer termo jurídico ou clique em uma letra para explorar o índice.</p>
+        <div className="tj-vazio-livro">
+          <div className="tj-vazio-ico">📖</div>
+          <p>Digite qualquer termo jurídico ou clique em uma letra para explorar o índice.</p>
         </div>
       )}
 
@@ -3511,24 +3534,26 @@ export default function TigerJusApp() {
     </div>
   )
 
+  // Skins aprovados: nestas telas o menu lateral não aparece (navegação pelo topo).
+  const PAGINAS_SEM_MENU_LATERAL=new Set(['quiz','simulados','flashcards','resumos','indice','leis','ia'])
   const SIDEBAR_GROUPS=[
-    {title:'',items:[{icon:'🏠',label:'Início',key:'dashboard'}]},
+    {title:'',items:[{icon:'🏠',label:'Início',key:'dashboard',ico:'inicio' as NomeIcone}]},
     {title:'ESTUDAR',items:[
-      {icon:'📝',label:'Quiz',key:'quiz'},
-      {icon:'📋',label:'Simulados',key:'simulados'},
-      {icon:'🃏',label:'Flashcards',key:'flashcards'},
-      {icon:'📚',label:'Disciplinas',key:'disciplines'},
-      {icon:'📒',label:'Resumos',key:'resumos'},
-      {icon:'📖',label:'Índice',key:'indice'},
-      {icon:'📜',label:'Lei Seca',key:'leis'},
-      {icon:'🧭',label:'Trilhas',key:'trilhas'},
+      {icon:'📝',label:'Quiz',key:'quiz',ico:'quiz' as NomeIcone},
+      {icon:'📋',label:'Simulados',key:'simulados',ico:'simulados' as NomeIcone},
+      {icon:'🃏',label:'Flashcards',key:'flashcards',ico:'flashcards' as NomeIcone},
+      {icon:'📚',label:'Disciplinas',key:'disciplines',ico:'disciplinas' as NomeIcone},
+      {icon:'📒',label:'Resumos',key:'resumos',ico:'resumos' as NomeIcone},
+      {icon:'📖',label:'Índice',key:'indice',ico:'indice' as NomeIcone},
+      {icon:'📜',label:'Lei Seca',key:'leis',ico:'leis' as NomeIcone},
+      {icon:'🧭',label:'Trilhas',key:'trilhas',ico:'trilhas' as NomeIcone},
     ]},
-    {title:'INTELIGÊNCIA',items:[{icon:'🤖',label:'Tutor IA',key:'ia'},{icon:'🎯',label:'Radar',key:'radar'}]},
+    {title:'INTELIGÊNCIA',items:[{icon:'🤖',label:'Tutor IA',key:'ia',ico:'ia' as NomeIcone},{icon:'🎯',label:'Radar',key:'radar',ico:'radar' as NomeIcone}]},
     {title:'EVOLUIR',items:[
-      {icon:'🏆',label:'Ranking',key:'ranking'},
-      {icon:'💬',label:'Comunidade',key:'comunidade'},
-      {icon:'👤',label:'Meu Perfil',key:'perfil'},
-      {icon:'🐯',label:'Indicar',key:'referral'},
+      {icon:'🏆',label:'Ranking',key:'ranking',ico:'ranking' as NomeIcone},
+      {icon:'💬',label:'Comunidade',key:'comunidade',ico:'comunidade' as NomeIcone},
+      {icon:'👤',label:'Meu Perfil',key:'perfil',ico:'perfil' as NomeIcone},
+      {icon:'🐯',label:'Indicar',key:'referral',ico:'indicar' as NomeIcone},
     ]},
   ]
   const SIDEBAR=SIDEBAR_GROUPS.flatMap(g=>g.items)
@@ -3567,21 +3592,24 @@ export default function TigerJusApp() {
             </button>
           )}
           {settings.logo_url
-            ? <img src={settings.logo_url} alt={settings.site_name||'TigerJus'} style={{width:34,height:34,borderRadius:8,objectFit:'contain',flexShrink:0}}/>
+            ? <img src={settings.logo_url} alt={settings.site_name||'TigerJus'} style={{width:42,height:42,borderRadius:8,objectFit:'contain',flexShrink:0,filter:'drop-shadow(0 2px 8px rgba(245,166,35,0.45))'}}/>
             : <div style={{width:34,height:34,background:'linear-gradient(135deg,var(--gold),var(--orange))',borderRadius:8,display:'flex',alignItems:'center',justifyContent:'center',fontFamily:'var(--font-display)',fontSize:16,fontWeight:900,color:'var(--deep-black)',flexShrink:0}}>T</div>}
-          <span style={{fontFamily:'var(--font-display)',fontSize:18,fontWeight:900,letterSpacing:2,background:'linear-gradient(135deg,var(--gold-light),var(--gold))',WebkitBackgroundClip:'text',WebkitTextFillColor:'transparent'}}>TIGERJUS</span>
+          <span className="tj-marca">
+            <span className="tj-marca-nome">TIGERJUS</span>
+            <span className="tj-marca-sub">ESTUDO JURÍDICO DE ALTO DESEMPENHO</span>
+          </span>
         </div>
-        <div className="nav-desktop tj-nav-items" style={{display:'flex',gap:'clamp(8px,1vw,14px)',alignItems:'center'}}>
-          {SIDEBAR.map(i=>(<button key={i.key} className={`tj-topnav-item${page===i.key?' ativo':''}`} onClick={()=>navLocked(i.key)?showUpgrade():navOrRadar(i.key)} style={{color:page===i.key?'var(--gold)':'var(--tj-text-secondary,var(--text-muted))',fontSize:'clamp(9px,0.85vw,11.5px)',fontWeight:700,letterSpacing:'clamp(0.3px,0.08vw,0.8px)',textTransform:'uppercase',border:'1px solid transparent',borderRadius:9,background:'none',cursor:'pointer',fontFamily:'var(--font-body)',padding:'6px clamp(4px,0.5vw,9px)',whiteSpace:'nowrap'}}>{i.label}{navLocked(i.key)?' 🔒':''}</button>))}
+        <div className="nav-desktop tj-nav-items" style={{display:'flex',gap:'clamp(0px,0.25vw,4px)',alignItems:'center'}}>
+          {SIDEBAR.map(i=>(<button key={i.key} className={`tj-topnav-item${page===i.key?' ativo':''}`} onClick={()=>navLocked(i.key)?showUpgrade():navOrRadar(i.key)} style={{color:page===i.key?'var(--gold)':'var(--tj-text,#F6EFE3)',fontSize:'clamp(9px,0.72vw,12px)',fontWeight:600,letterSpacing:'0.2px',textTransform:'uppercase',border:'1px solid transparent',borderRadius:9,background:'none',cursor:'pointer',fontFamily:'var(--font-body)',padding:'6px clamp(3px,0.42vw,9px)',whiteSpace:'nowrap'}}>{i.label}{navLocked(i.key)?' 🔒':''}</button>))}
         </div>
         <div style={{display:'flex',gap:8,alignItems:'center'}}>
           <button onClick={toggleClaro} title={claroOn?'Voltar ao tema escuro':'Ativar tema claro'} aria-label="Alternar tema claro"
-            style={{background:claroOn?'linear-gradient(135deg,var(--gold),var(--orange))':'none',border:'1px solid rgba(212,168,67,0.35)',borderRadius:8,width:36,height:36,display:'flex',alignItems:'center',justifyContent:'center',cursor:'pointer',fontSize:16,flexShrink:0,transition:'all 0.2s',lineHeight:1}}>
-            {claroOn?'🌙':'☀️'}
+            className="tj-tema-btn" style={{background:claroOn?'linear-gradient(135deg,var(--gold),var(--orange))':'rgba(14,18,20,0.7)',border:'1px solid rgba(245,166,35,0.45)',borderRadius:10,width:38,height:38,display:'flex',alignItems:'center',justifyContent:'center',cursor:'pointer',flexShrink:0,transition:'all 0.2s',lineHeight:1,color:claroOn?'#1a1a1a':'#FFC861'}}>
+            <TjIcon nome={claroOn?'lua':'sol'} size={19}/>
           </button>
-          <span className="nav-desktop" style={{fontSize:12,color:'var(--text-muted)'}}>{profile?.nome?.split(' ')[0]||'Usuário'}</span>
-          <button className="btn-gold-sm nav-desktop" onClick={()=>setShowUpgradeModal(true)} style={{fontSize:11}}>🚀 {planoDisplay.toUpperCase()}</button>
-          <button onClick={handleLogout} className="nav-desktop" style={{color:'var(--text-muted)',fontSize:11,border:'none',background:'none',cursor:'pointer',fontFamily:'var(--font-body)'}}>Sair</button>
+          <span className="nav-desktop" style={{fontSize:12.5,color:'#D8D0C2',fontWeight:600}}>{profile?.nome?.split(' ')[0]||'Usuário'}</span>
+          <button className="btn-gold-sm nav-desktop tj-plano-btn" onClick={()=>setShowUpgradeModal(true)}><TjIcon nome="coroa" size={15} strokeWidth={1.9}/> {planoDisplay.toUpperCase()}</button>
+          <button onClick={handleLogout} className="nav-desktop" style={{color:'#D8D0C2',fontSize:12,border:'none',background:'none',cursor:'pointer',fontFamily:'var(--font-body)',fontWeight:600}}>Sair</button>
           <button className="nav-mobile" onClick={()=>setMenuOpen(o=>!o)} style={{background:'none',border:'1px solid rgba(255,255,255,0.1)',borderRadius:8,width:36,height:36,display:'flex',flexDirection:'column',alignItems:'center',justifyContent:'center',gap:5,cursor:'pointer',padding:8}}>
             <span style={{display:'block',width:18,height:2,background:'var(--tj-text)',borderRadius:2,transition:'all 0.2s',transform:menuOpen?'rotate(45deg) translate(5px,5px)':'none'}}/>
             <span style={{display:'block',width:18,height:2,background:'var(--tj-text)',borderRadius:2,transition:'all 0.2s',opacity:menuOpen?0:1}}/>
@@ -3594,7 +3622,7 @@ export default function TigerJusApp() {
           {SIDEBAR_GROUPS.map(g=>(
             <div key={g.title||'inicio'}>
               {g.title&&<div style={{fontSize:9,fontWeight:700,letterSpacing:2,textTransform:'uppercase',color:'var(--text-dim)',padding:'12px 20px 4px'}}>{g.title}</div>}
-              {g.items.map(item=>(<button key={item.key} onClick={()=>navLocked(item.key)?showUpgrade():navOrRadar(item.key)} style={{display:'flex',alignItems:'center',gap:14,padding:'14px 20px',width:'100%',background:page===item.key?'rgba(212,168,67,0.08)':'none',border:'none',cursor:'pointer',fontFamily:'var(--font-body)',fontSize:15,color:page===item.key?'var(--gold)':'var(--tj-text)',textAlign:'left',borderLeft:page===item.key?'3px solid var(--gold)':'3px solid transparent'}}><span style={{fontSize:18,width:24,textAlign:'center'}}>{item.icon}</span>{item.label}{item.key==='comunidade'&&mencoes>0?<span style={{marginLeft:8,background:'var(--danger)',color:'#fff',fontSize:10,fontWeight:800,borderRadius:100,padding:'1px 7px'}}>{mencoes}</span>:null}{navLocked(item.key)&&<span style={{marginLeft:'auto',fontSize:12}}>🔒</span>}</button>))}
+              {g.items.map(item=>(<button key={item.key} onClick={()=>navLocked(item.key)?showUpgrade():navOrRadar(item.key)} style={{display:'flex',alignItems:'center',gap:14,padding:'14px 20px',width:'100%',background:page===item.key?'rgba(212,168,67,0.08)':'none',border:'none',cursor:'pointer',fontFamily:'var(--font-body)',fontSize:15,color:page===item.key?'var(--gold)':'var(--tj-text)',textAlign:'left',borderLeft:page===item.key?'3px solid var(--gold)':'3px solid transparent'}}><TjIcon nome={item.ico} size={21} className="tj-sb-ico"/>{item.label}{item.key==='comunidade'&&mencoes>0?<span style={{marginLeft:8,background:'var(--danger)',color:'#fff',fontSize:10,fontWeight:800,borderRadius:100,padding:'1px 7px'}}>{mencoes}</span>:null}{navLocked(item.key)&&<span style={{marginLeft:'auto',fontSize:12}}>🔒</span>}</button>))}
             </div>
           ))}
           {/* ── Admin link — apenas para usuários admin ── */}
@@ -3615,17 +3643,18 @@ export default function TigerJusApp() {
           </div>
         </div>
       )}
-      <div style={{display:'flex',paddingTop:60,minHeight:'100vh'}}>
+      <div style={{display:'flex',paddingTop:64,minHeight:'100vh'}}>
+        {!PAGINAS_SEM_MENU_LATERAL.has(page)&&(
         <aside className="dash-sidebar nav-desktop tj-sidebar">
           {SIDEBAR_GROUPS.map(g=>(
             <div key={g.title||'inicio'}>
-              {g.title&&<div style={{fontSize:10,fontWeight:700,letterSpacing:'2.5px',textTransform:'uppercase',color:'var(--text-dim)',padding:'12px 14px 6px',marginTop:4}}>{g.title}</div>}
-              {g.items.map(item=>(<button key={item.key} className={`sidebar-item${page===item.key?' active':''}`} onClick={()=>navLocked(item.key)?showUpgrade():navOrRadar(item.key)}><span style={{fontSize:17,width:24,textAlign:'center'}}>{item.icon}</span> {item.label}{item.key==='comunidade'&&mencoes>0?<span style={{marginLeft:8,background:'var(--danger)',color:'#fff',fontSize:10,fontWeight:800,borderRadius:100,padding:'1px 7px'}}>{mencoes}</span>:null}{navLocked(item.key)&&<span style={{marginLeft:'auto',fontSize:12}}>🔒</span>}</button>))}
+              {g.title&&<div className="tj-sb-titulo">{g.title}</div>}
+              {g.items.map(item=>(<button key={item.key} className={`sidebar-item${item.key==='dashboard'?' sidebar-home':''}${page===item.key?' active':''}`} onClick={()=>navLocked(item.key)?showUpgrade():navOrRadar(item.key)}><TjIcon nome={item.ico} size={item.key==='dashboard'?22:21} className="tj-sb-ico"/> {item.label}{item.key==='comunidade'&&mencoes>0?<span style={{marginLeft:8,background:'var(--danger)',color:'#fff',fontSize:10,fontWeight:800,borderRadius:100,padding:'1px 7px'}}>{mencoes}</span>:null}{navLocked(item.key)&&<span style={{marginLeft:'auto',fontSize:12}}>🔒</span>}</button>))}
             </div>
           ))}
-          <div style={{fontSize:10,fontWeight:700,letterSpacing:'2.5px',textTransform:'uppercase',color:'var(--text-dim)',padding:'12px 14px 6px',marginTop:8}}>CONTA</div>
-          {isAdmin(profile?.role)&&<button className="sidebar-item" onClick={()=>router.push('/admin')}>⚙️ Admin Panel</button>}
-          <button className="sidebar-item" onClick={handleLogout}>🚪 Sair</button>
+          <div className="tj-sb-titulo">CONTA</div>
+          {isAdmin(profile?.role)&&<button className="sidebar-item" onClick={()=>router.push('/admin')}><TjIcon nome="admin" size={21} className="tj-sb-ico"/> Admin Panel</button>}
+          <button className="sidebar-item" onClick={handleLogout}><TjIcon nome="sair" size={21} className="tj-sb-ico"/> Sair</button>
           {(settings.whatsapp_url||settings.instagram_url||settings.youtube_url||settings.tiktok_url||settings.telegram_url)&&(
             <div style={{padding:'8px 12px 0'}}>
               <div style={{fontSize:9,fontWeight:700,letterSpacing:2,textTransform:'uppercase',color:'var(--text-dim)',marginBottom:6}}>SUPORTE</div>
@@ -3652,7 +3681,8 @@ export default function TigerJusApp() {
             </div>
           </div>
         </aside>
-        <div className="tj-app-main" style={{flex:1,minWidth:0,display:'flex',flexDirection:'column'}}>
+        )}
+        <div className={`tj-app-main${PAGINAS_SEM_MENU_LATERAL.has(page)?' sem-lateral':''}`} style={{flex:1,minWidth:0,display:'flex',flexDirection:'column'}}>
           <div style={{padding:'0 20px'}}><DashTicker/></div>
         {page==='dashboard'&&<DashHome profile={profile} onNav={navTo} onMini={()=>{setSimIntentMini(true);navTo('simulados')}} showUpgrade={showUpgrade} isPago={userIsPago} canAccessPremium={canAccessPremium} canAccessElite={canAccessElite} onOpenRadar={()=>setShowRadar(true)} freeQ={freeQ} freeIA={freeIA} limites={limites} onXp={handleXp}/>}
         {page==='disciplines'&&<DisciplinesPage showUpgrade={showUpgrade} profile={profile} isPago={userIsPago} canAccessPremium={canAccessPremium} podePDF={podePDF} freeQ={freeQ} setFreeQ={setFreeQ} onXp={handleXp}/>}

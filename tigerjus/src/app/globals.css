@@ -652,7 +652,7 @@
    IDENTIDADE TIGRE — identidade visual oficial do TigerJus (dez/2026)
    Ônix + dourado/âmbar + toques de ciano + vidro + luz cinematográfica.
    Fora de @layer de propósito: vence os estilos legados das camadas.
-   Tudo é ativado por html[data-theme-name="tigre"] (ThemeProvider), então
+   Tudo é ativado por html:not([data-user-theme="claro"]) (ThemeProvider), então
    os demais temas e o modo claro continuam funcionando como antes.
    ═══════════════════════════════════════════════════════════════════════════ */
 
@@ -672,16 +672,34 @@ html[data-user-theme="claro"] {
 }
 
 /* ── Fundo cinematográfico ─────────────────────────────────────────────── */
-html[data-theme-name="tigre"][data-bg-mode="preset"] body {
+/* Tokens da identidade (vencem os tokens do estilo de fundo escolhido no admin) */
+html:not([data-user-theme="claro"]) {
+  --tj-bg: #07090b !important;
+  --tj-bg-secondary: #0a0e11 !important;
+  --tj-bg-tertiary: #0e1418 !important;
+  --tj-card-bg: rgba(12,22,26,0.78) !important;
+  --tj-card-border: rgba(240,170,60,0.28) !important;
+  --tj-card-hover-border: rgba(255,190,80,0.7) !important;
+  --tj-card-glow: rgba(245,160,40,0.28) !important;
+  --tj-border: rgba(240,170,60,0.14) !important;
+  --tj-sidebar-bg: rgba(8,10,12,0.88) !important;
+  --tj-sidebar-border: rgba(240,170,60,0.22) !important;
+  --tj-nav-bg: rgba(8,10,12,0.9) !important;
+  --tj-text: #F6EFE3 !important;
+  --tj-text-secondary: #A39C90 !important;
+  --gray: #0e1418 !important;
+}
+html:not([data-user-theme="claro"]) .tj-radial-glow { display: none; }
+html:not([data-user-theme="claro"]) .tj-app {
   background:
     radial-gradient(1100px 620px at 92% 108%, rgba(245,150,35,0.20), transparent 62%),
     radial-gradient(900px 520px at 4% -8%, rgba(30,120,140,0.20), transparent 60%),
     radial-gradient(700px 380px at 60% 40%, rgba(20,60,70,0.10), transparent 70%),
-    linear-gradient(180deg, #06080a 0%, #0a0d10 55%, #07090b 100%);
-  background-attachment: fixed;
+    linear-gradient(180deg, #06080a 0%, #0a0d10 55%, #07090b 100%) !important;
+  background-attachment: fixed !important;
 }
 /* Arcos de luz âmbar na base da tela (como nos skins) */
-html[data-theme-name="tigre"][data-bg-mode="preset"] body::before {
+html:not([data-user-theme="claro"]) .tj-app::before {
   content: '';
   position: fixed;
   inset: auto -10% -18vh -10%;
@@ -695,10 +713,10 @@ html[data-theme-name="tigre"][data-bg-mode="preset"] body::before {
   filter: blur(0.4px);
   opacity: 0.9;
 }
-html[data-theme-name="tigre"] .tj-grid-overlay { display: none; }
+html:not([data-user-theme="claro"]) .tj-grid-overlay { display: none; }
 
 /* ── Tipografia de títulos ─────────────────────────────────────────────── */
-html[data-theme-name="tigre"] h1 { letter-spacing: -0.5px; }
+html:not([data-user-theme="claro"]) h1 { letter-spacing: -0.5px; }
 
 /* ── Cards (todos os cards de borda dourada da plataforma) ─────────────── */
 .tj-skin {
@@ -706,7 +724,7 @@ html[data-theme-name="tigre"] h1 { letter-spacing: -0.5px; }
   box-shadow: 0 10px 30px -18px rgba(0,0,0,0.9), 0 0 18px -8px rgba(245,166,35,0.55), inset 0 1px 0 rgba(255,220,150,0.10);
   transition: transform .22s cubic-bezier(.2,.8,.2,1), box-shadow .22s ease, filter .22s ease !important;
 }
-html[data-theme-name="tigre"] .tj-skin {
+html:not([data-user-theme="claro"]) .tj-skin {
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
 }
@@ -729,7 +747,7 @@ html[data-theme-name="tigre"] .tj-skin {
 }
 
 /* ── Barra superior ────────────────────────────────────────────────────── */
-html[data-theme-name="tigre"] .tj-topnav {
+html:not([data-user-theme="claro"]) .tj-topnav {
   background: linear-gradient(180deg, rgba(10,12,14,0.94), rgba(8,10,12,0.86)) !important;
   border-bottom: 1px solid rgba(245,166,35,0.22) !important;
   box-shadow: 0 1px 0 rgba(245,166,35,0.10), 0 10px 30px -20px rgba(245,150,35,0.6);
@@ -744,22 +762,22 @@ html[data-theme-name="tigre"] .tj-topnav {
 }
 
 /* ── Barra lateral ─────────────────────────────────────────────────────── */
-html[data-theme-name="tigre"] .dash-sidebar {
+html:not([data-user-theme="claro"]) .dash-sidebar {
   background: linear-gradient(180deg, rgba(10,12,14,0.92), rgba(7,9,11,0.86));
   border-right: 1px solid rgba(245,166,35,0.18);
   box-shadow: inset -1px 0 0 rgba(245,166,35,0.06), 12px 0 40px -30px rgba(245,150,35,0.5);
 }
-html[data-theme-name="tigre"] .sidebar-item {
+html:not([data-user-theme="claro"]) .sidebar-item {
   border-radius: 12px;
   border: 1px solid transparent;
   color: #C9C2B4;
 }
-html[data-theme-name="tigre"] .sidebar-item:hover {
+html:not([data-user-theme="claro"]) .sidebar-item:hover {
   background: rgba(245,166,35,0.06);
   color: var(--tj-amber-soft);
   transform: translateX(2px);
 }
-html[data-theme-name="tigre"] .sidebar-item.active {
+html:not([data-user-theme="claro"]) .sidebar-item.active {
   background: linear-gradient(90deg, rgba(245,166,35,0.24), rgba(245,166,35,0.06));
   border: 1px solid rgba(255,190,90,0.7);
   border-left: 1px solid rgba(255,190,90,0.7);
@@ -769,45 +787,45 @@ html[data-theme-name="tigre"] .sidebar-item.active {
 }
 
 /* ── Botões ────────────────────────────────────────────────────────────── */
-html[data-theme-name="tigre"] .btn-primary,
-html[data-theme-name="tigre"] .btn-gold-sm {
+html:not([data-user-theme="claro"]) .btn-primary,
+html:not([data-user-theme="claro"]) .btn-gold-sm {
   background: linear-gradient(180deg, #FFD98A 0%, #F5B13E 42%, #E08A1E 100%);
   border-color: rgba(255,236,190,0.55);
 }
-html[data-theme-name="tigre"] .btn-primary:hover { filter: brightness(1.05); }
-html[data-theme-name="tigre"] .btn-secondary {
+html:not([data-user-theme="claro"]) .btn-primary:hover { filter: brightness(1.05); }
+html:not([data-user-theme="claro"]) .btn-secondary {
   background: rgba(14,24,28,0.6);
   border: 1px solid rgba(245,166,35,0.35);
   color: #EFE6D6;
   backdrop-filter: blur(8px);
 }
-html[data-theme-name="tigre"] .btn-secondary:hover {
+html:not([data-user-theme="claro"]) .btn-secondary:hover {
   border-color: rgba(255,190,90,0.85);
   color: var(--tj-amber-soft);
   box-shadow: 0 0 16px -6px rgba(245,166,35,0.6);
 }
 
 /* ── Campos ────────────────────────────────────────────────────────────── */
-html[data-theme-name="tigre"] .form-input,
-html[data-theme-name="tigre"] .form-select,
-html[data-theme-name="tigre"] .tj-app input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
-html[data-theme-name="tigre"] .tj-app select,
-html[data-theme-name="tigre"] .tj-app textarea {
+html:not([data-user-theme="claro"]) .form-input,
+html:not([data-user-theme="claro"]) .form-select,
+html:not([data-user-theme="claro"]) .tj-app input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+html:not([data-user-theme="claro"]) .tj-app select,
+html:not([data-user-theme="claro"]) .tj-app textarea {
   background: linear-gradient(180deg, rgba(14,26,30,0.85), rgba(9,14,16,0.9)) !important;
   border: 1px solid rgba(245,166,35,0.32) !important;
   color: #F3EBDD !important;
   border-radius: 14px;
   transition: border-color .18s ease, box-shadow .18s ease;
 }
-html[data-theme-name="tigre"] .tj-app input:focus,
-html[data-theme-name="tigre"] .tj-app select:focus,
-html[data-theme-name="tigre"] .tj-app textarea:focus,
-html[data-theme-name="tigre"] .form-input:focus {
+html:not([data-user-theme="claro"]) .tj-app input:focus,
+html:not([data-user-theme="claro"]) .tj-app select:focus,
+html:not([data-user-theme="claro"]) .tj-app textarea:focus,
+html:not([data-user-theme="claro"]) .form-input:focus {
   outline: none;
   border-color: rgba(255,200,110,0.9) !important;
   box-shadow: 0 0 0 3px rgba(245,166,35,0.15), 0 0 22px -6px rgba(63,208,224,0.45);
 }
-html[data-theme-name="tigre"] .tj-app select option { background: #0c1316; color: #F3EBDD; }
+html:not([data-user-theme="claro"]) .tj-app select option { background: #0c1316; color: #F3EBDD; }
 
 /* ── Foco visível (acessibilidade) ─────────────────────────────────────── */
 .tj-app button:focus-visible, .tj-app a:focus-visible, .tj-skin:focus-visible {
@@ -816,82 +834,87 @@ html[data-theme-name="tigre"] .tj-app select option { background: #0c1316; color
 }
 
 /* ── Rolagem ───────────────────────────────────────────────────────────── */
-html[data-theme-name="tigre"] ::-webkit-scrollbar { width: 6px; height: 6px; }
-html[data-theme-name="tigre"] ::-webkit-scrollbar-thumb { background: linear-gradient(180deg, #F5B13E, #C9781A); border-radius: 6px; }
-html[data-theme-name="tigre"] ::-webkit-scrollbar-track { background: #07090b; }
+html:not([data-user-theme="claro"]) ::-webkit-scrollbar { width: 6px; height: 6px; }
+html:not([data-user-theme="claro"]) ::-webkit-scrollbar-thumb { background: linear-gradient(180deg, #F5B13E, #C9781A); border-radius: 6px; }
+html:not([data-user-theme="claro"]) ::-webkit-scrollbar-track { background: #07090b; }
 
-/* ── Cabeçalho de página (<PageHero/>) ─────────────────────────────────── */
+/* ── Cabeçalho de página (<PageHero/>) — cena aberta, como nos skins ──── */
 .tj-hero {
-  position: relative;
-  border-radius: 22px;
-  margin: 0 0 22px;
-  padding: clamp(18px, 3vw, 30px) clamp(18px, 3vw, 32px);
-  min-height: 150px;
-  overflow: hidden;
-  isolation: isolate;
-  border: 1px solid rgba(245,166,35,0.22);
-  background:
-    radial-gradient(600px 220px at 100% 0%, rgba(245,150,35,0.16), transparent 70%),
-    radial-gradient(500px 220px at 0% 100%, rgba(40,130,150,0.16), transparent 70%),
-    linear-gradient(135deg, rgba(12,24,28,0.78), rgba(8,11,13,0.72));
-  box-shadow: 0 24px 50px -34px rgba(245,150,35,0.6), inset 0 1px 0 rgba(255,220,150,0.08);
+  position: relative; isolation: isolate;
+  margin: 0 0 22px; padding: 6px 0 4px;
+  min-height: 128px;
   animation: tjHeroIn .5s cubic-bezier(.2,.8,.2,1) both;
 }
-.tj-hero::after {
-  /* filete de luz âmbar na base do cabeçalho */
-  content: '';
-  position: absolute; left: 6%; right: 6%; bottom: 0; height: 1px;
-  background: linear-gradient(90deg, transparent, rgba(255,190,90,0.9), rgba(63,208,224,0.5), transparent);
-  opacity: .75;
-}
-.tj-hero-texto { position: relative; z-index: 2; max-width: min(640px, 62%); }
+.tj-hero-texto { position: relative; z-index: 2; max-width: min(760px, 60%); }
 .tj-hero-titulo {
-  font-family: var(--font-display);
-  font-weight: 900;
-  font-size: clamp(30px, 4.6vw, 52px);
-  line-height: 1.04;
-  margin: 0 0 8px;
-  color: #FBF3E4;
-  text-shadow: 0 2px 18px rgba(0,0,0,0.6);
-  display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+  font-family: var(--font-display); font-weight: 900;
+  font-size: clamp(34px, 4.2vw, 58px); line-height: 1.04; margin: 0 0 10px;
+  color: #FBF3E4; text-shadow: 0 3px 20px rgba(0,0,0,0.75);
+  display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
 }
-.tj-hero-emoji { font-size: 0.72em; filter: drop-shadow(0 4px 10px rgba(245,166,35,0.35)); }
-.tj-hero-sub { font-size: clamp(13px, 1.4vw, 16px); color: #C9C1B2; line-height: 1.5; margin: 0; }
-.tj-hero-extra { position: relative; z-index: 2; margin-top: 14px; display: flex; flex-wrap: wrap; gap: 8px; }
+.tj-hero-emoji { font-size: 0.78em; filter: drop-shadow(0 6px 12px rgba(245,166,35,0.35)); }
+.tj-hero-sub { font-size: clamp(14px, 1.3vw, 19px); color: #D2CABB; line-height: 1.5; margin: 0; text-shadow: 0 2px 10px rgba(0,0,0,0.8); }
+.tj-hero-extra { position: relative; z-index: 2; margin-top: 16px; display: flex; flex-wrap: wrap; gap: 10px; }
 .tj-hero-arte {
-  position: absolute; z-index: 1; right: 0; top: 0; bottom: 0;
-  width: 56%;
-  background-repeat: no-repeat;
-  pointer-events: none;
-  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 34%, #000 100%);
-          mask-image: linear-gradient(90deg, transparent 0%, #000 34%, #000 100%);
+  position: absolute; z-index: -1; pointer-events: none; background-repeat: no-repeat;
   animation: tjArteIn .9s ease both;
 }
-.tj-hero-arte.perfil { background-image: url(/skin/tigre-perfil.webp); background-size: cover; background-position: right center; }
-.tj-hero-arte.rugido { width: 44%; background-image: url(/skin/tigre-rugido.webp); background-size: cover; background-position: center 22%; }
-.tj-hero-arte.justica { width: 34%; background-image: url(/skin/justica.webp); background-size: cover; background-position: center 18%; }
-.tj-chip {
-  display: inline-flex; align-items: center; gap: 6px;
-  padding: 6px 12px; border-radius: 999px;
-  font-size: 12px; font-weight: 700; color: #FFD58A;
-  background: rgba(245,166,35,0.10);
-  border: 1px solid rgba(245,166,35,0.42);
+/* Justiça + tigre sereno (Disciplinas, Resumos, Flashcards, Simulados, Tutor IA…) */
+.tj-hero-arte.perfil {
+  right: 0; top: -36px; width: 66%; height: 250px;
+  background-image: url(/skin/tigre-perfil.webp); background-size: cover; background-position: right center;
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 22%), linear-gradient(180deg, #000 62%, transparent 100%);
+  -webkit-mask-composite: source-in;
+  mask-image: linear-gradient(90deg, transparent 0%, #000 22%), linear-gradient(180deg, #000 62%, transparent 100%);
+  mask-composite: intersect;
 }
-html[data-user-theme="claro"] .tj-hero { background: linear-gradient(135deg,#fff,#f7f3ea); border-color: rgba(184,134,11,0.25); }
+/* Tigre rugindo em tela cheia à direita (Quiz, Índice, Trilhas) */
+.tj-hero-arte.rugido {
+  right: -8px; top: -70px; width: min(48vw, 760px); height: min(92vh, 860px);
+  background-image: url(/skin/tigre-rugido.webp); background-size: cover; background-position: left top;
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 18%), linear-gradient(180deg, #000 80%, transparent 100%);
+  -webkit-mask-composite: source-in;
+  mask-image: linear-gradient(90deg, transparent 0%, #000 18%), linear-gradient(180deg, #000 80%, transparent 100%);
+  mask-composite: intersect;
+}
+/* Estátua da Justiça (Lei Seca) */
+.tj-hero-arte.justica {
+  left: -36px; top: 120px; width: 300px; height: 660px;
+  background-image: url(/skin/justica.webp); background-size: contain; background-position: left top;
+  -webkit-mask-image: linear-gradient(180deg, #000 75%, transparent 100%), linear-gradient(90deg, #000 70%, transparent 100%);
+  -webkit-mask-composite: source-in;
+  mask-image: linear-gradient(180deg, #000 75%, transparent 100%), linear-gradient(90deg, #000 70%, transparent 100%);
+  mask-composite: intersect;
+}
+.tj-hero-arte.justica + .tj-hero-arte, .tj-hero-arte.perfil.so-tigre { }
+.tj-chip {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 8px 16px; border-radius: 999px;
+  font-size: 15px; font-weight: 700; color: #FFC861;
+  background: rgba(20,14,6,0.6);
+  border: 1px solid rgba(255,190,90,0.6);
+  box-shadow: 0 0 16px -6px rgba(245,166,35,0.6);
+}
 html[data-user-theme="claro"] .tj-hero-titulo { color: #1C1C1A; text-shadow: none; }
-html[data-user-theme="claro"] .tj-hero-sub { color: #6A6A62; }
-html[data-user-theme="claro"] .tj-hero-arte { opacity: .9; }
+html[data-user-theme="claro"] .tj-hero-sub { color: #6A6A62; text-shadow: none; }
+html[data-user-theme="claro"] .tj-hero-arte { opacity: .5; }
 @media (max-width: 720px) {
-  .tj-hero { min-height: 0; padding-bottom: 20px; }
+  .tj-hero { min-height: 0; }
   .tj-hero-texto { max-width: 100%; }
-  .tj-hero-arte { width: 60%; opacity: .32; }
-  .tj-hero-arte.rugido { width: 62%; opacity: .28; }
+  .tj-hero-arte.perfil { width: 100%; opacity: .4; height: 200px; }
+  .tj-hero-arte.rugido { width: 80vw; height: 420px; opacity: .35; }
+  .tj-hero-arte.justica { display: none; }
 }
 @keyframes tjHeroIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 @keyframes tjArteIn { from { opacity: 0; transform: translateX(14px); } to { opacity: 1; transform: none; } }
 
+/* Telas sem menu lateral (skins): conteúdo centralizado com respiro */
+.tj-app-main.sem-lateral > div:not(:first-child) { width: 100%; max-width: 1640px; margin: 0 auto; padding-left: clamp(16px, 2.4vw, 44px) !important; padding-right: clamp(16px, 2.4vw, 44px) !important; }
+.tj-app-main.sem-lateral > div:first-child { padding: 0 clamp(16px, 2.4vw, 44px) !important; max-width: 1640px; width: 100%; margin: 0 auto; }
+.tj-app-main { overflow-x: clip; }
+
 /* ── Faixa TIGER (ticker) ──────────────────────────────────────────────── */
-html[data-theme-name="tigre"] .tj-ticker {
+html:not([data-user-theme="claro"]) .tj-ticker {
   background: linear-gradient(90deg, rgba(14,20,22,0.92), rgba(24,18,8,0.88)) !important;
   border: 1px solid rgba(255,190,90,0.55) !important;
   box-shadow: 0 0 22px -8px rgba(245,166,35,0.55), inset 0 1px 0 rgba(255,230,170,0.12) !important;
@@ -962,7 +985,7 @@ html[data-user-theme="claro"] .tj-tag { color: #8a6200; background: #fff8e6; }
 }
 .tj-skin.tj-click:hover .tj-seta { transform: translateX(3px); background: rgba(245,166,35,0.15); }
 @media (max-width: 768px) { .tj-whats { bottom: 96px !important; right: 16px !important; width: 46px !important; height: 46px !important; } }
-html[data-theme-name="tigre"] .tj-chat-head {
+html:not([data-user-theme="claro"]) .tj-chat-head {
   background:
     radial-gradient(420px 120px at 100% 0%, rgba(245,150,35,0.16), transparent 70%),
     linear-gradient(135deg, rgba(12,24,28,0.82), rgba(8,11,13,0.7));
@@ -983,4 +1006,439 @@ html[data-theme-name="tigre"] .tj-chat-head {
   background: linear-gradient(160deg, rgba(18,44,50,0.9), rgba(10,14,16,0.95));
   border: 1px solid rgba(245,166,35,0.4);
   box-shadow: inset 0 1px 0 rgba(255,230,170,0.12), 0 0 16px -8px rgba(245,166,35,0.6);
+}
+
+/* ── Marca no topo ─────────────────────────────────────────────────────── */
+.tj-marca { display: flex; flex-direction: column; line-height: 1; }
+.tj-marca-nome {
+  font-family: var(--font-display); font-size: 25px; font-weight: 900; letter-spacing: 1.5px;
+  background: linear-gradient(180deg, #FFE3A0 0%, #F5B13E 55%, #C9781A 100%);
+  -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 2px 6px rgba(245,150,35,0.35));
+}
+.tj-marca-sub { font-size: 8px; font-weight: 700; letter-spacing: .6px; color: #E8DFCF; margin-top: 3px; white-space: nowrap; }
+@media (max-width: 1200px) { .tj-marca-sub { display: none; } .tj-marca-nome { font-size: 20px; } }
+.tj-plano-btn { display: inline-flex !important; align-items: center; gap: 6px; font-size: 12px !important; letter-spacing: 1px; padding: 8px 14px !important; }
+html:not([data-user-theme="claro"]) .tj-topnav { height: 64px !important; }
+
+/* ── Menu lateral: títulos de seção com filete, ícones de linha ───────── */
+.tj-sb-titulo {
+  display: flex; align-items: center; gap: 10px;
+  font-size: 11px; font-weight: 700; letter-spacing: 2.6px; text-transform: uppercase;
+  color: #CFC6B6; padding: 14px 14px 8px; margin-top: 4px;
+}
+.tj-sb-titulo::after { content: ''; flex: 1; height: 1px; background: linear-gradient(90deg, rgba(245,166,35,0.45), transparent); }
+.tj-sb-ico { color: #F5B13E; flex-shrink: 0; filter: drop-shadow(0 0 6px rgba(245,166,35,0.35)); }
+html:not([data-user-theme="claro"]) .sidebar-item { color: #EDE5D6; font-size: 15px; gap: 14px; padding-top: 10px; padding-bottom: 10px; }
+html:not([data-user-theme="claro"]) .sidebar-item.sidebar-home {
+  margin: 4px 0 6px; padding: 13px 16px; font-size: 16px; font-weight: 600;
+  border: 1px solid rgba(255,190,90,0.65); border-radius: 14px;
+  background: linear-gradient(90deg, rgba(245,166,35,0.18), rgba(245,166,35,0.04));
+  box-shadow: 0 0 18px -6px rgba(245,166,35,0.6), inset 0 1px 0 rgba(255,230,170,0.2);
+}
+html:not([data-user-theme="claro"]) .sidebar-item.sidebar-home.active {
+  background: linear-gradient(90deg, rgba(245,166,35,0.32), rgba(245,166,35,0.08));
+  box-shadow: 0 0 24px -4px rgba(245,166,35,0.75), inset 0 1px 0 rgba(255,230,170,0.3);
+}
+
+/* ═══ INÍCIO (skin "Início") ═══════════════════════════════════════════════ */
+.tj-inicio-cena { position: relative; isolation: isolate; padding: 26px 4px 4px; margin-bottom: 22px; }
+.tj-inicio-arte {
+  position: absolute; z-index: -1; right: -20px; top: -6px; width: 74%; height: 250px;
+  background: url(/skin/tigre-perfil.webp) right center / cover no-repeat;
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 14%), linear-gradient(180deg, #000 72%, transparent 100%);
+  -webkit-mask-composite: source-in; mask-image: linear-gradient(90deg, transparent 0%, #000 14%), linear-gradient(180deg, #000 72%, transparent 100%);
+  mask-composite: intersect;
+  animation: tjArteIn .9s ease both;
+}
+.tj-inicio-ola { font-family: var(--font-display); font-weight: 900; font-size: clamp(32px, 4.2vw, 48px); line-height: 1.05; margin: 0 0 10px; color: #FBF3E4; text-shadow: 0 3px 18px rgba(0,0,0,0.7); }
+.tj-inicio-sub { font-size: clamp(14px, 1.35vw, 18px); color: #D9D1C2; margin: 0 0 26px; text-shadow: 0 2px 10px rgba(0,0,0,0.8); }
+.tj-inicio-sub strong { color: #FFC13D !important; }
+.tj-inicio-streak {
+  position: absolute; right: 4px; top: 44px; z-index: 2;
+  display: inline-flex; align-items: center; gap: 6px; padding: 9px 18px; border-radius: 999px;
+  font-size: 19px; font-weight: 800; color: #FFE3A8;
+  background: linear-gradient(180deg, rgba(60,36,8,0.85), rgba(24,16,6,0.85));
+  border: 1px solid rgba(255,190,90,0.75);
+  box-shadow: 0 0 22px -4px rgba(245,150,35,0.8), inset 0 1px 0 rgba(255,230,170,0.25);
+}
+.tj-inicio-streak svg { color: #FF9A2E; }
+.tj-inicio-h2 { font-family: var(--font-display); font-weight: 900; font-size: clamp(20px, 2vw, 27px); color: #F5ECDC; margin: 0 0 16px; text-shadow: 0 2px 12px rgba(0,0,0,0.8); }
+.tj-acoes-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 14px; }
+@media (max-width: 1250px) { .tj-acoes-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 560px) { .tj-acoes-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; } }
+.tj-acao { min-height: 128px; display: flex; flex-direction: column; justify-content: space-between; backdrop-filter: blur(10px); }
+.tj-acao-icone { font-size: 38px; margin-bottom: 14px; }
+.tj-acao .tj-card-nome { font-size: clamp(13.5px, 1vw, 17px) !important; white-space: nowrap; }
+.tj-inicio-banner > * { border-radius: 18px; overflow: hidden; box-shadow: 0 0 0 1px rgba(255,190,90,0.35), 0 0 30px -10px rgba(245,150,35,0.6); }
+.tj-acao-rodape { display: flex; align-items: flex-end; justify-content: space-between; gap: 8px; }
+.tj-acao-sub { font-size: 13px; color: #B9B1A3; }
+.tj-acao .tj-seta { width: 30px; height: 30px; flex-shrink: 0; border-color: rgba(255,255,255,0.35); color: #fff; background: rgba(0,0,0,0.25); }
+.tj-acao.destaque {
+  background: linear-gradient(160deg, rgba(150,84,14,0.75), rgba(70,38,8,0.85) 55%, rgba(30,20,8,0.9)) !important;
+  box-shadow: inset 0 0 0 1.5px rgba(255,200,110,0.95), 0 0 30px -6px rgba(245,150,35,0.85), 0 14px 30px -16px rgba(0,0,0,0.9) !important;
+}
+.tj-acao.destaque .tj-acao-sub { color: #F5D9A8; }
+.tj-acao.destaque .tj-seta { border-color: rgba(255,210,130,0.9); color: #FFE3A8; }
+@media (max-width: 720px) {
+  .tj-inicio-arte { width: 100%; opacity: .35; height: 200px; }
+  .tj-inicio-streak { position: static; margin-bottom: 12px; font-size: 15px; padding: 7px 14px; }
+}
+
+/* Card de nível com brasões */
+.tj-nivel-wrap { position: relative; margin-bottom: 22px; padding-right: 170px; }
+.tj-nivel {
+  display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 28px;
+  padding: 26px 36px; border-radius: 22px;
+  box-shadow: 0 0 34px -10px rgba(245,150,35,0.65), inset 0 1px 0 rgba(255,220,150,0.1) !important;
+}
+.tj-nivel-info { padding-right: 28px; border-right: 1px solid rgba(245,166,35,0.25); }
+.tj-nivel-rotulo { font-size: 13px; font-weight: 700; letter-spacing: 3px; color: #F5B13E; margin-bottom: 8px; }
+.tj-nivel-xp { font-family: var(--font-display); font-weight: 900; font-size: clamp(34px, 3.4vw, 46px); color: #FFC13D; line-height: 1.05; }
+.tj-nivel-falta { font-size: 15px; color: #D9D1C2; margin-top: 8px; }
+.tj-nivel-trilho { height: 14px; border-radius: 999px; background: rgba(255,255,255,0.08); box-shadow: inset 0 1px 3px rgba(0,0,0,0.6), 0 0 0 1px rgba(255,255,255,0.06); overflow: hidden; }
+.tj-nivel-preench { height: 100%; border-radius: 999px; background: linear-gradient(90deg, #FFB547, #FFD27A); box-shadow: 0 0 14px rgba(255,180,70,0.9); transition: width 1s ease; }
+.tj-nivel-num { text-align: right; margin-top: 10px; font-size: 16px; color: #CFC6B6; }
+.tj-nivel-num span { color: #FFC13D; font-weight: 700; }
+.tj-nivel-brasoes { display: flex; align-items: center; gap: 12px; }
+.tj-nivel-brasoes img { display: block; -webkit-mask-image: radial-gradient(circle, #000 58%, transparent 74%); mask-image: radial-gradient(circle, #000 58%, transparent 74%); }
+.tj-nivel-brasoes img.atual { width: 90px; height: auto; filter: drop-shadow(0 0 14px rgba(245,166,35,0.7)); animation: tjPulso 3s ease-in-out infinite; }
+.tj-nivel-brasoes img.bloq { width: 66px; height: auto; opacity: .9; }
+.tj-nivel-setas { color: #CFC6B6; font-size: 26px; font-weight: 300; }
+@keyframes tjPulso { 0%,100% { filter: drop-shadow(0 0 10px rgba(245,166,35,0.55)); } 50% { filter: drop-shadow(0 0 20px rgba(245,166,35,0.9)); } }
+.tj-livros { position: absolute; right: -20px; bottom: -26px; width: 174px; height: 226px; background: url(/skin/livros.webp) right bottom / contain no-repeat; pointer-events: none;
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 22%); mask-image: linear-gradient(90deg, transparent 0%, #000 22%); }
+@media (max-width: 1100px) {
+  .tj-nivel-wrap { padding-right: 0; }
+  .tj-livros { display: none; }
+  .tj-nivel { grid-template-columns: 1fr; gap: 16px; padding: 20px; }
+  .tj-nivel-info { border-right: 0; padding-right: 0; }
+}
+@media (prefers-reduced-motion: reduce) { .tj-nivel-brasoes img.atual { animation: none; } }
+
+/* ═══ Abas (Provas OAB / Treino Rápido e demais) ═════════════════════════ */
+.tj-aba { display: inline-flex; align-items: center; gap: 6px; padding: 11px 22px !important; border-radius: 12px !important; font-size: 14.5px !important; font-weight: 700 !important; background: rgba(12,16,18,0.7) !important; border: 1px solid rgba(255,255,255,0.22) !important; color: #EDE5D6 !important; transition: all .18s ease; }
+.tj-aba:hover { border-color: rgba(255,190,90,0.7) !important; color: #FFD58A !important; }
+.tj-aba.ativa { background: linear-gradient(180deg, rgba(245,166,35,0.28), rgba(150,90,20,0.25)) !important; border-color: rgba(255,200,110,0.9) !important; color: #FFE3A8 !important; box-shadow: 0 0 18px -6px rgba(245,166,35,0.8), inset 0 1px 0 rgba(255,230,170,0.25); }
+
+/* ═══ SIMULADOS (skin "Simulados") ═══════════════════════════════════════ */
+.tj-simuladao {
+  background: radial-gradient(500px 200px at 0% 50%, rgba(245,150,35,0.10), transparent 70%), linear-gradient(120deg, rgba(10,14,16,0.95) 0%, rgba(14,24,28,0.92) 55%, rgba(20,14,6,0.9) 100%);
+  border: 1.5px solid rgba(255,190,90,0.85);
+  box-shadow: 0 0 34px -8px rgba(245,150,35,0.75), inset 0 1px 0 rgba(255,230,170,0.18);
+}
+.tj-simuladao-arte { position: absolute; inset: 0 0 0 auto; width: 58%; background: url(/skin/tigre-perfil.webp) right center / cover no-repeat;
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 30%); mask-image: linear-gradient(90deg, transparent 0%, #000 30%); opacity: .95; pointer-events: none; }
+.tj-simuladao > div:not(.tj-simuladao-arte) { position: relative; z-index: 1; }
+.tj-simuladao-emblema { width: 76px; height: 76px; border-radius: 50%; border: 2px solid rgba(255,190,90,0.8); box-shadow: 0 0 22px -4px rgba(245,166,35,0.8); flex-shrink: 0; }
+.tj-provas-painel { padding: 18px 20px 20px; border-radius: 22px; margin-bottom: 20px; box-shadow: 0 0 30px -10px rgba(245,150,35,0.6) !important; }
+.tj-provas-lista { display: flex; flex-direction: column; border-radius: 14px; overflow: hidden; border: 1px solid rgba(63,208,224,0.18); }
+.tj-prova-linha {
+  display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap;
+  padding: 8px 14px; background: linear-gradient(90deg, rgba(10,14,16,0.85), rgba(14,24,28,0.75));
+  border-bottom: 1px solid rgba(63,208,224,0.16); transition: background .18s ease;
+}
+.tj-prova-linha:last-child { border-bottom: 0; }
+.tj-prova-linha:hover { background: linear-gradient(90deg, rgba(40,28,10,0.85), rgba(14,24,28,0.8)); }
+.tj-prova-num {
+  width: 64px; height: 32px; border-radius: 10px; flex-shrink: 0; display: flex; align-items: center; justify-content: center;
+  font-family: var(--font-body); font-size: 15px; font-weight: 800; color: #F6EFE3;
+  background: linear-gradient(180deg, rgba(40,30,16,0.9), rgba(16,12,8,0.95)); border: 1px solid rgba(255,190,90,0.35);
+  box-shadow: inset 0 1px 0 rgba(255,230,170,0.12);
+}
+.tj-btn-iniciar { font-size: 13px !important; padding: 8px 20px !important; min-width: 104px; letter-spacing: .5px; }
+
+/* ═══ Arte extra do cabeçalho ════════════════════════════════════════════ */
+.tj-hero-arte.tigre {
+  right: 0; top: -40px; width: 46%; height: 300px;
+  background-image: url(/skin/tigre-perfil.webp); background-size: auto 100%; background-position: right center;
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 30%), linear-gradient(180deg, #000 70%, transparent 100%);
+  -webkit-mask-composite: source-in;
+  mask-image: linear-gradient(90deg, transparent 0%, #000 30%), linear-gradient(180deg, #000 70%, transparent 100%);
+  mask-composite: intersect;
+}
+.tj-hero-arte.justica-centro {
+  left: clamp(430px, 38%, 640px); top: -20px; width: 330px; height: 236px;
+  background: url(/skin/justica-quiz.webp) center top / contain no-repeat;
+  -webkit-mask-image: radial-gradient(ellipse 70% 75% at 50% 45%, #000 55%, transparent 100%);
+  mask-image: radial-gradient(ellipse 70% 75% at 50% 45%, #000 55%, transparent 100%);
+}
+@media (max-width: 1100px) { .tj-hero-arte.justica-centro { display: none; } }
+@media (max-width: 720px) { .tj-hero-arte.tigre { width: 100%; opacity: .4; } }
+.tj-pagina-estreita { max-width: 1320px; margin: 0 auto; width: 100%; }
+
+/* ═══ Faixa TIGER maior, como nos skins ═════════════════════════════════ */
+@media (min-width: 900px) {
+  .tj-ticker { padding: 15px 22px !important; font-size: 1.18em; border-radius: 16px !important; }
+}
+
+/* ═══ QUIZ — formulário (skin "Quiz") ═══════════════════════════════════ */
+.tj-quiz-form {
+  position: relative; z-index: 2;
+  max-width: 810px; border-radius: 26px; padding: 30px 34px 26px;
+  border: 1.5px solid rgba(255,190,90,0.8) !important;
+  box-shadow: 0 0 40px -8px rgba(245,150,35,0.7), inset 0 1px 0 rgba(255,230,170,0.16) !important;
+}
+.tj-form-rotulo { display: block; margin-bottom: 12px; font-size: 15px; font-weight: 700; letter-spacing: 3px; text-transform: uppercase; color: #CFC6B6; }
+.tj-select {
+  width: 100%; height: 60px; padding: 0 52px 0 28px; border-radius: 14px;
+  font-family: var(--font-body); font-size: 21px; color: #F6EFE3;
+  background: linear-gradient(180deg, rgba(40,46,50,0.7), rgba(18,22,24,0.85)) !important;
+  border: 1px solid rgba(255,255,255,0.28) !important;
+  -webkit-appearance: none; appearance: none; cursor: pointer; color-scheme: dark;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 24 24' fill='none' stroke='%23F6EFE3' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"), linear-gradient(180deg, rgba(40,46,50,0.7), rgba(18,22,24,0.85)) !important;
+  background-repeat: no-repeat !important; background-position: right 22px center, 0 0 !important;
+  transition: border-color .18s ease, box-shadow .18s ease;
+}
+.tj-select:hover, .tj-select:focus { border-color: rgba(255,190,90,0.75) !important; box-shadow: 0 0 18px -6px rgba(245,166,35,0.7); outline: none; }
+.tj-select option { background: #12171a; color: #F6EFE3; }
+.tj-modos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+.tj-modo {
+  position: relative; min-height: 96px; padding: 14px 10px; border-radius: 16px; cursor: pointer;
+  font-family: var(--font-body); color: #EDE5D6;
+  background: linear-gradient(180deg, rgba(36,42,46,0.75), rgba(16,20,22,0.9));
+  border: 1px solid rgba(255,255,255,0.22);
+  transition: transform .18s ease, border-color .18s ease, box-shadow .18s ease;
+}
+.tj-modo:hover { transform: translateY(-2px); border-color: rgba(255,190,90,0.6); }
+.tj-modo-nome { font-size: 23px; font-weight: 600; }
+.tj-modo-info { font-size: 17px; margin-top: 6px; color: #BDB5A6; }
+.tj-modo.ativo {
+  color: #FFD27A;
+  background: linear-gradient(180deg, rgba(120,72,14,0.55), rgba(40,24,6,0.75));
+  border: 2px solid rgba(255,200,100,0.95);
+  box-shadow: 0 0 24px -4px rgba(245,166,35,0.85), inset 0 1px 0 rgba(255,230,170,0.25);
+}
+.tj-modo.ativo .tj-modo-info { color: #FFD27A; }
+.tj-modo.bloq { color: #77716a; }
+.tj-modo-check {
+  position: absolute; top: 10px; right: 12px; width: 30px; height: 30px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center; font-size: 16px; font-weight: 900;
+  color: #FFD27A; border: 2px solid #FFD27A;
+}
+.tj-btn-grande { width: 100%; min-height: 78px; font-size: clamp(20px, 1.9vw, 30px) !important; letter-spacing: 2px; border-radius: 18px !important; }
+.tj-form-nota { margin-top: 16px; text-align: center; font-size: 19px; color: #E6DECF; }
+@media (max-width: 720px) {
+  .tj-quiz-form { padding: 22px 18px; }
+  .tj-form-rotulo { font-size: 12px; letter-spacing: 2px; }
+  .tj-select { height: 52px; font-size: 16px; }
+  .tj-modos { gap: 8px; }
+  .tj-modo { min-height: 78px; }
+  .tj-modo-nome { font-size: 17px; } .tj-modo-info { font-size: 13px; }
+  .tj-modo-check { width: 22px; height: 22px; font-size: 12px; top: 6px; right: 6px; }
+  .tj-btn-grande { min-height: 60px; }
+  .tj-form-nota { font-size: 15px; }
+}
+
+/* Simulados: banner com Justiça (o tigre fica no topo) */
+.tj-simuladao-arte { background-image: url(/skin/justica-quiz.webp) !important; background-size: auto 112% !important; background-position: 62% 20% !important; width: 100% !important;
+  -webkit-mask-image: radial-gradient(ellipse 18% 90% at 62% 50%, #000 50%, transparent 100%) !important; mask-image: radial-gradient(ellipse 18% 90% at 62% 50%, #000 50%, transparent 100%) !important; }
+.tj-prova-linha { padding: 5px 14px; }
+.tj-prova-linha > div:first-child > div:last-child > div:first-child { margin-bottom: 1px !important; }
+.tj-prova-num { width: 58px; height: 30px; font-size: 15px; }
+.tj-btn-iniciar { padding: 6px 18px !important; min-height: 32px; }
+/* ajustes finos Quiz/Simulados */
+html .tj-app select.tj-select {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 24 24' fill='none' stroke='%23F6EFE3' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"), linear-gradient(180deg, rgba(40,46,50,0.7), rgba(18,22,24,0.85)) !important;
+  background-repeat: no-repeat !important; background-position: right 22px center, 0 0 !important; background-size: 22px 22px, 100% 100% !important;
+  border: 1px solid rgba(255,255,255,0.28) !important; border-radius: 14px !important; height: 60px; padding: 0 52px 0 28px !important; font-size: 21px !important;
+}
+@media (max-width: 720px) { html .tj-app select.tj-select { height: 52px; font-size: 16px !important; } }
+.tj-hero-arte.justica-centro { -webkit-mask-image: radial-gradient(ellipse 46% 52% at 52% 46%, #000 30%, transparent 100%); mask-image: radial-gradient(ellipse 46% 52% at 52% 46%, #000 30%, transparent 100%); }
+.tj-hero-arte.tigre { width: 58%; top: -24px; height: 290px;
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 16%), linear-gradient(180deg, #000 70%, transparent 100%);
+  mask-image: linear-gradient(90deg, transparent 0%, #000 16%), linear-gradient(180deg, #000 70%, transparent 100%); }
+.tj-hero.compacto { min-height: 0; margin-bottom: 14px; }
+.tj-hero.compacto .tj-hero-titulo { font-size: clamp(30px, 2.7vw, 44px); margin-bottom: 6px; }
+.tj-hero.compacto .tj-hero-sub { font-size: clamp(13px, 1vw, 16px); }
+.tj-app-main.sem-lateral > div.tj-pagina-estreita { max-width: 1320px !important; }
+.tj-simuladao-arte { -webkit-mask-image: radial-gradient(150px 120px at 62% 52%, #000 45%, transparent 100%) !important; mask-image: radial-gradient(150px 120px at 62% 52%, #000 45%, transparent 100%) !important; }
+.tj-prova-linha { line-height: 1.2; }
+
+/* ═══ Moldura de conteúdo (skins com menu lateral: Disciplinas…) ═══════ */
+.tj-moldura {
+  position: relative; border-radius: 28px; padding: clamp(18px, 2.2vw, 36px);
+  background: radial-gradient(900px 300px at 100% 0%, rgba(245,150,35,0.08), transparent 70%), linear-gradient(160deg, rgba(10,18,22,0.55), rgba(6,9,11,0.35));
+  border: 1px solid rgba(255,190,90,0.35);
+  box-shadow: -2px -2px 0 -1px rgba(255,190,90,0.55), 0 0 40px -18px rgba(245,150,35,0.6), inset 0 1px 0 rgba(255,230,170,0.08);
+}
+.tj-moldura .tj-hero { margin-bottom: 26px; }
+@media (max-width: 720px) { .tj-moldura { padding: 14px; border-radius: 20px; } }
+
+/* ═══ DISCIPLINAS (skin "Disciplinas") ═══════════════════════════════════ */
+.tj-disc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(178px, 42vw), 1fr)); gap: 16px; }
+.tj-disc-card { padding: 16px 14px 14px; }
+.tj-disc-card .tj-card-icone { font-size: 36px; margin-bottom: 10px; }
+.tj-disc-card .tj-card-nome { font-size: 20px; font-weight: 700; margin-bottom: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tj-card-qtd { font-size: 16px; color: #BDB5A6; margin-bottom: 12px; }
+.tj-tags { display: flex; gap: 5px; flex-wrap: wrap; }
+.tj-disc-card .tj-tag { font-size: 12px; font-weight: 700; padding: 3px 7px; border-radius: 7px; }
+@media (max-width: 480px) {
+  .tj-disc-card .tj-card-nome { font-size: 15px; }
+  .tj-card-qtd { font-size: 12px; margin-bottom: 8px; }
+  .tj-disc-card .tj-tag { font-size: 10px; padding: 2px 6px; }
+}
+/* Simulados: tigre maior visível no topo */
+.tj-hero-arte.tigre { width: 66%; height: 232px; top: -20px; background-size: auto 100%; background-position: right top; }
+/* Disciplinas: arte Justiça + tigre em tamanho natural, 7 colunas */
+.tj-hero-arte.perfil { width: min(860px, 64%); height: auto; aspect-ratio: 812 / 168; top: -14px; background-size: 100% 100%; background-position: right top;
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 14%), linear-gradient(180deg, #000 78%, transparent 100%);
+  mask-image: linear-gradient(90deg, transparent 0%, #000 14%), linear-gradient(180deg, #000 78%, transparent 100%); }
+.tj-moldura .tj-hero-arte.perfil { top: -36px; right: -18px; }
+.tj-disc-grid { grid-template-columns: repeat(auto-fill, minmax(min(160px, 42vw), 1fr)); }
+.tj-disc-card .tj-card-nome { font-size: clamp(15px, 1.12vw, 19px); font-weight: 600; letter-spacing: -.1px; }
+@media (max-width: 720px) { .tj-hero-arte.perfil { width: 100%; opacity: .45; } }
+.tj-disc-card { padding: 14px 12px 12px; }
+.tj-disc-card .tj-tags { gap: 4px; }
+.tj-disc-card .tj-tag { font-size: 11px; padding: 3px 6px; }
+.tj-moldura .tj-hero { margin-bottom: 18px; padding-top: 0; }
+
+/* ═══ RESUMOS (skin "Resumos") ═══════════════════════════════════════════ */
+.tj-resumo-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(200px, 42vw), 1fr)); gap: 16px; }
+.tj-resumo-card { padding: 16px 18px 14px; min-height: 148px; display: flex; flex-direction: column; }
+.tj-resumo-card .tj-card-icone { font-size: 36px; margin-bottom: 8px; }
+.tj-resumo-card .tj-card-nome { font-size: clamp(16px, 1.3vw, 22px); font-weight: 600; margin-bottom: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tj-resumo-card .tj-card-acao { margin-top: auto; font-size: clamp(13px, 1vw, 17px); font-weight: 500; color: #E2DACB; border-top-color: rgba(255,255,255,0.10); padding-top: 8px; }
+.tj-acao-rot { display: inline-flex; align-items: center; gap: 8px; }
+.tj-acao-rot svg { color: #FFC861; }
+.tj-resumo-card .tj-seta { width: 30px; height: 30px; background: rgba(8,10,12,0.6); border-color: rgba(255,255,255,0.3); color: #F6EFE3; }
+@media (max-width: 480px) { .tj-resumo-card { min-height: 0; padding: 12px; } .tj-resumo-card .tj-seta { width: 24px; height: 24px; } }
+/* Tigre sem a Justiça (Resumos, Simulados): recorte próprio do skin */
+.tj-hero-arte.tigre { background-image: url(/skin/tigre-cabeca.webp); width: min(640px, 48%); aspect-ratio: 612 / 184; height: auto; top: -8px; right: -10px; background-size: 100% 100%;
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 22%), linear-gradient(180deg, #000 80%, transparent 100%);
+  mask-image: linear-gradient(90deg, transparent 0%, #000 22%), linear-gradient(180deg, #000 80%, transparent 100%); }
+.tj-hero-texto { max-width: min(1000px, 64%); }
+
+/* ═══ FLASHCARDS (skin "Flashcards") ═════════════════════════════════════ */
+.tj-hero.sublinhado .tj-hero-titulo { position: relative; padding-bottom: 12px; }
+.tj-hero.sublinhado .tj-hero-titulo::after { content: ""; position: absolute; left: 0; bottom: 0; width: 56px; height: 4px; border-radius: 4px; background: linear-gradient(90deg, #FFC861, #F28C1E); box-shadow: 0 0 12px rgba(245,166,35,0.8); }
+.tj-flash-card { padding: 16px 18px 14px; }
+.tj-flash-card .tj-card-icone { font-size: 46px; margin-bottom: 10px; }
+.tj-flash-card .tj-card-nome { font-size: clamp(16px, 1.3vw, 22px); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tj-flash-card .tj-card-qtd { display: flex; align-items: center; gap: 8px; font-size: clamp(13px, 0.95vw, 16px); color: #D2CABB; margin: 4px 0 14px; }
+.tj-flash-card .tj-card-qtd svg { opacity: .8; }
+.tj-flash-acao { display: flex; align-items: center; gap: 8px; font-size: clamp(13px, 1vw, 17px); font-weight: 700; color: #FFC861; transition: gap .2s ease; }
+.tj-skin.tj-click:hover .tj-flash-acao { gap: 11px; }
+@media (max-width: 480px) { .tj-flash-card { padding: 12px; } .tj-flash-card .tj-card-icone { font-size: 32px; } }
+.tj-resumo-card .tj-card-nome, .tj-flash-card .tj-card-nome { font-size: clamp(15px, 1.2vw, 21px); letter-spacing: -.25px; }
+
+/* ═══ ÍNDICE JURÍDICO (skin "Índice") ════════════════════════════════════ */
+.tj-busca-grande { position: relative; z-index: 2; max-width: 910px; margin: 6px 0 26px; }
+.tj-busca-ico { position: absolute; left: 28px; top: 50%; transform: translateY(-50%); color: #F6EFE3; pointer-events: none; display: flex; }
+html .tj-app .tj-busca-grande input.form-input {
+  width: 100%; height: 74px; padding: 0 56px 0 84px !important; border-radius: 20px !important;
+  font-size: clamp(16px, 1.35vw, 22px) !important; color: #F6EFE3;
+  background: linear-gradient(180deg, rgba(30,44,50,0.75), rgba(12,18,20,0.88)) !important;
+  border: 1.5px solid rgba(140,200,210,0.35) !important;
+  box-shadow: 0 6px 0 -3px rgba(245,150,35,0.85), 0 10px 26px -10px rgba(245,150,35,0.6), inset 0 1px 0 rgba(255,255,255,0.12) !important;
+}
+html .tj-app .tj-busca-grande input.form-input::placeholder { color: #CFC6B6; }
+html .tj-app .tj-busca-grande input.form-input:focus { border-color: rgba(255,190,90,0.85) !important; }
+.tj-busca-grande button { z-index: 2; }
+.tj-letras { position: relative; z-index: 2; display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 30px; max-width: 1200px; }
+.tj-letra {
+  width: 45px; height: 45px; border-radius: 10px; cursor: pointer;
+  font-family: var(--font-body); font-size: 20px; font-weight: 600; color: #F2EADC;
+  background: linear-gradient(180deg, rgba(36,40,44,0.85), rgba(14,16,18,0.95));
+  border: 1px solid rgba(255,255,255,0.3);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.12), 0 4px 10px -4px rgba(0,0,0,0.8);
+  transition: transform .15s ease, border-color .15s ease, color .15s ease;
+}
+.tj-letra:hover { transform: translateY(-2px); border-color: rgba(255,190,90,0.7); color: #FFD58A; }
+.tj-letra.ativa { color: #fff; border: 2px solid #FFC861; background: linear-gradient(180deg, rgba(150,90,20,0.7), rgba(60,34,6,0.9)); box-shadow: 0 0 18px -2px rgba(245,166,35,0.85); }
+.tj-vazio-livro { position: relative; z-index: 2; text-align: center; padding: 30px 20px 50px; max-width: 720px; margin: 0 auto; }
+.tj-vazio-ico { font-size: 96px; line-height: 1; margin-bottom: 18px; filter: drop-shadow(0 10px 24px rgba(245,166,35,0.45)); }
+.tj-vazio-livro p { font-size: clamp(15px, 1.35vw, 23px); color: #F2EADC; line-height: 1.55; margin: 0 auto; max-width: 660px; }
+.tj-vazio-livro::after { content: ""; display: block; width: 420px; max-width: 80%; height: 2px; margin: 24px auto 0; background: radial-gradient(closest-side, #FFC861, transparent); }
+@media (max-width: 720px) {
+  html .tj-app .tj-busca-grande input.form-input { height: 56px; padding-left: 58px !important; }
+  .tj-busca-ico { left: 18px; } .tj-busca-ico svg { width: 22px; height: 22px; }
+  .tj-letra { width: 36px; height: 36px; font-size: 16px; }
+  .tj-letras { gap: 6px; }
+  .tj-vazio-ico { font-size: 64px; }
+}
+@media (min-width: 1100px) { .tj-vazio-livro { margin: 0 0 0 max(0px, calc(46% - 360px)); } }
+
+/* ═══ LEI SECA (skin "Lei Seca") ═════════════════════════════════════════ */
+.tj-leis { position: relative; max-width: 1070px; margin: 0 auto; padding: 4px 4px 30px; }
+.tj-leis > *:not(.tj-leis-justica):not(.tj-leis-tigre) { position: relative; z-index: 1; }
+.tj-leis-justica, .tj-leis-tigre { position: fixed; bottom: 0; z-index: 0; pointer-events: none; background-repeat: no-repeat; animation: tjArteIn .9s ease both; }
+.tj-leis-justica { left: 0; top: 70px; width: min(300px, 18vw); background: url(/skin/leis-justica.webp) left bottom / contain no-repeat; }
+.tj-leis-tigre { right: 0; top: 66px; width: min(457px, 27.3vw); background: url(/skin/leis-tigre.webp) right top / 100% auto no-repeat; }
+.tj-leis-topo { margin: 6px 0 18px; animation: tjHeroIn .5s cubic-bezier(.2,.8,.2,1) both; }
+.tj-leis-titulo { display: flex; align-items: center; gap: 14px; margin: 0 0 12px; font-family: var(--font-display); font-weight: 900; font-size: clamp(32px, 3vw, 50px); line-height: 1.05;
+  background: linear-gradient(180deg, #FFE3A3, #F2B33D 70%, #D98A1A); -webkit-background-clip: text; background-clip: text; color: transparent; text-shadow: none; filter: drop-shadow(0 3px 14px rgba(0,0,0,0.6)); }
+.tj-leis-titulo span { -webkit-text-fill-color: initial; color: initial; font-size: .9em; }
+.tj-leis-sub { margin: 0; font-size: clamp(14px, 1.15vw, 19px); color: #E6DECF; line-height: 1.5; }
+.tj-leis-busca { position: relative; margin-bottom: 30px; max-width: 905px; }
+.tj-leis-busca-ico { position: absolute; left: 26px; top: 50%; transform: translateY(-50%); color: #F6EFE3; pointer-events: none; }
+html .tj-app .tj-leis-busca input { height: 58px; margin: 0 !important; padding: 0 20px 0 74px !important; border-radius: 16px !important; font-size: clamp(15px, 1.2vw, 19px) !important; color: #F6EFE3 !important;
+  background: linear-gradient(180deg, rgba(18,26,30,0.85), rgba(10,14,16,0.92)) !important; border: 1.5px solid rgba(255,190,90,0.85) !important; box-shadow: 0 0 22px -6px rgba(245,150,35,0.7), inset 0 1px 0 rgba(255,230,170,0.12) !important; }
+.tj-leis-lista { display: grid; gap: 18px; }
+.tj-lei-card { display: flex; align-items: center; gap: 26px; width: 100%; padding: 18px 26px 18px 36px !important; text-align: left; cursor: pointer; border-radius: 20px !important;
+  background: radial-gradient(600px 160px at 70% 30%, rgba(30,90,110,0.28), transparent 70%), linear-gradient(120deg, rgba(10,16,18,0.92), rgba(14,28,34,0.85)) !important;
+  border: 1.5px solid rgba(255,190,90,0.85) !important; box-shadow: 0 0 26px -8px rgba(245,150,35,0.75), inset 0 1px 0 rgba(255,230,170,0.14) !important; }
+.tj-lei-card .tj-lei-icone { width: 92px; height: 82px; border-radius: 18px; font-size: 52px; background: linear-gradient(160deg, rgba(40,40,40,0.9), rgba(10,10,10,0.95)); border-color: rgba(255,255,255,0.22); }
+.tj-lei-nome { font-family: var(--font-display); font-size: clamp(19px, 1.75vw, 29px); font-weight: 700; color: #FBF3E4; line-height: 1.15; }
+.tj-lei-desc { font-size: clamp(13px, 1.15vw, 19px); color: #CFC6B6; margin: 4px 0 6px; }
+.tj-lei-qtd { display: inline-flex; padding: 3px 14px; border-radius: 999px; font-size: clamp(13px, 1.1vw, 18px); font-weight: 700; color: #FFC861; background: rgba(40,24,6,0.85); border: 1.5px solid rgba(245,150,35,0.85); box-shadow: 0 0 12px -4px rgba(245,150,35,0.8); }
+.tj-lei-seta { flex-shrink: 0; width: 56px; height: 42px; border-radius: 12px; display: flex; align-items: center; justify-content: center; color: #FFC861; background: rgba(8,10,12,0.7); border: 1.5px solid rgba(255,190,90,0.6); transition: transform .2s ease, background .2s ease; }
+.tj-lei-card:hover .tj-lei-seta { transform: translateX(4px); background: rgba(245,166,35,0.16); }
+@media (max-width: 1100px) { .tj-leis-justica, .tj-leis-tigre { opacity: .35; } }
+@media (max-width: 720px) {
+  .tj-leis-justica { display: none; } .tj-leis-tigre { width: 60vw; opacity: .25; }
+  .tj-lei-card { gap: 12px; padding: 12px !important; }
+  .tj-lei-card .tj-lei-icone { width: 54px; height: 54px; font-size: 30px; }
+  .tj-lei-seta { width: 38px; height: 34px; }
+}
+.tj-app-main.sem-lateral > div.tj-leis, .tj-app-main > div > .tj-leis, .tj-leis { max-width: 1100px !important; margin-left: auto !important; margin-right: auto !important; }
+html .tj-app .tj-lei-card { border: 1.5px solid rgba(255,190,90,0.85) !important; box-shadow: 0 0 26px -8px rgba(245,150,35,0.75), inset 0 1px 0 rgba(255,230,170,0.14) !important;
+  background: radial-gradient(600px 160px at 70% 30%, rgba(30,90,110,0.28), transparent 70%), linear-gradient(120deg, rgba(10,16,18,0.92), rgba(14,28,34,0.85)) !important; }
+html .tj-app .tj-lei-card:hover { border-color: rgba(255,210,130,1) !important; box-shadow: 0 0 34px -6px rgba(245,150,35,0.9), inset 0 1px 0 rgba(255,230,170,0.2) !important; }
+html .tj-app .tj-lei-card { border-width: 2px !important; border-color: rgba(255,186,80,0.95) !important; box-shadow: 0 0 16px 0 rgba(245,150,35,0.45), 0 0 2px 0 rgba(255,200,110,0.9), inset 0 1px 0 rgba(255,230,170,0.16) !important; }
+
+/* ═══ TRILHAS (skin "Trilhas") ═══════════════════════════════════════════ */
+.tj-trilhas { position: relative; padding: 8px clamp(14px, 2vw, 32px) 30px; }
+.tj-trilhas .tj-hero { margin-bottom: 16px; min-height: 0; }
+.tj-trilhas .tj-hero-titulo { font-size: clamp(32px, 3.3vw, 56px); }
+.tj-trilhas .tj-hero-arte.rugido { width: min(40vw, 640px); height: min(70vh, 620px); top: -50px; right: -20px; }
+.tj-trilha-metodo { position: relative; z-index: 2; max-width: 825px; padding: 16px 24px !important; margin-bottom: 26px; border-radius: 20px !important;
+  border: 1.5px solid rgba(255,190,90,0.8) !important; box-shadow: 0 0 22px -8px rgba(245,150,35,0.7) !important; }
+.tj-trilha-metodo-tit { font-size: clamp(15px, 1.25vw, 21px); font-weight: 700; color: #FBF3E4; margin-bottom: 6px; }
+.tj-trilha-metodo-txt { font-size: clamp(13px, 1.1vw, 18px); color: #D7CFC0; line-height: 1.45; }
+.tj-trilha-metodo-txt strong { color: #FFC861; }
+.tj-trilha-vazia { position: relative; z-index: 2; text-align: center; padding: clamp(28px, 4vw, 54px) 20px !important; border-radius: 24px !important;
+  border: 1.5px solid rgba(255,190,90,0.85) !important; box-shadow: 0 0 34px -8px rgba(245,150,35,0.7), inset 0 1px 0 rgba(255,230,170,0.14) !important;
+  background: radial-gradient(700px 260px at 50% 30%, rgba(30,90,110,0.30), transparent 70%), linear-gradient(140deg, rgba(10,18,22,0.78), rgba(8,12,14,0.7)) !important; }
+.tj-trilha-bussola { font-size: clamp(64px, 7vw, 112px); line-height: 1; margin-bottom: 18px; filter: drop-shadow(0 12px 26px rgba(245,166,35,0.55)); }
+.tj-trilha-vazia p { font-size: clamp(15px, 1.4vw, 23px); color: #F2EADC; line-height: 1.45; margin: 0 auto 24px; max-width: 780px; }
+.tj-trilha-cta { width: auto !important; min-width: min(540px, 90%); padding: 0 36px !important; min-height: 72px; text-transform: uppercase; }
+
+/* ═══ TUTOR IA (skin "Tutor IA") ═════════════════════════════════════════ */
+.tj-ia-chips { position: relative; z-index: 2; display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 18px; }
+.tj-ia-chip { padding: 8px 22px; border-radius: 999px; cursor: pointer; font-family: var(--font-body); font-size: clamp(12px, 0.95vw, 16px); color: #F2EADC;
+  background: linear-gradient(180deg, rgba(40,30,16,0.85), rgba(16,12,8,0.92)); border: 1.5px solid rgba(245,150,35,0.6);
+  box-shadow: inset 0 1px 0 rgba(255,230,170,0.12); transition: transform .15s ease, border-color .15s ease, box-shadow .15s ease; }
+.tj-ia-chip:hover { transform: translateY(-2px); border-color: #FFC861; box-shadow: 0 0 16px -4px rgba(245,166,35,0.8); }
+.tj-ia-chat { position: relative; z-index: 2; border-radius: 28px;
+  background: radial-gradient(900px 340px at 75% 70%, rgba(20,80,100,0.22), transparent 70%), linear-gradient(150deg, rgba(10,20,24,0.88), rgba(6,10,12,0.9));
+  border: 1.5px solid rgba(255,190,90,0.8); box-shadow: 0 0 40px -10px rgba(245,150,35,0.75), inset 0 1px 0 rgba(255,230,170,0.14); }
+.tj-ia-msgs { gap: 18px; padding: 30px 32px; }
+.tj-ia-avatar { width: 58px; height: 58px; border-radius: 14px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; overflow: hidden; font-size: 22px;
+  background: linear-gradient(135deg, #FFC861, #E0851A); border: 1.5px solid rgba(255,220,150,0.8); box-shadow: 0 0 18px -4px rgba(245,166,35,0.8); }
+.tj-ia-avatar img { width: 100%; height: 100%; object-fit: cover; }
+.tj-ia-avatar.usuario { background: linear-gradient(180deg, rgba(40,46,50,0.9), rgba(16,20,22,0.95)); border-color: rgba(255,255,255,0.25); box-shadow: none; }
+.tj-ia-balao { padding: 18px 26px; border-radius: 20px; font-size: clamp(14px, 1.15vw, 19px); line-height: 1.6; color: #F2EADC; white-space: pre-wrap;
+  background: linear-gradient(160deg, rgba(30,40,44,0.85), rgba(14,18,20,0.9)); border: 1.5px solid rgba(255,190,90,0.75); box-shadow: 0 0 22px -8px rgba(245,150,35,0.7); }
+.tj-ia-balao.usuario { background: linear-gradient(160deg, rgba(90,58,14,0.55), rgba(40,26,6,0.75)); border-color: rgba(255,200,110,0.6); }
+.tj-ia-entrada { display: flex; gap: 16px; align-items: center; padding: 18px 28px 26px; border-top: 1px solid rgba(255,190,90,0.18); }
+html .tj-app .tj-ia-entrada textarea.form-input { height: 62px; min-height: 62px; padding: 18px 26px !important; border-radius: 18px !important; font-size: clamp(14px, 1.2vw, 20px) !important;
+  background: linear-gradient(180deg, rgba(30,40,44,0.75), rgba(12,16,18,0.9)) !important; border: 1.5px solid rgba(140,200,210,0.3) !important; }
+.tj-ia-enviar { width: 66px; height: 60px; flex-shrink: 0; border: none; border-radius: 14px; cursor: pointer; display: flex; align-items: center; justify-content: center; color: #fff;
+  background: linear-gradient(180deg, #FFC861, #E0851A); box-shadow: 0 0 20px -4px rgba(245,166,35,0.9), inset 0 1px 0 rgba(255,240,200,0.6); transition: transform .15s ease; }
+.tj-ia-enviar:hover { transform: translateY(-2px); }
+@media (max-width: 720px) {
+  .tj-ia-msgs { padding: 16px 12px; } .tj-ia-avatar { width: 40px; height: 40px; } .tj-ia-balao { padding: 12px 14px; }
+  .tj-ia-entrada { padding: 12px; gap: 8px; } html .tj-app .tj-ia-entrada textarea.form-input { height: 50px; min-height: 50px; padding: 13px 14px !important; }
+  .tj-ia-enviar { width: 50px; height: 50px; }
 }

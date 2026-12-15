@@ -1,5 +1,5 @@
 'use client'
-import PageHero from '@/components/tigre/PageHero'
+import TjIcon from '@/components/tigre/TjIcon'
 import { useState, useEffect } from 'react'
 import { supabase } from '@/lib/supabase'
 
@@ -178,16 +178,23 @@ export default function LeiSecaPage() {
   if (!slugAberta) {
     const q = busca.trim()
     return (
-      <div style={{ maxWidth: 980, margin: '0 auto', padding: '4px' }}>
-        <PageHero titulo="Lei Seca" emoji="📜" arte="justica"
-          subtitulo="Digite um tema, palavra ou número de artigo para buscar em todas as leis — ou escolha uma lei abaixo para navegar." />
+      <div className="tj-leis">
+        <div className="tj-leis-justica" aria-hidden="true" />
+        <div className="tj-leis-tigre" aria-hidden="true" />
+        <header className="tj-leis-topo">
+          <h1 className="tj-leis-titulo"><span aria-hidden="true">📜</span> Lei Seca</h1>
+          <p className="tj-leis-sub">Digite um tema, palavra ou número de artigo para buscar em todas as leis — ou escolha uma lei abaixo para navegar.</p>
+        </header>
 
-        <input
-          value={busca}
-          onChange={e => setBusca(e.target.value)}
-          placeholder="🔎 Buscar em todas as leis (tema, palavra ou nº do artigo)…"
-          style={inputStyle}
-        />
+        <div className="tj-leis-busca">
+          <TjIcon nome="busca" size={24} className="tj-leis-busca-ico" />
+          <input
+            value={busca}
+            onChange={e => setBusca(e.target.value)}
+            placeholder="Buscar em todas as leis (tema, palavra ou nº do artigo)…"
+            style={inputStyle}
+          />
+        </div>
 
         {q ? (
           <div>
@@ -210,23 +217,22 @@ export default function LeiSecaPage() {
                 Nenhuma lei publicada ainda.
               </div>
             )}
-            <div style={{ display: 'grid', gap: 12 }}>
+            <div className="tj-leis-lista">
               {indice.map(l => {
                 const meta = LEI_META[l.lei_slug] || { icone: '📖', curto: l.lei_nome }
                 return (
                   <button
                     key={l.lei_slug}
-                    className="tj-glass tj-skin tj-click"
+                    className="tj-glass tj-skin tj-click tj-lei-card"
                     onClick={() => abrirLei(l)}
-                    style={{ padding: '16px 18px', display: 'flex', alignItems: 'center', gap: 16, cursor: 'pointer', textAlign: 'left', width: '100%' }}
                   >
                     <div className="tj-lei-icone">{meta.icone}</div>
                     <div style={{ flex: 1, minWidth: 0 }}>
-                      <div style={{ fontFamily: 'var(--font-display)', fontSize: 19, fontWeight: 900, color: 'var(--white)' }}>{meta.curto}</div>
-                      <div style={{ fontSize: 12.5, color: 'var(--text-muted)', marginTop: 2 }}>{l.lei_nome}</div>
-                      <span className="tj-chip" style={{ marginTop: 8, padding: '3px 10px' }}>{l.total_artigos} artigos</span>
+                      <div className="tj-lei-nome">{meta.curto}</div>
+                      <div className="tj-lei-desc">{l.lei_nome}</div>
+                      <span className="tj-lei-qtd">{l.total_artigos} artigos</span>
                     </div>
-                    <span className="tj-seta" style={{ width: 34, height: 34, fontSize: 16 }}>→</span>
+                    <span className="tj-lei-seta" aria-hidden="true"><TjIcon nome="flecha" size={24} strokeWidth={2.4} /></span>
                   </button>
                 )
               })}
