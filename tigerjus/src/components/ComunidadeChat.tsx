@@ -1,4 +1,5 @@
 'use client'
+import TjIcon from '@/components/tigre/TjIcon'
 import { useEffect, useRef, useState } from 'react'
 import { supabase } from '@/lib/supabase'
 import { TigerAvatar, isTigerId } from '@/components/TigerAvatars'
@@ -48,7 +49,7 @@ export default function ComunidadeChat(props: any) {
   const mencoesPend = useRef<Record<string, string>>({}) // "@primeironome" -> id
   const msgPorId = useRef<Record<string, any>>({})
 
-  function rolarFim() { requestAnimationFrame(() => fimRef.current?.scrollIntoView({ behavior: 'smooth' })) }
+  function rolarFim() { requestAnimationFrame(() => fimRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' })) }
 
   async function autorDe(userId: string) {
     if (cacheAutor.current[userId]) return cacheAutor.current[userId]
@@ -202,21 +203,40 @@ export default function ComunidadeChat(props: any) {
   return (
     <div style={{ flex: 1, display: 'flex', height: 'calc(100vh - 60px)', minHeight: 0 }}>
       <div style={{ flex: 1, display: 'flex', flexDirection: 'column', minWidth: 0 }}>
-        <div className="tj-chat-head" style={{ padding: '14px 20px 10px', borderBottom: '1px solid rgba(245,166,35,0.22)', display: 'flex', alignItems: 'center', gap: 12 }}>
-          <div style={{ flex: 1 }}>
-            <h1 style={{ fontFamily: 'var(--font-display)', fontSize: 'clamp(19px,4vw,25px)', fontWeight: 900, display: 'flex', alignItems: 'center', gap: 10 }}>
-              Comunidade <span style={{ color: 'var(--gold)' }}>Tiger</span>
-              <span style={{ fontSize: 10, fontWeight: 800, letterSpacing: 1, background: 'rgba(76,175,125,0.15)', color: 'var(--success)', padding: '3px 9px', borderRadius: 100, display: 'inline-flex', alignItems: 'center', gap: 5 }}><span style={{ width: 7, height: 7, borderRadius: '50%', background: 'var(--success)' }} /> {qtdOnline} ONLINE</span>
-            </h1>
-            <p style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 2 }}>Pro & Elite · clique num nome pra mencionar, ou numa mensagem pra responder.</p>
+        <div className="tj-chat-head tj-com-topo">
+          <div className="tj-com-arte" aria-hidden="true" />
+          <div style={{ flex: 1, position: 'relative', zIndex: 1 }}>
+            <h1 className="tj-com-titulo"><TjIcon nome="usuarios" size={34} /> Comunidade</h1>
+            <p className="tj-com-sub">Estude, compartilhe, tire dúvidas<br />e evolua com outros concurseiros.</p>
+            <div className="tj-com-meta">
+              <span className="tj-com-online"><span /> {qtdOnline} online</span>
+              <span>Pro & Elite · clique num nome pra mencionar, ou numa mensagem pra responder.</span>
+            </div>
           </div>
-          <button onClick={() => setMostrarMembros(v => !v)} className="btn-secondary" style={{ fontSize: 12, padding: '8px 12px' }}>👥 Membros</button>
+          <button onClick={() => setMostrarMembros(v => !v)} className="tj-com-membros"><TjIcon nome="usuarios" size={20} /> Membros</button>
         </div>
 
-        <div style={{ flex: 1, overflowY: 'auto', padding: '16px 20px', display: 'flex', flexDirection: 'column', gap: 12, minHeight: 0 }}>
+        <div className="tj-com-composer">
+          <span className="tj-com-eu">{isTigerId(profile?.avatar_url) ? <TigerAvatar id={profile.avatar_url} size={52} /> : (profile?.avatar_url ? <img src={profile.avatar_url} alt="" /> : iniciais(profile?.nome || ''))}</span>
+          <textarea ref={inputRef} value={texto}
+            onChange={e => setTexto(e.target.value.slice(0, 1000))}
+            onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); enviar() } }}
+            placeholder="Compartilhe uma dúvida, ideia ou material…" rows={1} />
+          <button className="tj-com-enviar" onClick={enviar} disabled={enviando || !texto.trim()} aria-label="Enviar">{enviando ? '…' : <TjIcon nome="enviar" size={22} strokeWidth={2.2} />}</button>
+        </div>
+        {aviso && <div style={{ padding: '0 20px 6px', fontSize: 12, color: 'var(--orange)' }}>{aviso}</div>}
+        {replyTo && (
+          <div style={{ margin: '0 20px 8px', padding: '6px 12px', background: 'rgba(212,168,67,0.08)', borderLeft: '3px solid var(--gold)', borderRadius: 6, fontSize: 12, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <span style={{ color: 'var(--text-muted)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>Respondendo a <b style={{ color: 'var(--gold)' }}>{replyTo.autor?.nome || 'Usuário'}</b>: {replyTo.texto}</span>
+            <button onClick={() => setReplyTo(null)} style={{ background: 'none', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', fontSize: 16 }}>×</button>
+          </div>
+        )}
+
+        <div className="tj-com-feed" style={{ flex: 1, overflowY: 'auto', display: 'flex', flexDirection: 'column', minHeight: 0 }}>
+          <div ref={fimRef} />
           {carregando && <div style={{ color: 'var(--text-muted)', textAlign: 'center', marginTop: 20 }}>Carregando conversa…</div>}
           {!carregando && msgs.length === 0 && <div style={{ color: 'var(--text-muted)', textAlign: 'center', marginTop: 30 }}>Ainda não há mensagens. Seja o primeiro a falar! 🐯</div>}
-          {msgs.map(m => {
+          {[...msgs].reverse().map(m => {
             const meu = m.user_id === meuId
             const membroInfo = membros.find((mm: any) => mm.id === m.user_id)
             const info = meu ? { nome: profile?.nome, avatar_url: profile?.avatar_url } : (membroInfo || m.autor || cacheAutor.current[m.user_id] || {})
@@ -225,50 +245,32 @@ export default function ComunidadeChat(props: any) {
             const meMencionou = Array.isArray(m.mencionados) && meuId && m.mencionados.includes(meuId)
             const pai = m.reply_a ? msgPorId.current[m.reply_a] : null
             return (
-              <div key={m.id} style={{ display: 'flex', gap: 10, flexDirection: meu ? 'row-reverse' : 'row', alignItems: 'flex-end' }}>
-                <div style={{ width: 34, height: 34, borderRadius: '50%', flexShrink: 0, overflow: 'hidden', background: meu ? 'linear-gradient(135deg,var(--gold),var(--orange))' : 'linear-gradient(135deg,#5a7fd0,#3a4d94)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 12, fontWeight: 800, color: meu ? '#241701' : '#fff' }}>
-                  {isTigerId(avatar) ? <TigerAvatar id={avatar} size={34} /> : (avatar ? <img src={avatar} alt={nome} style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : iniciais(nome))}
-                </div>
-                <div style={{ maxWidth: '76%', display: 'flex', flexDirection: 'column', alignItems: meu ? 'flex-end' : 'flex-start' }}>
-                  <div style={{ fontSize: 11, color: 'var(--text-muted)', marginBottom: 3, display: 'flex', gap: 8, alignItems: 'center' }}>
-                    <span style={{ fontWeight: 700, color: meu ? 'var(--gold)' : '#8fb3ff' }}>{meu ? 'Você' : nome}</span>
-                    <span>{hora(m.criado_em)}</span>
-                    <button onClick={() => { setReplyTo(m); inputRef.current?.focus() }} title="Responder" style={{ background: 'none', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', fontSize: 11, padding: 0 }}>responder</button>
-                    {isAdmin && <button onClick={() => apagar(m.id)} style={{ background: 'none', border: 'none', color: 'var(--danger)', cursor: 'pointer', fontSize: 11, padding: 0 }}>apagar</button>}
-                    {isAdmin && !meu && <button onClick={() => banir(m.user_id, nome)} style={{ background: 'none', border: 'none', color: 'var(--danger)', cursor: 'pointer', fontSize: 11, padding: 0 }}>banir</button>}
+              <article key={m.id} className={`tj-com-post${meu ? ' meu' : ''}${meMencionou ? ' mencao' : ''}`} onClick={() => { setReplyTo(m); inputRef.current?.focus() }}>
+                <div className="tj-com-post-topo">
+                  <span className="tj-com-av">{isTigerId(avatar) ? <TigerAvatar id={avatar} size={56} /> : (avatar ? <img src={avatar} alt={nome} /> : iniciais(nome))}</span>
+                  <div className="tj-com-autor">
+                    <b>{meu ? 'Você' : nome}</b>
+                    <span>{meu ? 'Sua mensagem' : 'Membro Tiger'} · {hora(m.criado_em)}</span>
                   </div>
-                  <div style={{ padding: '9px 13px', borderRadius: 14, borderTopRightRadius: meu ? 4 : 14, borderTopLeftRadius: meu ? 14 : 4, background: meu ? 'linear-gradient(135deg,rgba(212,168,67,0.22),rgba(232,98,26,0.14))' : 'linear-gradient(135deg,rgba(96,140,210,0.16),rgba(96,140,210,0.06))', border: '1px solid ' + (meMencionou ? 'var(--gold)' : (meu ? 'rgba(212,168,67,0.35)' : 'rgba(96,140,210,0.3)')), boxShadow: meMencionou ? '0 0 0 1px var(--gold)' : 'none', fontSize: 14, lineHeight: 1.45, color: 'var(--white)', whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>
-                    {pai && (
-                      <div style={{ borderLeft: '3px solid var(--gold)', padding: '2px 8px', marginBottom: 6, background: 'rgba(255,255,255,0.04)', borderRadius: 4, fontSize: 12 }}>
-                        <span style={{ color: 'var(--gold)', fontWeight: 700 }}>{(membros.find((mm:any)=>mm.id===pai.user_id)?.nome) || (pai.user_id===meuId?profile?.nome:null) || pai.autor?.nome || 'Usuário'}</span>
-                        <span style={{ color: 'var(--text-muted)', display: 'block', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: 260 }}>{pai.texto}</span>
-                      </div>
-                    )}
-                    {meMencionou && <span style={{ display: 'inline-block', fontSize: 10, fontWeight: 800, color: 'var(--gold)', marginBottom: 3 }}>✦ VOCÊ FOI MENCIONADO</span>}
-                    <span style={{ display: 'block' }}>{m.texto}</span>
-                  </div>
+                  {meMencionou && <span className="tj-com-tag">✦ Você foi mencionado</span>}
                 </div>
-              </div>
+                {pai && (
+                  <div className="tj-com-citacao">
+                    <b>{(membros.find((mm:any)=>mm.id===pai.user_id)?.nome) || (pai.user_id===meuId?profile?.nome:null) || pai.autor?.nome || 'Usuário'}</b>
+                    <span>{pai.texto}</span>
+                  </div>
+                )}
+                <p className="tj-com-texto">{m.texto}</p>
+                <div className="tj-com-acoes" onClick={e => e.stopPropagation()}>
+                  <button onClick={() => { setReplyTo(m); inputRef.current?.focus() }}><TjIcon nome="comentar" size={20} /> Responder</button>
+                  {isAdmin && <button className="perigo" onClick={() => apagar(m.id)}>Apagar</button>}
+                  {isAdmin && !meu && <button className="perigo" onClick={() => banir(m.user_id, nome)}>Banir</button>}
+                </div>
+              </article>
             )
           })}
-          <div ref={fimRef} />
         </div>
-
-        {aviso && <div style={{ padding: '6px 20px', fontSize: 12, color: 'var(--orange)' }}>{aviso}</div>}
-        {replyTo && (
-          <div style={{ margin: '0 20px', padding: '6px 12px', background: 'rgba(212,168,67,0.08)', borderLeft: '3px solid var(--gold)', borderRadius: 6, fontSize: 12, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <span style={{ color: 'var(--text-muted)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>Respondendo a <b style={{ color: 'var(--gold)' }}>{replyTo.autor?.nome || 'Usuário'}</b>: {replyTo.texto}</span>
-            <button onClick={() => setReplyTo(null)} style={{ background: 'none', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', fontSize: 16 }}>×</button>
-          </div>
-        )}
-        <div style={{ borderTop: '1px solid rgba(255,255,255,0.06)', padding: '12px 20px', display: 'flex', gap: 10, alignItems: 'flex-end' }}>
-          <textarea ref={inputRef} value={texto}
-            onChange={e => setTexto(e.target.value.slice(0, 1000))}
-            onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); enviar() } }}
-            placeholder="Escreva uma mensagem…  (clique num membro pra mencionar)" rows={1}
-            style={{ flex: 1, resize: 'none', maxHeight: 120, background: 'var(--gray)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 12, padding: '11px 14px', color: 'var(--white)', fontSize: 14, fontFamily: 'var(--font-body)', outline: 'none' }} />
-          <button className="btn-primary" onClick={enviar} disabled={enviando || !texto.trim()} style={{ fontSize: 14, padding: '11px 20px', flexShrink: 0 }}>{enviando ? '…' : '➤'}</button>
-        </div>
+        <button className="tj-com-fab" onClick={() => { inputRef.current?.focus(); inputRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' }) }} aria-label="Nova mensagem"><TjIcon nome="mais" size={30} strokeWidth={2.4} /></button>
       </div>
 
       <div style={{ display: mostrarMembros ? 'flex' : 'none' }} className="com-membros-mobile">{ListaMembros}</div>

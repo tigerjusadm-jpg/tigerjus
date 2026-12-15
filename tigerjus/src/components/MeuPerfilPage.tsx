@@ -1,6 +1,7 @@
 'use client'
-import PageHero from '@/components/tigre/PageHero'
-import { useState } from 'react'
+import TjIcon from '@/components/tigre/TjIcon'
+import { useEffect, useRef, useState } from 'react'
+import { getNivelByXp } from '@/lib/planos'
 import { supabase } from '@/lib/supabase'
 import { TigerAvatar, TIGER_IDS, isTigerId } from '@/components/TigerAvatars'
 
@@ -18,6 +19,11 @@ export default function MeuPerfilPage(props: any) {
   const profile = props?.profile
   const onUpdate = props?.onUpdate
   const onXp = props?.onXp
+  const onNav: ((k: string) => void) | undefined = props?.onNav
+  const showUpgrade: (() => void) | undefined = props?.showUpgrade
+  const suporteUrl: string | undefined = props?.suporteUrl
+  const nomeCard: ((raw: string) => string) | undefined = props?.nomeCard
+  const discIcone: ((nome: string) => string) | undefined = props?.discIcone
   const [avatar, setAvatar] = useState<string>(isTigerId(profile?.avatar_url) ? profile.avatar_url : TIGER_IDS[0])
   const [nome, setNome] = useState<string>(profile?.nome || '')
   const [faculdade, setFaculdade] = useState<string>(profile?.faculdade || '')
@@ -42,6 +48,21 @@ export default function MeuPerfilPage(props: any) {
   const pct = Math.round(preenchidos / checklist.length * 100)
   const completo = preenchidos === checklist.length
   const jaGanhou = profile?.perfil_xp_dado === true || bonusGanho
+  const [editando, setEditando] = useState<boolean>(!completo)
+  const formRef = useRef<HTMLDivElement>(null)
+  const [discs, setDiscs] = useState<{ nome: string; pct: number; total: number }[] | null>(null)
+  useEffect(() => {
+    if (!profile?.id) return
+    ;(async () => {
+      try {
+        const { data } = await supabase.from('quiz_resultados').select('disciplina,acertos,total').eq('user_id', profile.id).limit(5000)
+        const m = new Map<string, { a: number; t: number }>()
+        ;(data || []).forEach((r: any) => { const k = nomeCard ? nomeCard(r.disciplina) : r.disciplina; const v = m.get(k) || { a: 0, t: 0 }; v.a += r.acertos || 0; v.t += r.total || 0; m.set(k, v) })
+        setDiscs([...m.entries()].map(([nome, v]) => ({ nome, total: v.t, pct: v.t ? Math.round(100 * v.a / v.t) : 0 })).sort((a, b) => b.total - a.total).slice(0, 3))
+      } catch { setDiscs([]) }
+    })()
+  }, [profile?.id, nomeCard])
+  const abrirEdicao = () => { setEditando(true); setTimeout(() => formRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60) }
 
   if (!profile?.id) {
     return <div style={{ flex: 1, padding: 40, textAlign: 'center', color: 'var(--text-muted)' }}>Faça login para editar seu perfil.</div>
@@ -76,19 +97,12 @@ export default function MeuPerfilPage(props: any) {
   return (
     <div style={{ flex: 1, padding: '24px 20px', overflowY: 'auto' }}>
       <div style={{ maxWidth: 860, margin: '0 auto' }}>
-        <PageHero titulo={<>Meu <span style={{ color: '#FFC861' }}>Perfil</span></>} emoji="👤" arte="perfil"
-          subtitulo="Escolha seu avatar e conte um pouco sobre você. Aparece na Comunidade e no ranking." />
+        <VisaoPerfil profile={profile} avatar={avatar} nome={nome} discs={discs} discIcone={discIcone}
+          onEditar={abrirEdicao} onNav={onNav} showUpgrade={showUpgrade} suporteUrl={suporteUrl} />
 
-        {/* topo: avatar atual + nome */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: 16, marginBottom: 22, padding: 16, background: 'linear-gradient(135deg,rgba(212,168,67,0.10),rgba(232,98,26,0.05))', border: '1px solid rgba(212,168,67,0.22)', borderRadius: 16 }}>
-          <div style={{ width: 76, height: 76, borderRadius: '50%', overflow: 'hidden', flexShrink: 0, boxShadow: '0 4px 14px -4px rgba(0,0,0,0.5)' }}><TigerAvatar id={avatar} size={76} /></div>
-          <div>
-            <div style={{ fontFamily: 'var(--font-display)', fontSize: 20, fontWeight: 800 }}>{nome || 'Seu nome'}</div>
-            <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>{[faculdade, periodo && `${periodo} período`, [cidade, uf].filter(Boolean).join('/')].filter(Boolean).join(' · ') || 'Complete seus dados abaixo'}</div>
-            <div style={{ fontSize: 11, color: 'var(--gold)', fontWeight: 700, marginTop: 4, textTransform: 'uppercase' }}>{profile?.plano || ''}</div>
-          </div>
-        </div>
-
+        <div ref={formRef} />
+        {editando && <div className="tj-glass tj-perfil-form">
+        <h2 className="tj-perfil-h2"><TjIcon nome="engrenagem" size={22} /> Configurações do perfil</h2>
         {/* bônus de perfil completo */}
         {!jaGanhou && (
           <div style={{ marginBottom: 22, padding: 16, borderRadius: 16, background: completo ? 'linear-gradient(135deg,rgba(76,175,125,0.14),rgba(76,175,125,0.05))' : 'linear-gradient(135deg,rgba(212,168,67,0.12),rgba(232,98,26,0.05))', border: `1px solid ${completo ? 'rgba(76,175,125,0.35)' : 'rgba(212,168,67,0.3)'}` }}>
@@ -164,7 +178,108 @@ export default function MeuPerfilPage(props: any) {
         <div style={{ marginTop: 20, display: 'flex', justifyContent: 'flex-end' }}>
           <button className="btn-primary" onClick={salvar} disabled={salvando} style={{ fontSize: 14, padding: '12px 28px' }}>{salvando ? 'Salvando…' : '💾 Salvar perfil'}</button>
         </div>
+        </div>}
       </div>
     </div>
+  )
+}
+
+/* ── Visão geral do perfil (skin "Meu Perfil") ─────────────────────────── */
+const CONQ = [
+  { img: 1, nome: 'Primeira Caçada', ok: (q: number) => q >= 1 },
+  { img: 2, nome: 'Maratonista', ok: (q: number) => q >= 500 },
+  { img: 3, nome: 'Pontaria de Tigre', ok: (q: number, t: number) => q >= 20 && t >= 70 },
+  { img: 4, nome: 'Sniper', ok: (q: number, t: number) => q >= 50 && t >= 85 },
+  { img: 5, nome: 'Chama Eterna', ok: (_q: number, _t: number, s: number) => s >= 7 },
+]
+
+function VisaoPerfil({ profile, avatar, nome, discs, discIcone, onEditar, onNav, showUpgrade, suporteUrl }: {
+  profile: any; avatar: string; nome: string; discs: { nome: string; pct: number }[] | null; discIcone?: (n: string) => string
+  onEditar: () => void; onNav?: (k: string) => void; showUpgrade?: () => void; suporteUrl?: string
+}) {
+  const xp = profile?.xp || 0
+  const nv = getNivelByXp(xp)
+  const fim = nv.xp_max ?? xp
+  const pctNv = nv.xp_max ? Math.min(100, Math.round(100 * (xp - nv.xp_min) / (nv.xp_max + 1 - nv.xp_min))) : 100
+  const q = profile?.questoes_respondidas || 0
+  const c = profile?.questoes_corretas || 0
+  const taxa = q ? Math.round(100 * c / q) : 0
+  const streak = profile?.streak || 0
+  const plano = String(profile?.plano || 'free').toUpperCase()
+  return (
+    <section className="tj-perfil">
+      <div className="tj-perfil-justica" aria-hidden="true" />
+      <div className="tj-perfil-tigre" aria-hidden="true" />
+      <header className="tj-perfil-topo">
+        <h1><TjIcon nome="perfil" size={30} /> Meu Perfil</h1>
+        <p>Seu espaço, sua evolução, sua OAB.</p>
+      </header>
+
+      <div className="tj-perfil-id">
+        <div className="tj-perfil-foto">
+          <span className="aro"><TigerAvatar id={avatar} size={140} /></span>
+          <span className="coroa"><TjIcon nome="coroa" size={20} /></span>
+        </div>
+        <div className="tj-perfil-nome">
+          <h2>{nome || 'Seu nome'}</h2>
+          <div className="papel"><TjIcon nome="livro" size={18} /> {profile?.faculdade ? `Estudante · ${profile.faculdade}` : 'Estudante OAB'}</div>
+          <span className="plano"><TjIcon nome="coroa" size={15} /> {plano}</span>
+        </div>
+        <button className="tj-perfil-editar" onClick={onEditar} aria-label="Editar perfil"><TjIcon nome="editar" size={22} /></button>
+      </div>
+
+      <div className="tj-perfil-nivel">
+        <div className="escudo" aria-label={`Nível ${nv.nivel}`}>
+          <svg viewBox="0 0 100 112" aria-hidden="true"><defs><linearGradient id="tjEsc" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stopColor="#FFE3A3" /><stop offset=".55" stopColor="#E8A43A" /><stop offset="1" stopColor="#8A5512" /></linearGradient></defs>
+            <path d="M50 3 92 18v34c0 27-19 47-42 57C27 99 8 79 8 52V18L50 3Z" fill="#141210" stroke="url(#tjEsc)" strokeWidth="5" /></svg>
+          <span><small>NÍVEL</small><b>{nv.nivel}</b></span>
+        </div>
+        <div className="info">
+          <h3>{nv.nome} Jurídico</h3>
+          <div className="xp">{xp.toLocaleString('pt-BR')} XP / {(nv.xp_max ? fim + 1 : xp).toLocaleString('pt-BR')} XP</div>
+          <div className="barra"><i><s style={{ width: `${pctNv}%` }} /></i><b>{pctNv}%</b></div>
+        </div>
+      </div>
+
+      <div className="tj-perfil-stats">
+        <div><TjIcon nome="alvo" size={26} /><b>{q.toLocaleString('pt-BR')}</b><span>Questões respondidas</span></div>
+        <div><TjIcon nome="check" size={26} /><b>{taxa}%</b><span>Taxa de acerto</span></div>
+        <div><TjIcon nome="raio" size={26} /><b>{xp.toLocaleString('pt-BR')}</b><span>XP total</span></div>
+        <div className="destaque"><TjIcon nome="calendario" size={26} /><b>{streak}</b><span>Dias de streak</span></div>
+      </div>
+
+      <div className="tj-perfil-sec">
+        <h3><TjIcon nome="trofeu" size={24} /> Conquistas</h3>
+        {onNav && <button onClick={() => onNav('dashboard')}>Ver todas <TjIcon nome="flecha" size={16} /></button>}
+      </div>
+      <div className="tj-perfil-conq">
+        {CONQ.map(k => { const ok = k.ok(q, taxa, streak); return (
+          <div key={k.nome} className={ok ? '' : 'bloq'} title={ok ? 'Conquistada' : 'Ainda bloqueada'}>
+            <img src={`/skin/conquista-${k.img}.webp`} alt="" width={82} height={95} loading="lazy" />
+            <span>{k.nome}</span>
+          </div>) })}
+      </div>
+
+      <div className="tj-perfil-sec">
+        <h3><TjIcon nome="disciplinas" size={24} /> Minhas Disciplinas</h3>
+        {onNav && <button onClick={() => onNav('trilhas')}>Ver evolução <TjIcon nome="flecha" size={16} /></button>}
+      </div>
+      <div className="tj-perfil-discs">
+        {discs === null ? <p className="vazio">Carregando…</p> : discs.length === 0 ? <p className="vazio">Responda questões para ver seu desempenho por disciplina.</p> :
+          discs.map(d => (
+            <div key={d.nome} className={d.pct >= 80 ? 'alto' : ''}>
+              <div className="topo"><span className="ico">{discIcone ? discIcone(d.nome) : '📚'}</span><div><b>{d.nome}</b><em>{d.pct}%</em></div></div>
+              <i><s style={{ width: `${d.pct}%` }} /></i>
+            </div>
+          ))}
+      </div>
+
+      <nav className="tj-perfil-menu">
+        <button onClick={onEditar}><TjIcon nome="engrenagem" size={24} /><span>Configurações</span><TjIcon nome="seta" size={20} /></button>
+        <button onClick={() => showUpgrade && showUpgrade()}><TjIcon nome="cartao" size={24} /><span>Meu Plano <em><TjIcon nome="coroa" size={13} /> {plano}</em></span><TjIcon nome="seta" size={20} /></button>
+        <button onClick={() => onNav && onNav('referral')}><TjIcon nome="presente" size={24} /><span>Programa Tigre Embaixador</span><TjIcon nome="seta" size={20} /></button>
+        {suporteUrl ? <a href={suporteUrl} target="_blank" rel="noopener noreferrer"><TjIcon nome="ajuda" size={24} /><span>Ajuda e Suporte</span><TjIcon nome="seta" size={20} /></a> : null}
+      </nav>
+    </section>
   )
 }

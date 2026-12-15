@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation'
 import { supabase } from '@/lib/supabase'
 import { useAppSettings } from '@/contexts/AppSettingsContext'
 import RadarOAB from '@/components/RadarOAB'
+import RadarPainel from '@/components/tigre/RadarPainel'
 import ComunidadeChat from '@/components/ComunidadeChat'
 import MeuPerfilPage from '@/components/MeuPerfilPage'
 import { TigerAvatar, isTigerId } from '@/components/TigerAvatars'
@@ -220,7 +221,7 @@ async function carregarResumoParaPDF(slug: string): Promise<string> {
   return RESUMOS[slug] || ''
 }
 
-function RadarModal({ onClose, onEstudar, podePDF, freeQ, setFreeQ, showUpgrade, onXp }: { onClose: () => void; onEstudar: (d:any)=>void; podePDF?: boolean; freeQ?: any; setFreeQ?: any; showUpgrade?: () => void; onXp?: (a:string)=>void }) {
+function RadarModal({ onClose, onEstudar, podePDF, freeQ, setFreeQ, showUpgrade, onXp, streak }: { onClose: () => void; onEstudar: (d:any)=>void; podePDF?: boolean; freeQ?: any; setFreeQ?: any; showUpgrade?: () => void; onXp?: (a:string)=>void; streak?: number }) {
   const discCounts = useDisciplineCounts()
   const [gerando,setGerando] = useState<string|null>(null)
   const [modo,setModo] = useState<'lista'|'top20'>('lista')
@@ -247,10 +248,11 @@ function RadarModal({ onClose, onEstudar, podePDF, freeQ, setFreeQ, showUpgrade,
   const banda = (p:number) => p >= 8 ? 'Dominância altíssima' : p >= 5 ? 'Dominância alta' : p >= 2.5 ? 'Dominância média' : 'Incidência menor'
 
   return (
-    <div style={{position:'fixed',inset:0,zIndex:400,background:'rgba(0,0,0,0.95)',backdropFilter:'blur(10px)',display:'flex',alignItems:'center',justifyContent:'center',padding:20,overflowY:'auto'}}>
-      <div style={{width:'100%',maxWidth:700,background:'var(--gray)',border:'1px solid rgba(212,168,67,0.25)',borderRadius:24,padding:'32px 28px',position:'relative',maxHeight:'90vh',overflowY:'auto'}}>
-        <button onClick={onClose} style={{position:'absolute',top:16,right:16,background:'none',border:'none',color:'#888',fontSize:22,cursor:'pointer'}}>✕</button>
-        <div style={{display:'flex',alignItems:'center',gap:12,marginBottom:8}}>
+    <div className="tj-radar-modal" style={{position:'fixed',inset:0,zIndex:400,overflowY:'auto'}}>
+      <div className="tj-radar-modal-corpo" style={{width:'100%',maxWidth:960,margin:'0 auto',position:'relative'}}>
+        <button className="tj-radar-fechar" onClick={onClose} aria-label="Fechar Radar">✕</button>
+        {modo==='lista'&&<RadarPainel streak={streak} nomeCard={cardDaDisciplina}/>}
+        <div className="tj-radar-secao" style={{display:'flex',alignItems:'center',gap:12,marginBottom:8}}>
           <span style={{fontSize:28}}>🎯</span>
           <div>
             <h2 style={{fontFamily:'var(--font-display)',fontSize:24,fontWeight:900,marginBottom:2}}>Radar TigerJus</h2>
@@ -2755,7 +2757,7 @@ function RankingPage({profile,onNav}:any){
   }
 
   return(
-    <div style={{padding:'24px 20px',flex:1,overflowY:'auto'}}>
+    <div className="tj-ranking" style={{padding:'24px 20px',flex:1,overflowY:'auto'}}>
 
       {/* ── Título + header stats ── */}
       <PageHero titulo="Ranking Nacional" emoji="🏆" subtitulo="Compare sua evolução com estudantes de todo o Brasil." arte="perfil">
@@ -2767,7 +2769,7 @@ function RankingPage({profile,onNav}:any){
       {/* ── Tabs ── */}
       <div style={{display:'flex',gap:6,marginBottom:20,flexWrap:'wrap'}}>
         {TABS.map(t=>(
-          <button key={t.key} onClick={()=>setTab(t.key)}
+          <button key={t.key} onClick={()=>setTab(t.key)} className={`tj-rank-aba${tab===t.key?' ativa':''}`}
             style={{display:'flex',flexDirection:'column',alignItems:'center',padding:'8px 14px',borderRadius:10,border:'none',cursor:'pointer',transition:'all 0.15s',
               background:tab===t.key?'rgba(212,168,67,0.12)':'rgba(255,255,255,0.04)',
               outline:tab===t.key?'1px solid rgba(212,168,67,0.35)':'1px solid rgba(255,255,255,0.07)'}}>
@@ -2784,8 +2786,8 @@ function RankingPage({profile,onNav}:any){
           Carregando ranking...
         </div>
       ):rankData.length===0?(
-        <div style={{textAlign:'center',padding:48}}>
-          <div style={{fontSize:48,marginBottom:16}}>
+        <div className="tj-glass tj-trilha-vazia tj-rank-vazio" style={{textAlign:'center',padding:48}}>
+          <div className="tj-trilha-bussola" style={{fontSize:48,marginBottom:16}}>
             {tab==='semanal'?'📅':tab==='streak'?'🔥':tab==='questoes'?'📝':'🏆'}
           </div>
           <div style={{fontSize:16,fontWeight:700,marginBottom:8}}>
@@ -3291,20 +3293,89 @@ function ReferralPage({profile,showUpgrade,isPago}:any){
   const LBL:React.CSSProperties={fontSize:10,fontWeight:800,letterSpacing:'2px',textTransform:'uppercase',color:'var(--text-muted)',marginBottom:12}
   const inp:React.CSSProperties={flex:'1 1 120px',background:'var(--field-bg)',border:'1px solid var(--tj-border)',borderRadius:10,padding:'11px 14px',color:'var(--field-fg)',fontSize:13,colorScheme:'var(--field-scheme)' as any}
 
-  return(
-    <div style={{padding:'24px 20px',flex:1,overflowY:'auto'}}>
-      <PageHero titulo={<>Tigre <span style={{color:'#FFC861'}}>Embaixador</span></>} emoji="🐯" subtitulo={<>Indique amigos e ganhe <b>comissão em R$</b> toda vez que eles pagarem. Quanto mais indicados ativos, maior a sua porcentagem.</>} arte="perfil"/>
+  const compartilhar=async()=>{
+    const texto='Estude para a OAB comigo no TigerJus 🐯 '
+    try{ if(typeof navigator!=='undefined'&&(navigator as any).share){ await (navigator as any).share({title:'TigerJus',text:texto,url:refLink}); return } }catch{ return }
+    copiarLink()
+  }
+  const acumulado=extrato.filter(t=>t.tipo==='comissao'&&Number(t.valor)>0).reduce((a,t)=>a+Number(t.valor),0)
+  const irExtrato=()=>document.getElementById('tj-emb-extrato')?.scrollIntoView({behavior:'smooth',block:'start'})
+  const TIER_ICO:Record<number,NomeIcone>={3:'usuarios',5:'usuarios',7:'usuarios',10:'coroa'}
 
-      <div style={{background:'linear-gradient(135deg,rgba(212,168,67,0.14),rgba(232,98,26,0.06))',border:'1px solid rgba(212,168,67,0.3)',borderRadius:18,padding:'22px 24px',marginBottom:20}}>
-        <div style={{fontSize:10,fontWeight:800,letterSpacing:'2px',textTransform:'uppercase',color:'var(--gold)',marginBottom:6}}>💰 Minha carteira</div>
-        <div style={{fontFamily:'var(--font-display)',fontSize:40,fontWeight:900,lineHeight:1,marginBottom:12}}>{fmt(saldo)}</div>
-        <div style={{display:'flex',gap:20,flexWrap:'wrap',fontSize:13,color:'var(--text-muted)'}}>
-          <span><b style={{color:'#fff'}}>{ativos}</b> indicado{ativos!==1?'s':''} ativo{ativos!==1?'s':''}</span>
-          <span>comissão atual: <b style={{color:'var(--gold)'}}>{pctAtual}%</b></span>
+  return(
+    <div className="tj-emb" style={{padding:'24px 20px',flex:1,overflowY:'auto'}}>
+      <header className="tj-emb-hero">
+        <div className="tj-emb-arte" aria-hidden="true"/>
+        <span className="tj-emb-programa">Programa</span>
+        <h1 className="tj-emb-titulo"><span className="louro">❦</span>Tigre<br/><em>Embaixador</em></h1>
+        <p className="tj-emb-sub">Indique amigos e ganhe <b>comissão em R$</b> toda vez que eles pagarem. Quanto mais indicados ativos, maior a sua porcentagem.</p>
+      </header>
+
+      <div className="tj-emb-passos">
+        <div><TjIcon nome="usuarios" size={34}/><b>Indique<br/>amigos</b></div>
+        <span aria-hidden="true">»</span>
+        <div><TjIcon nome="editar" size={34}/><b>Eles assinam<br/>o plano</b></div>
+        <span aria-hidden="true">»</span>
+        <div><TjIcon nome="moedas" size={34}/><b>Você ganha<br/>comissão</b></div>
+      </div>
+
+      <div className="tj-emb-sec"><TjIcon nome="grafico" size={22}/><div><h2>Faixas de comissão</h2><p>Quanto mais indicações ativas, maior o seu ganho mensal.</p></div></div>
+      <div className="tj-emb-faixas">
+        {TIERS.map(t=>{const aqui=pctAtual===t.pct;return(
+          <div key={t.pct} className={aqui?'ativo':''}>
+            <TjIcon nome={TIER_ICO[t.pct]} size={26}/>
+            <span>{t.label}</span>
+            <b>{t.pct}%</b>
+            {aqui&&<em>✓ você está aqui</em>}
+          </div>
+        )})}
+      </div>
+      <p className="tj-emb-nota">A porcentagem é calculada pelos indicados que estão <b>pagando naquele mês</b>. Se um cancelar, sua base cai; se renovar, sobe. A comissão incide sobre o valor líquido de cada pagamento e é recorrente enquanto o indicado continuar assinante.</p>
+
+      <div className="tj-emb-card tj-emb-link">
+        <div className="tj-emb-card-tit"><TjIcon nome="link" size={22}/> Seu link de indicação</div>
+        <div className="tj-emb-link-campo">
+          <input readOnly value={refLink} aria-label="Seu link de indicação"/>
+          <button onClick={copiarLink} aria-label="Copiar link" title={copiado?'Copiado!':'Copiar link'}>{copiado?<TjIcon nome="check" size={22} strokeWidth={2.6}/>:<TjIcon nome="copiar" size={22}/>}</button>
+        </div>
+        <div className="tj-emb-link-acoes">
+          <button className="principal" onClick={compartilhar}><TjIcon nome="compartilhar" size={22}/> {copiado?'Link copiado!':'Compartilhar meu link'}</button>
+          <a href={`https://wa.me/?text=${encodeURIComponent('Estude para a OAB comigo no TigerJus 🐯 '+refLink)}`} target="_blank" rel="noopener noreferrer" aria-label="Enviar pelo WhatsApp"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M3.5 20.5l1.3-4.1A8.5 8.5 0 1 1 8 19.6l-4.5.9Z"/><path d="M9 8.5c0 3.3 3.2 6.5 6.5 6.5l1-1.6-2-1-1 .9c-1-.4-2.4-1.8-2.8-2.8l.9-1-1-2L9 8.5Z"/></svg></a>
+          <a href={`https://t.me/share/url?url=${encodeURIComponent(refLink)}&text=${encodeURIComponent('Estude para a OAB comigo no TigerJus 🐯')}`} target="_blank" rel="noopener noreferrer" aria-label="Enviar pelo Telegram"><TjIcon nome="enviar" size={22}/></a>
+          <button onClick={compartilhar} aria-label="Mais opções de compartilhamento">•••</button>
         </div>
       </div>
 
-      <div className="tj-skin" style={{border:'1.5px solid transparent',background:'var(--tj-card-fill) padding-box,var(--tj-card-edge) border-box',borderRadius:16,padding:20,marginBottom:20}}>
+      <div className="tj-emb-card tj-emb-carteira">
+        <span className="ico"><TjIcon nome="carteira" size={40}/></span>
+        <div className="ganhos"><span>Meus ganhos</span><b>{fmt(saldo)}</b></div>
+        <div className="lados">
+          <div><TjIcon nome="usuarios" size={20}/><span>Indicados ativos</span><b>{ativos}</b></div>
+          <div><TjIcon nome="grafico" size={20}/><span>Comissão atual</span><b>{pctAtual}%</b></div>
+        </div>
+      </div>
+      <div className="tj-emb-botoes">
+        <button className="principal" onClick={()=>document.getElementById('tj-emb-usar')?.scrollIntoView({behavior:'smooth',block:'start'})}><TjIcon nome="moedas" size={22}/> Usar meu crédito</button>
+        <button onClick={irExtrato}><TjIcon nome="historico" size={22}/> Extrato completo</button>
+      </div>
+
+      <div className="tj-emb-sec"><TjIcon nome="presente" size={22}/><div><h2>Vantagens do programa</h2></div></div>
+      <div className="tj-emb-vantagens">
+        <div><TjIcon nome="infinito" size={30}/><span>Comissão<br/>recorrente</span></div>
+        <div><TjIcon nome="diamante" size={30}/><span>Sem limite<br/>de indicações</span></div>
+        <div><TjIcon nome="raio" size={30}/><span>Acompanhamento<br/>em tempo real</span></div>
+      </div>
+
+      <div className="tj-emb-card tj-emb-desempenho">
+        <div className="tj-emb-card-tit"><TjIcon nome="grafico" size={20}/> Seu desempenho</div>
+        <div className="cols">
+          <div><span>Indicados ativos</span><b>{ativos}</b></div>
+          <div><span>Comissão acumulada</span><b className="ouro">{fmt(acumulado)}</b></div>
+          <div><span>Saldo disponível</span><b>{fmt(saldo)}</b></div>
+        </div>
+      </div>
+
+      <div id="tj-emb-usar" className="tj-emb-card tj-emb-usar">
         <div style={LBL}>💳 Usar meu crédito</div>
         <div style={{display:'flex',gap:8,marginBottom:14}}>
           <button onClick={()=>{setUPresente(false);setUMsg(null)}} style={{flex:1,padding:'10px',borderRadius:10,border:`1px solid ${!uPresente?'var(--gold)':'rgba(255,255,255,0.1)'}`,background:!uPresente?'rgba(212,168,67,0.1)':'transparent',color:'var(--white)',fontSize:13,fontWeight:700,cursor:'pointer'}}>Minha assinatura</button>
@@ -3327,38 +3398,17 @@ function ReferralPage({profile,showUpgrade,isPago}:any){
         <div style={{fontSize:11,color:'var(--text-muted)',marginTop:10,lineHeight:1.5}}>Sem tirar dinheiro: o crédito vira assinatura na plataforma — sua ou de quem você quiser presentear. Se a pessoa já for assinante, os dias somam ao vencimento.</div>
       </div>
 
-      <div className="tj-skin" style={{border:'1.5px solid transparent',background:'var(--tj-card-fill) padding-box,var(--tj-card-edge) border-box',borderRadius:16,padding:20,marginBottom:24}}>
-        <div style={LBL}>Seu link de indicação</div>
-        <div style={{display:'flex',gap:8,flexWrap:'wrap'}}>
-          <input readOnly value={refLink} style={{flex:'1 1 220px',background:'rgba(255,255,255,0.03)',border:'1px solid rgba(255,255,255,0.1)',borderRadius:10,padding:'11px 14px',color:'#fff',fontSize:13}}/>
-          <button className="btn-gold-sm" style={{fontSize:12}} onClick={copiarLink}>{copiado?'✓ Copiado':'Copiar link'}</button>
-        </div>
-      </div>
-
-      <div style={{marginBottom:24}}>
-        <div style={LBL}>Comissão por indicados ativos</div>
-        <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(120px,1fr))',gap:10}}>
-          {TIERS.map(t=>{const aqui=pctAtual===t.pct;return(
-            <div key={t.pct} style={{background:aqui?'rgba(212,168,67,0.1)':'var(--gray)',border:`1px solid ${aqui?'var(--gold)':'rgba(255,255,255,0.06)'}`,borderRadius:14,padding:'14px 12px',textAlign:'center'}}>
-              <div style={{fontFamily:'var(--font-display)',fontSize:26,fontWeight:900,color:'var(--gold)'}}>{t.pct}%</div>
-              <div style={{fontSize:11,color:'var(--text-muted)',marginTop:2}}>{t.label}</div>
-              {aqui&&<div style={{fontSize:10,color:'var(--success)',fontWeight:700,marginTop:6}}>✓ você está aqui</div>}
-            </div>
-          )})}
-        </div>
-        <div style={{fontSize:11,color:'var(--text-muted)',marginTop:10,lineHeight:1.6}}>A porcentagem é calculada pelos indicados que estão <b>pagando naquele mês</b>. Se um cancelar, sua base cai; se renovar, sobe. A comissão incide sobre o valor líquido de cada pagamento e é recorrente enquanto o indicado continuar assinante.</div>
-      </div>
-
+      <div id="tj-emb-extrato" className="tj-emb-sec"><TjIcon nome="historico" size={22}/><div><h2>Últimos lançamentos</h2></div></div>
       <div>
-        <div style={LBL}>Extrato da carteira</div>
         {loading&&<div style={{fontSize:13,color:'var(--text-muted)'}}>Carregando…</div>}
         {!loading&&extrato.length===0&&(
           <div className="tj-skin" style={{border:'1.5px solid transparent',background:'var(--tj-card-fill) padding-box,var(--tj-card-edge) border-box',borderRadius:14,padding:20,textAlign:'center',fontSize:13,color:'var(--text-muted)'}}>Ainda sem movimentações. Quando um indicado pagar, a comissão aparece aqui. 💸</div>
         )}
         <div style={{display:'flex',flexDirection:'column',gap:8}}>
           {extrato.map(t=>(
-            <div className="tj-skin" key={t.id} style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:12,border:'1.5px solid transparent',background:'var(--tj-card-fill) padding-box,var(--tj-card-edge) border-box',borderRadius:12,padding:'12px 16px'}}>
-              <div style={{minWidth:0}}>
+            <div className="tj-emb-lanc" key={t.id}>
+              <span className={`tj-emb-lanc-ico${Number(t.valor)>=0?'':' neg'}`}><TjIcon nome={Number(t.valor)>=0?'check':'historico'} size={20} strokeWidth={2.6}/></span>
+              <div style={{minWidth:0,flex:1}}>
                 <div style={{fontSize:13,fontWeight:700}}>{t.tipo==='comissao'?`Comissão ${t.percentual_aplicado}%`:(t.descricao||t.tipo)}</div>
                 <div style={{fontSize:11,color:'var(--text-muted)'}}>{new Date(t.criado_em).toLocaleDateString('pt-BR')}{t.valor_bruto?` · indicado pagou ${fmt(Number(t.valor_bruto))}`:''}</div>
               </div>
@@ -3367,6 +3417,9 @@ function ReferralPage({profile,showUpgrade,isPago}:any){
           ))}
         </div>
       </div>
+
+      <button className="tj-emb-indicar" onClick={compartilhar}><TjIcon nome="indicar" size={30}/> INDICAR AGORA</button>
+      <p className="tj-emb-rodape"><TjIcon nome="escudo" size={18}/> Ajude mais pessoas a passarem na OAB e seja recompensado.</p>
     </div>
   )
 }
@@ -3576,7 +3629,7 @@ export default function TigerJusApp() {
       {notif&&<Notification msg={notif} onClose={()=>setNotif(null)}/>}
       {showPremiumGate&&<PremiumGate onClose={()=>setShowPremiumGate(false)} onUpgrade={showUpgrade}/>}
       {showUpgradeModal&&<UpgradeModal onClose={()=>setShowUpgradeModal(false)} onSelect={handleUpgradeSelect} planoAtual={profile?.plano} ehAdmin={isAdmin(profile?.role)}/>}
-      {showRadar&&<RadarModal onClose={()=>setShowRadar(false)} podePDF={podePDF} freeQ={freeQ} setFreeQ={setFreeQ} showUpgrade={showUpgrade} onXp={handleXp} onEstudar={(d)=>{_radarTarget=d;_radarTargetTab='quiz';setShowRadar(false);setPage('disciplines')}}/>}
+      {showRadar&&<RadarModal streak={profile?.streak} onClose={()=>setShowRadar(false)} podePDF={podePDF} freeQ={freeQ} setFreeQ={setFreeQ} showUpgrade={showUpgrade} onXp={handleXp} onEstudar={(d)=>{_radarTarget=d;_radarTargetTab='quiz';setShowRadar(false);setPage('disciplines')}}/>}
       {settings.whatsapp_url&&!settings.maintenance_mode&&(
         <a className="tj-whats" href={settings.whatsapp_url} target="_blank" rel="noopener noreferrer" title="Falar com suporte" style={{position:'fixed',bottom:24,right:24,zIndex:150,width:52,height:52,borderRadius:'50%',background:'#25D366',display:'flex',alignItems:'center',justifyContent:'center',boxShadow:'0 4px 20px rgba(37,211,102,0.4)',textDecoration:'none',fontSize:24,transition:'transform 0.2s'}} onMouseEnter={e=>(e.currentTarget.style.transform='scale(1.1)')} onMouseLeave={e=>(e.currentTarget.style.transform='scale(1)')}>💬</a>
       )}
@@ -3697,7 +3750,7 @@ export default function TigerJusApp() {
         {page==='trilhas'&&<TrilhasPage canAccessPremium={canAccessPremium} showUpgrade={showUpgrade} onNav={navTo}/>}
         {page==='referral'&&<ReferralPage profile={profile} showUpgrade={showUpgrade} isPago={userIsPago}/>}
         {page==='comunidade'&&<ComunidadeChat profile={profile} showUpgrade={showUpgrade} onlineIds={onlineIds}/>}
-        {page==='perfil'&&<MeuPerfilPage profile={profile} onXp={handleXp} onUpdate={(c:any)=>setProfile((pr:any)=>pr?{...pr,...c}:pr)}/>}
+        {page==='perfil'&&<MeuPerfilPage profile={profile} onXp={handleXp} onNav={navTo} showUpgrade={showUpgrade} suporteUrl={settings.whatsapp_url} nomeCard={cardDaDisciplina} discIcone={(n:string)=>DISCIPLINES.find(d=>d.name===n)?.icon||'📚'} onUpdate={(c:any)=>setProfile((pr:any)=>pr?{...pr,...c}:pr)}/>}
         </div>
       </div>
       <nav className="tj-bottomnav" aria-label="Navegação principal">
