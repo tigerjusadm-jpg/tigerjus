@@ -498,17 +498,18 @@ function DashTicker(){
     '⭐ Um dia você vai olhar pra trás e agradecer por não ter desistido.',
     '🚀 A aprovação começa na questão que você faz AGORA.',
   ]
-  const [i,setI]=useState(0)
-  useEffect(()=>{const t=setInterval(()=>setI(p=>(p+1)%frases.length),5000);return()=>clearInterval(t)},[frases.length])
+  // Faixa no estilo "letreiro de telejornal": uma linha fina que corre sem parar.
+  // Não flutua sobre o conteúdo (rola junto com a página). Pausa ao tocar/passar o mouse.
+  const sequencia=frases.map((f,k)=><span key={k} className="tj-letreiro-item">{f}<i aria-hidden="true">◆</i></span>)
   return(
-    <div className="tj-ticker" style={{position:'sticky',top:68,zIndex:20,margin:'0 0 18px',borderRadius:14,padding:'13px 18px',overflow:'hidden',background:'linear-gradient(120deg,rgba(212,168,67,0.20),rgba(232,98,26,0.11))',border:'1px solid rgba(212,168,67,0.42)',boxShadow:'0 8px 26px -14px rgba(232,98,26,0.55)',display:'flex',alignItems:'center',gap:14}}>
-      <style>{`@keyframes tjFade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}@keyframes tjDot{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.35;transform:scale(.65)}}@keyframes tjSheen{0%{transform:translateX(-160%) skewX(-18deg)}60%,100%{transform:translateX(520%) skewX(-18deg)}}`}</style>
-      <div style={{position:'absolute',top:0,left:0,width:'30%',height:'100%',background:'linear-gradient(105deg,transparent,rgba(255,255,255,0.14),transparent)',animation:'tjSheen 6s ease-in-out infinite',pointerEvents:'none'}}/>
-      <span style={{display:'inline-flex',alignItems:'center',gap:8,flexShrink:0,position:'relative'}}>
-        <span style={{width:9,height:9,borderRadius:'50%',background:'var(--gold)',boxShadow:'0 0 10px var(--gold)',animation:'tjDot 1.4s ease-in-out infinite'}}/>
-        <span style={{fontSize:12,fontWeight:900,letterSpacing:2,textTransform:'uppercase',color:'var(--gold)',whiteSpace:'nowrap'}}>TIGER</span>
-      </span>
-      <span key={i} style={{position:'relative',fontSize:'clamp(15px,2.4vw,18px)',fontWeight:800,color:'var(--white)',lineHeight:1.3,letterSpacing:0.2,animation:'tjFade 0.5s ease'}}>{frases[i]}</span>
+    <div className="tj-letreiro" role="marquee" aria-label="Frases do Tiger">
+      <span className="tj-letreiro-selo"><span className="tj-letreiro-ponto"/>TIGER</span>
+      <div className="tj-letreiro-janela">
+        <div className="tj-letreiro-trilho">
+          <div className="tj-letreiro-grupo">{sequencia}</div>
+          <div className="tj-letreiro-grupo" aria-hidden="true">{sequencia}</div>
+        </div>
+      </div>
     </div>
   )
 }
