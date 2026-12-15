@@ -283,7 +283,7 @@ export default function HomePage() {
 
             <div style={{display:'flex',gap:14,justifyContent:'center',flexWrap:'wrap',marginBottom:60,animation:'fadeInUp 0.8s 0.3s ease both'}}>
               <Link href="/login?modo=cadastro" className="btn-primary" style={{fontSize:15,padding:'16px 40px'}}>{settings.hero_cta_primary||'🐯 COMEÇAR GRÁTIS'}</Link>
-              <Link href="/login" className="btn-secondary" style={{fontSize:15,padding:'16px 32px'}}>JÁ TENHO CONTA</Link>
+              <a href="#planos" className="btn-secondary" style={{fontSize:15,padding:'16px 32px'}}>{settings.hero_cta_secondary||'VER PLANOS'}</a>
             </div>
 
             <div className="teste-mobile-tigre">

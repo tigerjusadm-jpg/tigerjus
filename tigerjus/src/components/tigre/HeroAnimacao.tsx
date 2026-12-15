@@ -1,22 +1,32 @@
 'use client'
 import { useEffect, useRef, useState } from 'react'
 
-// Abertura da landing (3,2 s) — só na 1ª visita, só ≥768px, sem bloquear clique/rolagem.
+// Abertura da landing (3,2 s) — só na 1ª visita, sem bloquear clique/rolagem.
+// Abaixo de 768 px usa a versão vertical (720×1280); a partir daí, a horizontal (1280×720).
+// Só UM dos vídeos é baixado: as <source> são montadas apenas para a variante escolhida.
+// Banner promocional da landing (quando for habilitado): fica OCULTO enquanto a animação toca
+// e entra com fade depois que ela termina ou é pulada (html[data-hero-anim] no globals.css).
 const CHAVE = 'tigerjus-hero-anim-v1'
+const VARIANTES = {
+  mobile: { base: '/animacao/animacao-landing-mobile', poster: '/animacao/poster-landing-mobile.jpg' },
+  desktop: { base: '/animacao/animacao-landing-hero', poster: '/animacao/poster-landing.jpg' },
+}
 
 export default function HeroAnimacao() {
   const [fase, setFase] = useState<'off' | 'on' | 'saindo'>('off')
+  const [variante, setVariante] = useState<'mobile' | 'desktop'>('desktop')
   const ref = useRef<HTMLVideoElement>(null)
 
   useEffect(() => {
     try {
       if (localStorage.getItem(CHAVE)) return
       if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
-      if (window.innerWidth < 768) return
       const c = (navigator as any).connection
       if (c && (c.saveData || /2g/.test(c.effectiveType || ''))) return
       localStorage.setItem(CHAVE, '1')
     } catch { return }
+    setVariante(window.innerWidth < 768 ? 'mobile' : 'desktop')
+    document.documentElement.dataset.heroAnim = '1'
     setFase('on')
   }, [])
 
@@ -26,6 +36,7 @@ export default function HeroAnimacao() {
     const encerrar = () => {
       if (feito) return; feito = true
       setFase('saindo'); setTimeout(() => setFase('off'), 300)
+      document.documentElement.dataset.heroAnim = 'fim'
     }
     const v = ref.current
     v?.play().catch(encerrar)
@@ -45,11 +56,12 @@ export default function HeroAnimacao() {
   }, [fase])
 
   if (fase === 'off') return null
+  const v = VARIANTES[variante]
   return (
     <div className={`tj-hero-anim${fase === 'saindo' ? ' saindo' : ''}`} aria-hidden="true">
-      <video ref={ref} muted playsInline autoPlay preload="auto" poster="/animacao/poster-landing.jpg" disablePictureInPicture>
-        <source src="/animacao/animacao-landing-hero.webm" type="video/webm" />
-        <source src="/animacao/animacao-landing-hero.mp4" type="video/mp4" />
+      <video key={variante} ref={ref} muted playsInline autoPlay preload="none" poster={v.poster} disablePictureInPicture>
+        <source src={`${v.base}.webm`} type="video/webm" />
+        <source src={`${v.base}.mp4`} type="video/mp4" />
       </video>
     </div>
   )

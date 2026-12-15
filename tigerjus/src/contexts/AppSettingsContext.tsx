@@ -13,6 +13,7 @@ export interface AppSettings {
   hero_subtitle:        string
   hero_quote:           string
   hero_cta_primary:     string
+  hero_cta_secondary?:  string
   final_cta_title:      string
   final_cta_subtitle:   string
   final_cta_button:     string
@@ -140,11 +141,11 @@ export interface AppSettings {
 // ─── FALLBACKS ────────────────────────────────────────────────────────────────
 
 const FALLBACKS: AppSettings = {
-  hero_badge:           'Plataforma jurídica de nova geração',
-  hero_headline:        'O jeito mais inteligente de evoluir no Direito.',
-  hero_subtitle:        'Estude com IA, gamificação e metodologia de alta performance. Aprovação na OAB com método e inteligência.',
+  hero_badge:           '1ª FASE DA OAB • IA + GAMIFICAÇÃO',
+  hero_headline:        'Estude como **um tigre.** Aprove como **um mestre.**',
+  hero_subtitle:        'Questões, simulados e XP a cada acerto — até o nível Mestre TigerJus.',
   hero_quote:           'Não basta estudar Direito. É preciso pensar como um Tigre.',
-  hero_cta_primary:     '🐯 COMEÇAR GRÁTIS',
+  hero_cta_primary:     'COMEÇAR AGORA',
   final_cta_title:      'Pronto para pensar como um Tigre?',
   final_cta_subtitle:   'Mais de 12.400 estudantes já estão evoluindo. Comece grátis e sinta a diferença.',
   final_cta_button:     'COMEÇAR AGORA',

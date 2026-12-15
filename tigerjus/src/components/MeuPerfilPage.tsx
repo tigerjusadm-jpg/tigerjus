@@ -1,4 +1,5 @@
 'use client'
+import Ico3D from '@/components/tigre/Ico3D'
 import TjIcon from '@/components/tigre/TjIcon'
 import { useEffect, useRef, useState } from 'react'
 import { getNivelByXp } from '@/lib/planos'
@@ -301,14 +302,14 @@ function VisaoPerfil({ profile, avatar, nome, discs, discIcone, onEditar, onNav,
       </div>
 
       <div className="tj-perfil-stats">
-        <div><TjIcon nome="alvo" size={26} /><b>{q.toLocaleString('pt-BR')}</b><span>Questões respondidas</span></div>
-        <div><TjIcon nome="check" size={26} /><b>{taxa}%</b><span>Taxa de acerto</span></div>
-        <div><TjIcon nome="relogio" size={26} /><b>{tempoFmt(profile?.tempo_estudado || 0)}</b><span>Tempo de estudo</span></div>
-        <div className="destaque"><TjIcon nome="calendario" size={26} /><b>{streak}</b><span>Dias de streak</span></div>
+        <div><Ico3D nome="alvo" size={34} /><b>{q.toLocaleString('pt-BR')}</b><span>Questões respondidas</span></div>
+        <div><span className="tj-moeda" aria-hidden="true"><TjIcon nome="check" size={18} strokeWidth={3} /></span><b>{taxa}%</b><span>Taxa de acerto</span></div>
+        <div><span className="tj-moeda" aria-hidden="true"><TjIcon nome="relogio" size={18} strokeWidth={2.6} /></span><b>{tempoFmt(profile?.tempo_estudado || 0)}</b><span>Tempo de estudo</span></div>
+        <div className="destaque"><Ico3D nome="fogo" size={34} /><b>{streak}</b><span>Dias de streak</span></div>
       </div>
 
       <div className="tj-perfil-sec">
-        <h3><TjIcon nome="trofeu" size={24} /> Conquistas <small className="tj-conq-cont">{todas.filter(c => c.ok).length}/{todas.length}</small></h3>
+        <h3><Ico3D nome="trofeu" size={28} /> Conquistas <small className="tj-conq-cont">{todas.filter(c => c.ok).length}/{todas.length}</small></h3>
         <button onClick={() => setVerTodas(v => !v)} aria-expanded={verTodas}>{verTodas ? 'Ver menos' : 'Ver todas'} <TjIcon nome="flecha" size={16} style={{ transform: verTodas ? 'rotate(-90deg)' : 'rotate(90deg)', transition: 'transform .2s ease' }} /></button>
       </div>
       {!verTodas ? (

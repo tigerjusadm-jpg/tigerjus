@@ -10,6 +10,7 @@ import RadarPainel from '@/components/tigre/RadarPainel'
 import { conquistasDe } from '@/lib/conquistas'
 import AberturaLogada from '@/components/tigre/AberturaLogada'
 import SinoNotificacoes from '@/components/tigre/SinoNotificacoes'
+import Ico3D from '@/components/tigre/Ico3D'
 import ComunidadeChat from '@/components/ComunidadeChat'
 import MeuPerfilPage from '@/components/MeuPerfilPage'
 import { TigerAvatar, isAvatarValido } from '@/components/TigerAvatars'
@@ -703,7 +704,9 @@ function Conquistas({ profile }: { profile: any }) {
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(150px,1fr))', gap: 10 }}>
         {medalhas.map(m => (
           <div key={m.nome} style={{ background: m.ok ? 'linear-gradient(135deg,rgba(212,168,67,0.12),rgba(232,98,26,0.05))' : 'var(--gray)', border: `1px solid ${m.ok ? 'rgba(212,168,67,0.35)' : 'rgba(255,255,255,0.05)'}`, borderRadius: 14, padding: '14px', opacity: m.ok ? 1 : 0.5, transition: 'all 0.2s' }}>
-            <div style={{ fontSize: 26, marginBottom: 6, filter: m.ok ? 'none' : 'grayscale(1)' }}>{m.ok ? m.icon : '🔒'}</div>
+            {m.img
+              ? <img src={m.img} alt="" width={56} height={56} loading="lazy" className="tj-ico3d" style={{ display: 'block', marginBottom: 6, filter: m.ok ? 'drop-shadow(0 4px 10px rgba(0,0,0,.55))' : 'grayscale(1) brightness(.6)' }} />
+              : <div style={{ fontSize: 26, marginBottom: 6, filter: m.ok ? 'none' : 'grayscale(1)' }}>{m.ok ? m.icon : '🔒'}</div>}
             <div style={{ fontSize: 13, fontWeight: 800, color: m.ok ? 'var(--tj-text)' : 'var(--text-muted)', marginBottom: 2 }}>{m.nome}</div>
             <div style={{ fontSize: 10.5, color: 'var(--text-muted)', lineHeight: 1.4, marginBottom: 6 }}>{m.desc}</div>
             <div style={{ fontSize: 10, fontWeight: 700, color: m.ok ? 'var(--gold)' : 'var(--text-muted)' }}>{m.ok ? '✓ Conquistada' : m.prog}</div>
@@ -1150,7 +1153,7 @@ function QuizPage({ freeQ, setFreeQ, showUpgrade, onXp, profile, isPago }: any) 
 
   if(!started) return(
     <div style={{padding:'24px 20px',flex:1}}>
-      <PageHero titulo="Quiz OAB" emoji="📝" subtitulo="Questões reais das provas oficiais da OAB/FGV." arte="rugido" justicaCentro><span className="tj-chip">📋 {totalQuestoes !== null ? totalQuestoes.toLocaleString('pt-BR') : '…'} questões reais no banco</span></PageHero>
+      <PageHero titulo="Quiz OAB" icone3d="livro" subtitulo="Questões reais das provas oficiais da OAB/FGV." arte="rugido" justicaCentro><span className="tj-chip"><Ico3D nome="prancheta" size={18} style={{verticalAlign:-4,marginRight:2}}/> {totalQuestoes !== null ? totalQuestoes.toLocaleString('pt-BR') : '…'} questões reais no banco</span></PageHero>
       {temCota&&<div style={{background:'rgba(212,168,67,0.06)',border:'1px solid rgba(212,168,67,0.15)',borderRadius:12,padding:'12px 16px',marginBottom:20,fontSize:13,color:'var(--gold)'}}>⚡ <strong>{freeQ} questões restantes hoje</strong>. {isPago?'Suba para o Pro e tenha questões ilimitadas.':'Faça upgrade para mais questões por dia.'}</div>}
       {emAndamento&&<div style={{maxWidth:560,background:'rgba(212,168,67,0.1)',border:'1px solid rgba(212,168,67,0.4)',borderRadius:16,padding:'16px 18px',marginBottom:20}}>
         <div style={{fontSize:14,fontWeight:800,color:'var(--gold)',marginBottom:4}}>⏸️ Quiz em andamento</div>
@@ -1197,7 +1200,7 @@ function QuizPage({ freeQ, setFreeQ, showUpgrade, onXp, profile, isPago }: any) 
     return(
       <div style={{padding:'24px 20px',flex:1}}>
         <div style={{maxWidth:600,margin:'0 auto',textAlign:'center'}}>
-          <div style={{fontSize:60,marginBottom:18}}>{aprovado?'🏆':rate>=50?'📝':'💪'}</div>
+          <div style={{display:'flex',justifyContent:'center',marginBottom:18}}><Ico3D nome={aprovado?'trofeu':rate>=50?'livro':'fogo'} size={76}/></div>
           <h1 style={{fontFamily:'var(--font-display)',fontSize:'clamp(22px,5vw,32px)',fontWeight:900,marginBottom:8}}>Quiz Concluído!</h1>
           <p style={{fontSize:14,color:'var(--text-muted)',marginBottom:24}}>{score} de {questions.length} corretas · Modo {modo}</p>
           <div style={{background:aprovado?'rgba(76,175,125,0.1)':'rgba(232,98,26,0.1)',border:`1px solid ${aprovado?'var(--success)':'var(--orange)'}`,borderRadius:16,padding:18,marginBottom:20}}>
@@ -1219,17 +1222,17 @@ function QuizPage({ freeQ, setFreeQ, showUpgrade, onXp, profile, isPago }: any) 
         {(() => { const resp=cur+(answered?1:0); const taxa=resp>0?Math.round(score/resp*100):0; return (
           <div style={{display:'flex',gap:12,marginBottom:24}}>
             <div style={{flex:1,background:'rgba(58,143,232,0.1)',border:'1px solid rgba(58,143,232,0.3)',borderRadius:14,padding:'12px',textAlign:'center'}}>
-              <div style={{fontSize:10,fontWeight:800,letterSpacing:'1px',textTransform:'uppercase',color:'var(--text-muted)',marginBottom:4}}>Respondidas</div>
+              <div style={{fontSize:10,fontWeight:800,letterSpacing:'1px',textTransform:'uppercase',color:'var(--text-muted)',marginBottom:4,display:'flex',alignItems:'center',justifyContent:'center',gap:5}}><Ico3D nome="livro" size={18}/>Respondidas</div>
               <div style={{fontFamily:'var(--font-display)',fontSize:28,fontWeight:900,color:'#60a5fa',lineHeight:1}}>{resp}<span style={{fontSize:14,color:'var(--text-muted)',fontWeight:700}}>/{questions.length}</span></div>
             </div>
             <div style={{flex:1,background:taxa>=50?'rgba(76,175,125,0.1)':'rgba(232,66,26,0.08)',border:`1px solid ${taxa>=50?'rgba(76,175,125,0.35)':'rgba(232,66,26,0.3)'}`,borderRadius:14,padding:'12px',textAlign:'center'}}>
-              <div style={{fontSize:10,fontWeight:800,letterSpacing:'1px',textTransform:'uppercase',color:'var(--text-muted)',marginBottom:4}}>Taxa de acerto</div>
+              <div style={{fontSize:10,fontWeight:800,letterSpacing:'1px',textTransform:'uppercase',color:'var(--text-muted)',marginBottom:4,display:'flex',alignItems:'center',justifyContent:'center',gap:5}}><Ico3D nome="alvo" size={18}/>Taxa de acerto</div>
               <div style={{fontFamily:'var(--font-display)',fontSize:28,fontWeight:900,color:taxa>=50?'var(--success)':'var(--danger)',lineHeight:1}}>{resp>0?`${taxa}%`:'—'}</div>
             </div>
           </div>
         ) })()}
         <div className="tj-skin" style={{border:'1.5px solid transparent',background:'var(--tj-card-fill) padding-box,var(--tj-card-edge) border-box',borderRadius:20,padding:'24px'}}>
-          <div style={{display:'flex',gap:8,marginBottom:14}}><span style={{fontSize:10,fontWeight:700,letterSpacing:2,textTransform:'uppercase',color:'var(--gold)'}}>{q.disc}</span><span style={{fontSize:10,color:'var(--text-muted)'}}>· OAB Oficial</span></div>
+          <div style={{display:'flex',gap:8,marginBottom:14,alignItems:'center'}}><Ico3D nome="balanca" size={22}/><span style={{fontSize:10,fontWeight:700,letterSpacing:2,textTransform:'uppercase',color:'var(--gold)'}}>{q.disc}</span><span style={{fontSize:10,color:'var(--text-muted)'}}>· OAB Oficial</span></div>
           <div style={{fontSize:'clamp(14px,3vw,18px)',fontWeight:600,lineHeight:1.6,marginBottom:24}}>{q.q}</div>
           <div style={{display:'flex',flexDirection:'column',gap:10}}>
             {q.opts.map((opt:string,i:number)=>{
@@ -1307,7 +1310,7 @@ function IAPage({ freeIA, setFreeIA, showUpgrade, profile, isPago, iaIlimitada }
   const chips=['Explique habeas corpus','O que é dolo eventual?','Resumir Constitucional','Cláusula pétrea','Princípio da legalidade penal']
   return(
     <div style={{padding:'24px 20px',flex:1,display:'flex',flexDirection:'column'}}>
-      <PageHero titulo="IA Jurídica" emoji="🤖" arte="tigre" compacto subtitulo={<>Tutor inteligente 24/7. {freeIA>0?<span style={{color:'var(--gold)',fontWeight:700}}>{freeIA} pergunta{freeIA!==1?'s':''} restante{freeIA!==1?'s':''} hoje</span>:<span style={{color:'var(--danger)'}}>🔒 Limite atingido</span>}</>}/>
+      <PageHero titulo="IA Jurídica" icone3d="robo" arte="tigre" compacto subtitulo={<>Tutor inteligente 24/7. {freeIA>0?<span style={{color:'var(--gold)',fontWeight:700}}>{freeIA} pergunta{freeIA!==1?'s':''} restante{freeIA!==1?'s':''} hoje</span>:<span style={{color:'var(--danger)'}}>🔒 Limite atingido</span>}</>}/>
       {!iaIlimitada&&freeIA<=0&&(<div style={{background:'rgba(232,66,26,0.08)',border:'1px solid rgba(232,66,26,0.25)',borderRadius:12,padding:'14px 16px',marginBottom:16,fontSize:13,lineHeight:1.6}}><div style={{fontWeight:800,color:'var(--danger)',letterSpacing:'0.3px',marginBottom:profile?.plano==='elite'?0:4}}>🔒 SEU LIMITE DIÁRIO EXCEDEU. RETORNE AMANHÃ.</div>{profile?.plano!=='elite'&&<button onClick={showUpgrade} style={{color:'var(--gold)',background:'none',border:'none',cursor:'pointer',fontSize:13,fontFamily:'var(--font-body)',fontWeight:700,padding:0}}>ou vire Pro pra mais perguntas hoje →</button>}</div>)}
       <div className="tj-ia-chips">{chips.map(c=><button key={c} className="tj-ia-chip" onClick={()=>send(c)}>{c}</button>)}</div>
       {!iaIlimitada&&<div style={{display:'flex',justifyContent:'flex-end',alignItems:'center',gap:6,marginBottom:8,fontSize:12,fontWeight:700}}><span style={{opacity:0.6}}>🐯 IA Tiger:</span>{freeIA>0?<span style={{color:'var(--gold)'}}>{freeIA} pergunta{freeIA!==1?'s':''} restante{freeIA!==1?'s':''} hoje</span>:<span style={{color:'var(--danger)'}}>limite diário atingido</span>}</div>}
@@ -1315,11 +1318,11 @@ function IAPage({ freeIA, setFreeIA, showUpgrade, profile, isPago, iaIlimitada }
         <div className="tj-ia-msgs" style={{flex:1,overflowY:'auto',display:'flex',flexDirection:'column'}}>
           {msgs.map((m,i)=>(
             <div key={i} style={{display:'flex',gap:10,maxWidth:'85%',alignSelf:m.role==='user'?'flex-end':'flex-start',flexDirection:m.role==='user'?'row-reverse':'row'}}>
-              <div className={`tj-ia-avatar${m.role==='user'?' usuario':''}`}>{m.role==='user'?'👤':<img src="/toca/tigre.webp" alt="" width={44} height={44}/>}</div>
+              <div className={`tj-ia-avatar${m.role==='user'?' usuario':''}`}>{m.role==='user'?'👤':<img src="/icones3d/robo.webp" alt="" width={44} height={44} className="tj-ia-robo"/>}</div>
               <div className={`tj-ia-balao${m.role==='user'?' usuario':''}`}>{m.text}</div>
             </div>
           ))}
-          {loading&&<div style={{display:'flex',gap:10}}><div style={{width:34,height:34,borderRadius:10,display:'flex',alignItems:'center',justifyContent:'center',background:'linear-gradient(135deg,var(--gold),var(--orange))'}}>🐯</div><div style={{background:'rgba(255,255,255,0.04)',border:'1px solid rgba(255,255,255,0.06)',borderRadius:14,padding:'12px 16px',fontSize:13,opacity:0.6,fontStyle:'italic'}}>Analisando...</div></div>}
+          {loading&&<div style={{display:'flex',gap:10}}><div style={{width:34,height:34,borderRadius:10,display:'flex',alignItems:'center',justifyContent:'center',background:'rgba(245,185,33,0.08)',border:'1px solid rgba(245,185,33,0.35)'}}><Ico3D nome="robo" size={28}/></div><div style={{background:'rgba(255,255,255,0.04)',border:'1px solid rgba(255,255,255,0.06)',borderRadius:14,padding:'12px 16px',fontSize:13,opacity:0.6,fontStyle:'italic'}}>Analisando...</div></div>}
           <div ref={endRef}/>
         </div>
         <div className="tj-ia-entrada">
@@ -1820,7 +1823,7 @@ function QuizDisciplina({disciplina,freeQ,setFreeQ,showUpgrade,onXp,profile}:{di
       <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',marginBottom:12}}><div style={{fontSize:12,color:'var(--text-muted)'}}>Q{cur+1}/{questions.length} · {disciplina}</div><div style={{fontFamily:'var(--font-mono)',fontSize:16,fontWeight:700,color:time<20?'var(--danger)':'var(--gold)'}}>{String(Math.floor(time/60)).padStart(2,'0')}:{String(time%60).padStart(2,'0')}</div></div>
       <div style={{background:'rgba(255,255,255,0.06)',borderRadius:100,height:4,marginBottom:20,overflow:'hidden'}}><div style={{width:`${pct}%`,height:'100%',background:'linear-gradient(90deg,var(--gold),var(--orange))',borderRadius:100,transition:'width 0.4s'}}/></div>
       <div className="tj-skin" style={{border:'1.5px solid transparent',background:'var(--tj-card-fill) padding-box,var(--tj-card-edge) border-box',borderRadius:20,padding:'22px'}}>
-        <div style={{display:'flex',gap:8,marginBottom:14}}><span style={{fontSize:10,fontWeight:700,letterSpacing:2,textTransform:'uppercase',color:'var(--gold)'}}>{q.disc}</span><span style={{fontSize:10,color:'var(--text-muted)'}}>· OAB Oficial</span></div>
+        <div style={{display:'flex',gap:8,marginBottom:14,alignItems:'center'}}><Ico3D nome="balanca" size={22}/><span style={{fontSize:10,fontWeight:700,letterSpacing:2,textTransform:'uppercase',color:'var(--gold)'}}>{q.disc}</span><span style={{fontSize:10,color:'var(--text-muted)'}}>· OAB Oficial</span></div>
         <div style={{fontSize:'clamp(14px,3vw,17px)',fontWeight:600,lineHeight:1.7,marginBottom:20}}>{q.q}</div>
         <div style={{display:'flex',flexDirection:'column',gap:10}}>
           {q.opts.map((opt:string,i:number)=>{
@@ -2313,7 +2316,7 @@ function SimuladosPage({ showUpgrade, freeQ, setFreeQ, onXp, profile, isPago, ca
           </div>
           <div style={{background:'rgba(255,255,255,0.06)',borderRadius:100,height:4,marginBottom:22,overflow:'hidden'}}><div style={{width:`${pct}%`,height:'100%',background:'linear-gradient(90deg,var(--gold),var(--orange))',borderRadius:100,transition:'width 0.4s'}}/></div>
           <div className="tj-skin" style={{border:'1.5px solid transparent',background:'var(--tj-card-fill) padding-box,var(--tj-card-edge) border-box',borderRadius:20,padding:'22px'}}>
-            <div style={{display:'flex',gap:8,marginBottom:14}}><span style={{fontSize:10,fontWeight:700,letterSpacing:2,textTransform:'uppercase',color:'var(--gold)'}}>{q.disc}</span><span style={{fontSize:10,color:'var(--text-muted)'}}>· OAB Oficial</span></div>
+            <div style={{display:'flex',gap:8,marginBottom:14,alignItems:'center'}}><Ico3D nome="balanca" size={22}/><span style={{fontSize:10,fontWeight:700,letterSpacing:2,textTransform:'uppercase',color:'var(--gold)'}}>{q.disc}</span><span style={{fontSize:10,color:'var(--text-muted)'}}>· OAB Oficial</span></div>
             <div style={{fontSize:'clamp(14px,3vw,17px)',fontWeight:600,lineHeight:1.7,marginBottom:22}}>{q.q}</div>
             <div style={{display:'flex',flexDirection:'column',gap:10}}>
               {q.opts.map((opt:string,i:number)=>{let bg='rgba(255,255,255,0.03)',bc='rgba(255,255,255,0.08)',color='var(--tj-text)';if(checking&&i===sel){bg='rgba(212,168,67,0.08)';bc='rgba(212,168,67,0.6)';color='var(--gold)'}if(answered){if(i===q.correct){bg='rgba(76,175,125,0.1)';bc='var(--success)';color='var(--success)'}else if(i===sel){bg='rgba(232,66,26,0.1)';bc='var(--danger)';color='var(--danger)'}}return(<button key={i} onClick={()=>pick(i)} style={{display:'flex',alignItems:'flex-start',gap:12,background:bg,border:`1px solid ${bc}`,borderRadius:12,padding:'13px 15px',cursor:'pointer',transition:'all 0.2s',textAlign:'left',width:'100%',fontFamily:'var(--font-body)',fontSize:'clamp(13px,2.5vw,14px)',color}}><span style={{width:26,height:26,borderRadius:'50%',flexShrink:0,display:'flex',alignItems:'center',justifyContent:'center',fontSize:11,fontWeight:800,background:'rgba(255,255,255,0.06)',color:'var(--tj-text)'}}>{String.fromCharCode(65+i)}</span><span style={{flex:1}}>{opt}</span></button>)})}
@@ -2337,11 +2340,11 @@ function SimuladosPage({ showUpgrade, freeQ, setFreeQ, onXp, profile, isPago, ca
 
   return(
     <div className="tj-pagina-estreita" style={{padding:'24px 20px',flex:1}}>
-      <PageHero titulo="Simulados" emoji="📋" subtitulo="Treine com provas reais da OAB, com o Simuladão Tiger ou com um treino rápido de aquecimento." arte="tigre" compacto/>
+      <PageHero titulo="Simulados" icone3d="prancheta" subtitulo="Treine com provas reais da OAB, com o Simuladão Tiger ou com um treino rápido de aquecimento." arte="tigre" compacto/>
       {!isPago&&<div style={{background:'rgba(212,168,67,0.06)',border:'1px solid rgba(212,168,67,0.15)',borderRadius:12,padding:'12px 16px',marginBottom:20,fontSize:13,color:'var(--gold)'}}>🔒 Plano gratuito: apenas Mini Simulados disponíveis. <button onClick={showUpgrade} style={{color:'var(--gold)',background:'none',border:'none',cursor:'pointer',fontSize:13,fontFamily:'var(--font-body)',fontWeight:700}}>Fazer upgrade →</button></div>}
       <div style={{display:'flex',gap:8,marginBottom:24,flexWrap:'wrap'}}>
-        {([['oficiais','🏛️ Provas OAB'],['pratica','⚡ Treino Rápido']] as const).map(([key,label])=>(
-          <button key={key} className={`tj-aba${tab===key?' ativa':''}`} onClick={()=>setTab(key)} style={{padding:'10px 18px',borderRadius:10,border:tab===key?'1px solid rgba(212,168,67,0.4)':'1px solid rgba(255,255,255,0.08)',background:tab===key?'rgba(212,168,67,0.1)':'transparent',color:tab===key?'var(--gold)':'var(--text-muted)',fontSize:13,fontWeight:700,cursor:'pointer',fontFamily:'var(--font-body)'}}>{label}</button>
+        {([['oficiais','Provas OAB','balanca'],['pratica','Treino Rápido','alvo']] as const).map(([key,label,ico])=>(
+          <button key={key} className={`tj-aba${tab===key?' ativa':''}`} onClick={()=>setTab(key)} style={{padding:'10px 18px',borderRadius:10,border:tab===key?'1px solid rgba(212,168,67,0.4)':'1px solid rgba(255,255,255,0.08)',background:tab===key?'rgba(212,168,67,0.1)':'transparent',color:tab===key?'var(--gold)':'var(--text-muted)',fontSize:13,fontWeight:700,cursor:'pointer',fontFamily:'var(--font-body)',display:'inline-flex',alignItems:'center',gap:7}}><Ico3D nome={ico} size={20}/>{label}</button>
         ))}
       </div>
       {tab==='oficiais'&&(
@@ -2379,7 +2382,7 @@ function SimuladosPage({ showUpgrade, freeQ, setFreeQ, onXp, profile, isPago, ca
           )})()}
           <div className="tj-glass tj-provas-painel">
           <div style={{padding:'4px 4px 12px'}}>
-            <div style={{display:'flex',alignItems:'center',gap:10,marginBottom:6,flexWrap:'wrap'}}><span style={{fontSize:18}}>📋</span><div style={{fontSize:14,fontWeight:700}}>Provas Oficiais da OAB</div><span style={{fontSize:11,color:'var(--text-muted)'}}>Acesso progressivo por plano</span></div>
+            <div style={{display:'flex',alignItems:'center',gap:10,marginBottom:6,flexWrap:'wrap'}}><Ico3D nome="prancheta" size={26}/><div style={{fontSize:14,fontWeight:700}}>Provas Oficiais da OAB</div><span style={{fontSize:11,color:'var(--text-muted)'}}>Acesso progressivo por plano</span></div>
             <div style={{display:'flex',gap:8,flexWrap:'wrap',marginTop:8}}>{Object.entries(BADGE_COR).map(([plano,b])=><span key={plano} style={{fontSize:10,fontWeight:800,letterSpacing:'1px',background:b.bg,color:b.color,padding:'3px 10px',borderRadius:100,border:`1px solid ${b.color}33`}}>{b.label}</span>)}</div>
           </div>
           {loadingProva&&<div style={{textAlign:'center',padding:40,color:'var(--gold)'}}>⏳ Carregando...</div>}
@@ -2392,7 +2395,7 @@ function SimuladosPage({ showUpgrade, freeQ, setFreeQ, onXp, profile, isPago, ca
                   <div className="tj-prova-num">{prova.numero_exame}º</div>
                   <div>
                     <div style={{display:'flex',alignItems:'center',gap:8,marginBottom:1,flexWrap:'wrap'}}><span style={{fontSize:15,fontWeight:700}}>{prova.edicao}</span>{i===0&&<span style={{fontSize:9,fontWeight:900,background:'linear-gradient(135deg,var(--gold),var(--orange))',color:'#000',padding:'2px 8px',borderRadius:100}}>RECENTE</span>}<span style={{fontSize:9,fontWeight:800,background:badge.bg,color:badge.color,padding:'2px 8px',borderRadius:100,border:`1px solid ${badge.color}44`}}>{liberado?'✓ ':''}{badge.label}</span></div>
-                    <div style={{display:'flex',gap:12,fontSize:11,color:'var(--text-muted)',flexWrap:'wrap'}}><span>📝 {prova.total_questoes}q</span>{spOf&&<span style={{color:'var(--gold)',fontWeight:700}}>▶ {respOf}/{prova.total_questoes} respondidas{respOf>0?` · ${txOf}% acerto`:' · iniciado'}</span>}{!liberado&&<span style={{color:'var(--text-dim)'}}>🔒 Requer {badge.label}</span>}</div>
+                    <div style={{display:'flex',gap:12,fontSize:11,color:'var(--text-muted)',flexWrap:'wrap'}}><span style={{display:'inline-flex',alignItems:'center',gap:4}}><Ico3D nome="livro" size={15}/>{prova.total_questoes}q</span>{spOf&&<span style={{color:'var(--gold)',fontWeight:700}}>▶ {respOf}/{prova.total_questoes} respondidas{respOf>0?` · ${txOf}% acerto`:' · iniciado'}</span>}{!liberado&&<span style={{color:'var(--text-dim)'}}>🔒 Requer {badge.label}</span>}</div>
                   </div>
                 </div>
                 {savedMap['oficial:'+prova.id]?(
@@ -2412,7 +2415,7 @@ function SimuladosPage({ showUpgrade, freeQ, setFreeQ, onXp, profile, isPago, ca
       {tab==='pratica'&&(
         <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(240px,1fr))',gap:14}}>
           <div style={{gridColumn:'1/-1',background:'linear-gradient(135deg,rgba(212,168,67,0.12),rgba(232,98,26,0.05))',border:'1px solid rgba(212,168,67,0.3)',borderRadius:16,padding:20}}>
-            <div style={{display:'flex',alignItems:'center',gap:10,marginBottom:6,flexWrap:'wrap'}}><span style={{fontSize:24}}>🎯</span><div style={{fontSize:15,fontWeight:800}}>Temático por Disciplina</div><span style={{fontSize:10,padding:'2px 9px',borderRadius:100,fontWeight:700,background:'rgba(255,255,255,0.06)',color:'var(--text-muted)'}}>Médio</span></div>
+            <div style={{display:'flex',alignItems:'center',gap:10,marginBottom:6,flexWrap:'wrap'}}><Ico3D nome="balanca" size={30}/><div style={{fontSize:15,fontWeight:800}}>Temático por Disciplina</div><span style={{fontSize:10,padding:'2px 9px',borderRadius:100,fontWeight:700,background:'rgba(255,255,255,0.06)',color:'var(--text-muted)'}}>Médio</span></div>
             <div style={{fontSize:12,color:'var(--text-muted)',marginBottom:12}}>Escolha a matéria e treine 20 questões (30min) só dela. Ideal pra reforçar seu ponto fraco.</div>
             {(()=>{const bk='pratica:Temático — '+tematicaDisc;const best=bestMap[bk];const prog=savedMap[bk];return(
             <div style={{display:'flex',gap:8,flexWrap:'wrap',alignItems:'center'}}>
@@ -2426,16 +2429,16 @@ function SimuladosPage({ showUpgrade, freeQ, setFreeQ, onXp, profile, isPago, ca
               </>):(
                 <button className="btn-gold-sm" style={{fontSize:12}} disabled={!tematicaDisc||loadingProva} onClick={()=>iniciarTematico(tematicaDisc)}>{loadingProva?'⏳':'INICIAR →'}</button>
               )}
-              {best!==undefined&&<span style={{fontSize:11,color:'var(--gold)',fontWeight:700,width:'100%'}}>🏆 Seu melhor em {tematicaDisc}: {best}%</span>}
+              {best!==undefined&&<span style={{fontSize:11,color:'var(--gold)',fontWeight:700,width:'100%',display:'inline-flex',alignItems:'center',gap:4}}><Ico3D nome="trofeu" size={15}/>Seu melhor em {tematicaDisc}: {best}%</span>}
             </div>
             )})()}
           </div>
           {SIMULADOS_PRATICA.map(s=>{const bk='pratica:'+s.t;const best=bestMap[bk];return(
             <div className="tj-skin" key={s.t} style={{border:'1.5px solid transparent',background:'var(--tj-card-fill) padding-box,var(--tj-card-edge) border-box',borderRadius:16,padding:20,transition:'all 0.2s'}} onMouseEnter={e=>{e.currentTarget.style.borderColor='rgba(212,168,67,0.18)';e.currentTarget.style.transform='translateY(-2px)'}} onMouseLeave={e=>{e.currentTarget.style.borderColor='rgba(255,255,255,0.06)';e.currentTarget.style.transform='translateY(0)'}}>
-              <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',marginBottom:12}}><span style={{fontSize:26}}>{s.icon}</span><span style={{fontSize:10,padding:'2px 9px',borderRadius:100,fontWeight:700,background:'rgba(255,255,255,0.06)',color:'var(--text-muted)'}}>{s.dif}</span></div>
+              <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',marginBottom:12}}><Ico3D nome="alvo" size={34}/><span style={{fontSize:10,padding:'2px 9px',borderRadius:100,fontWeight:700,background:'rgba(255,255,255,0.06)',color:'var(--text-muted)'}}>{s.dif}</span></div>
               <div style={{fontSize:14,fontWeight:700,marginBottom:5}}>{s.t}</div>
               <div style={{fontSize:12,color:'var(--text-muted)',marginBottom:10}}>{s.info}</div>
-              {best!==undefined&&<div style={{fontSize:11,color:'var(--gold)',fontWeight:700,marginBottom:10}}>🏆 Seu melhor: {best}%</div>}
+              {best!==undefined&&<div style={{fontSize:11,color:'var(--gold)',fontWeight:700,marginBottom:10,display:'flex',alignItems:'center',gap:4}}><Ico3D nome="trofeu" size={15}/>Seu melhor: {best}%</div>}
               <div style={{display:'flex',gap:5,flexWrap:'wrap',marginBottom:16}}>{s.tags.map(tag=><span key={tag} style={{fontSize:10,padding:'2px 9px',borderRadius:100,fontWeight:700,background:'rgba(212,168,67,0.1)',color:'var(--gold)',border:'1px solid rgba(212,168,67,0.2)'}}>{tag}</span>)}</div>
               {savedMap['pratica:'+s.t]?(
                 <div style={{display:'flex',gap:6}}>
