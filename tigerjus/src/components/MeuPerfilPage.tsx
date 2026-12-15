@@ -313,9 +313,9 @@ function VisaoPerfil({ profile, avatar, nome, discs, discIcone, onEditar, onNav,
       </div>
       {!verTodas ? (
         <div className="tj-perfil-conq">
-          {todas.filter(c => c.img).map(c => (
+          {todas.filter(c => c.destaque).map(c => (
             <div key={c.nome} className={c.ok ? '' : 'bloq'} title={c.ok ? 'Conquistada' : `${c.desc} · ${c.prog}`}>
-              <img src={`/skin/conquista-${c.img}.webp`} alt="" width={82} height={95} loading="lazy" />
+              <img src={c.img} alt="" width={82} height={95} loading="lazy" />
               <span>{c.nome}</span>
             </div>
           ))}
@@ -324,7 +324,7 @@ function VisaoPerfil({ profile, avatar, nome, discs, discIcone, onEditar, onNav,
         <div className="tj-conq-todas">
           {todas.map(c => (
             <div key={c.nome} className={`tj-conq-card${c.ok ? ' ok' : ''}`}>
-              {c.img ? <img src={`/skin/conquista-${c.img}.webp`} alt="" width={58} height={67} loading="lazy" />
+              {c.img ? <img src={c.img} alt="" width={58} height={67} loading="lazy" />
                 : <span className="tj-conq-hex"><span>{c.icon}</span></span>}
               <div className="txt">
                 <b>{c.nome}</b>

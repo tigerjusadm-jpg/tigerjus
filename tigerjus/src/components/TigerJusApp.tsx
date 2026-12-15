@@ -8,6 +8,7 @@ import { useAppSettings } from '@/contexts/AppSettingsContext'
 import RadarOAB from '@/components/RadarOAB'
 import RadarPainel from '@/components/tigre/RadarPainel'
 import { conquistasDe } from '@/lib/conquistas'
+import AberturaLogada from '@/components/tigre/AberturaLogada'
 import SinoNotificacoes from '@/components/tigre/SinoNotificacoes'
 import ComunidadeChat from '@/components/ComunidadeChat'
 import MeuPerfilPage from '@/components/MeuPerfilPage'
@@ -760,7 +761,7 @@ function DashHome({ profile, onNav, onMini, showUpgrade, isPago, canAccessPremiu
       {/* ── Cena de boas-vindas (skin Início): Justiça + tigre ao fundo ── */}
       <section className="tj-inicio-cena">
         <div className="tj-inicio-arte" aria-hidden="true"/>
-        {streak>0&&<div className="tj-inicio-streak"><TjIcon nome="fogo" size={20} strokeWidth={2}/> {streak} {streak===1?'dia':'dias'}</div>}
+        {streak>0&&<div className="tj-inicio-streak"><img className="tj-ico3d" src="/icones3d/fogo.webp" alt="" width={24} height={24} aria-hidden="true"/> {streak} {streak===1?'dia':'dias'}</div>}
         <h1 className="tj-inicio-ola">Olá, {primeiroNome}! <span aria-hidden="true">🐯</span></h1>
         <p className="tj-inicio-sub">Você é um <strong style={{color:'var(--gold)'}}>{levelName}</strong>{proxNivel?<> — faltam <strong style={{color:'var(--gold)'}}>{xpFalta.toLocaleString()} XP</strong> pra virar {proxNivel.nome} 🐯</>:<> — você chegou ao topo da selva! 👑</>}</p>
       {/* ── AÇÃO PRIMEIRO ───────────────────────────────────────── */}
@@ -768,16 +769,16 @@ function DashHome({ profile, onNav, onMini, showUpgrade, isPago, canAccessPremiu
         <h2 className="tj-inicio-h2">O que você quer fazer agora?</h2>
         <div className="tj-acoes-grid">
           {[
-            {icon:'📝',label:'Estudar questões',sub:'Quiz OAB',key:'quiz',lock:false,grad:'linear-gradient(135deg,rgba(212,168,67,0.16),rgba(232,98,26,0.08))',bd:'rgba(212,168,67,0.3)'},
-            {icon:'📋',label:'Fazer simulado',sub:'Estilo OAB',key:'simulados',lock:false,grad:'linear-gradient(135deg,rgba(58,143,232,0.14),rgba(212,168,67,0.05))',bd:'rgba(58,143,232,0.28)'},
-            {icon:'🎯',label:'Mini-simulado',sub:'10 questões aleatórias',key:'simulados',action:'mini',lock:false,grad:'linear-gradient(135deg,rgba(232,98,26,0.14),rgba(212,168,67,0.05))',bd:'rgba(232,98,26,0.28)'},
-            {icon:'🤖',label:'Tutor IA',sub:'Tire dúvidas',key:'ia',lock:!isPago,grad:'linear-gradient(135deg,rgba(139,92,246,0.14),rgba(58,143,232,0.05))',bd:'rgba(139,92,246,0.28)'},
-            {icon:'🃏',label:'Revisar',sub:'Flashcards',key:'flashcards',lock:!isPago,grad:'linear-gradient(135deg,rgba(76,175,125,0.14),rgba(212,168,67,0.05))',bd:'rgba(76,175,125,0.28)'},
-            {icon:'🧭',label:'Minha trilha',sub:'Onde focar agora',key:'trilhas',lock:!canAccessPremium,grad:'linear-gradient(135deg,rgba(212,168,67,0.16),rgba(58,143,232,0.06))',bd:'rgba(212,168,67,0.32)'},
+            {icon:'livro',label:'Estudar questões',sub:'Quiz OAB',key:'quiz',lock:false,grad:'linear-gradient(135deg,rgba(212,168,67,0.16),rgba(232,98,26,0.08))',bd:'rgba(212,168,67,0.3)'},
+            {icon:'prancheta',label:'Fazer simulado',sub:'Estilo OAB',key:'simulados',lock:false,grad:'linear-gradient(135deg,rgba(58,143,232,0.14),rgba(212,168,67,0.05))',bd:'rgba(58,143,232,0.28)'},
+            {icon:'alvo',label:'Mini-simulado',sub:'10 questões aleatórias',key:'simulados',action:'mini',lock:false,grad:'linear-gradient(135deg,rgba(232,98,26,0.14),rgba(212,168,67,0.05))',bd:'rgba(232,98,26,0.28)'},
+            {icon:'robo',label:'Tutor IA',sub:'Tire dúvidas',key:'ia',lock:!isPago,grad:'linear-gradient(135deg,rgba(139,92,246,0.14),rgba(58,143,232,0.05))',bd:'rgba(139,92,246,0.28)'},
+            {icon:'cartas',label:'Revisar',sub:'Flashcards',key:'flashcards',lock:!isPago,grad:'linear-gradient(135deg,rgba(76,175,125,0.14),rgba(212,168,67,0.05))',bd:'rgba(76,175,125,0.28)'},
+            {icon:'bussola',label:'Minha trilha',sub:'Onde focar agora',key:'trilhas',lock:!canAccessPremium,grad:'linear-gradient(135deg,rgba(212,168,67,0.16),rgba(58,143,232,0.06))',bd:'rgba(212,168,67,0.32)'},
           ].map(a=>(
             <button key={a.label} className={`tj-skin tj-click tj-acao${a.key==='quiz'?' destaque':''}`} onClick={()=>(a as any).action==='mini'?onMini():onNav(a.key)} style={{textAlign:'left',cursor:'pointer',border:'1.5px solid transparent',background:`${a.grad},var(--tj-card-fill)`,borderRadius:18,padding:'16px 16px 14px',position:'relative'}}>
               {a.lock&&<span style={{position:'absolute',top:10,right:10,fontSize:9,fontWeight:800,letterSpacing:1,textTransform:'uppercase',background:'rgba(212,168,67,0.15)',border:'1px solid rgba(212,168,67,0.3)',color:'var(--gold)',padding:'3px 7px',borderRadius:100}}>🔒 Premium</span>}
-              <div className="tj-card-icone tj-acao-icone">{a.icon}</div>
+              <div className="tj-card-icone tj-acao-icone"><img className="tj-ico3d" src={`/icones3d/${a.icon}.webp`} alt="" width={64} height={64} aria-hidden="true"/></div>
               <div className="tj-acao-rodape"><div><div className="tj-card-nome" style={{fontSize:17,marginBottom:2}}>{a.label}</div><span className="tj-acao-sub">{a.sub}</span></div><span className="tj-seta"><TjIcon nome="seta" size={14} strokeWidth={2.4}/></span></div>
             </button>
           ))}
@@ -797,7 +798,7 @@ function DashHome({ profile, onNav, onMini, showUpgrade, isPago, canAccessPremiu
           <div className="tj-nivel-num">{nivelMax?<><span>{xp.toLocaleString()}</span> XP · topo da selva</>:<><span>{xp.toLocaleString()}</span> / {xpNext.toLocaleString()} XP</>}</div>
         </div>
         <div className="tj-nivel-brasoes" aria-label="Próximos níveis">
-          <img src="/skin/nivel-atual.webp" alt={`Nível atual: ${levelName}`} className="atual" width={90} height={108}/>
+          <img src="/icones3d/escudo-tigre.webp" alt={`Nível atual: ${levelName}`} className="atual tj-ico3d" width={100} height={100}/>
           {proxNivel&&<><span className="tj-nivel-setas" aria-hidden="true">»</span>
           <img src="/skin/nivel-pantera.webp" alt={`Próximo: ${proxNivel.nome}`} className="bloq" width={68} height={73} title={proxNivel.nome}/>
           <TjIcon nome="cadeado" size={18} style={{color:'#9a9488'}}/>
@@ -3653,6 +3654,7 @@ export default function TigerJusApp() {
     <div className="tj-app" style={{background:'var(--tj-bg,#060a12)',minHeight:'100vh',position:'relative'}}>
       <div className="tj-grid-overlay"/>
       <div className="tj-radial-glow" style={{zIndex:0}}/>
+      {profile&&<AberturaLogada nome={profile.nome} xp={profile.xp}/>}
       {settings.maintenance_mode&&!isAdmin(profile?.role)&&(
         <div style={{position:'fixed',inset:0,zIndex:9999,background:'var(--deep-black)',display:'flex',alignItems:'center',justifyContent:'center',padding:24}}>
           <div style={{textAlign:'center',maxWidth:420}}>
@@ -3793,15 +3795,15 @@ export default function TigerJusApp() {
       </div>
       <nav className="tj-bottomnav" aria-label="Navegação principal">
         {[
-          {key:'dashboard',icon:'🏠',label:'Início'},
-          {key:'quiz',icon:'📝',label:'Quiz'},
-          {key:'simulados',icon:'📋',label:'Simulados'},
-          {key:'ia',icon:'🤖',label:'Tutor IA'},
-          {key:'perfil',icon:'👤',label:'Perfil'},
+          {key:'dashboard',icon:'casa',label:'Início'},
+          {key:'quiz',icon:'livro',label:'Quiz'},
+          {key:'simulados',icon:'prancheta',label:'Simulados'},
+          {key:'ia',icon:'robo',label:'Tutor IA'},
+          {key:'perfil',icon:'escudo-tigre',label:'Perfil'},
         ].map(it=>(
           <button key={it.key} className={page===it.key?'ativo':''} aria-current={page===it.key?'page':undefined}
             onClick={()=>{setMenuOpen(false);navLocked(it.key)?showUpgrade():navOrRadar(it.key)}}>
-            <span aria-hidden="true">{it.icon}</span><span>{it.label}</span>
+            <img className="tj-ico3d" src={`/icones3d/${it.icon}.webp`} alt="" width={30} height={30} aria-hidden="true"/><span>{it.label}</span>
           </button>
         ))}
       </nav>

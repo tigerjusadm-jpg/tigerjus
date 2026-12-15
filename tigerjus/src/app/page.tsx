@@ -6,6 +6,7 @@ import { useAppSettings } from '@/contexts/AppSettingsContext'
 import { supabase } from '@/lib/supabase'
 import HeroMedia from '@/components/HeroMedia'
 import LandingTopBanner from '@/components/LandingTopBanner'
+import HeroAnimacao from '@/components/tigre/HeroAnimacao'
 
 const PLANS = [
   { id:'free', name:'Tiger Generosidade', price:'0', period:'Grátis', color:'var(--text-muted)', features:[{ok:true,txt:'15 questões por dia'},{ok:true,txt:'5 perguntas/dia com a IA TigerJus'},{ok:true,txt:'Mini-simulados + pergunta do dia'},{ok:true,txt:'Ranking, pontos e sequência diária'},{ok:false,txt:'Simulados completos'},{ok:false,txt:'Resumos e Índice Remissivo'}] },
@@ -241,6 +242,7 @@ export default function HomePage() {
         overflow:'hidden',
         textAlign: heroIsRight||heroIsLeft ? 'left' : 'center',
       }}>
+        <HeroAnimacao />
         {heroIsBg && <HeroMedia {...heroMedia}/>}
         <div style={{position:'absolute',inset:0,background:'radial-gradient(ellipse 90% 70% at 50% 10%, rgba(99,130,200,0.18) 0%, rgba(212,168,67,0.06) 50%, transparent 75%)',pointerEvents:'none',zIndex:1}} />
         <div style={{position:'absolute',top:'20%',left:'50%',transform:'translateX(-50%)',width:600,height:400,background:'radial-gradient(ellipse at center, rgba(99,130,200,0.1) 0%, transparent 70%)',pointerEvents:'none',zIndex:1,filter:'blur(40px)'}} />
