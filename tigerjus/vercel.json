@@ -1,6 +1,16 @@
 {
   "crons": [
-    { "path": "/api/cron/toca-manha", "schedule": "0 12 * * *" },
-    { "path": "/api/cron/toca-noite", "schedule": "0 22 * * *" }
+    {
+      "path": "/api/cron/toca-manha",
+      "schedule": "0 12 * * *"
+    },
+    {
+      "path": "/api/cron/toca-noite",
+      "schedule": "0 22 * * *"
+    },
+    {
+      "path": "/api/cron/monitor-leis",
+      "schedule": "30 9 * * *"
+    }
   ]
 }

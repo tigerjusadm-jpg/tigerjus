@@ -9,6 +9,8 @@ import RadarOAB from '@/components/RadarOAB'
 import RadarPainel from '@/components/tigre/RadarPainel'
 import { conquistasDe } from '@/lib/conquistas'
 import AberturaLogada from '@/components/tigre/AberturaLogada'
+import TarjaAtualizacao from '@/components/tigre/TarjaAtualizacao'
+import NovidadesJuridicas from '@/components/tigre/NovidadesJuridicas'
 import SinoNotificacoes from '@/components/tigre/SinoNotificacoes'
 import ComunidadeChat from '@/components/ComunidadeChat'
 import MeuPerfilPage from '@/components/MeuPerfilPage'
@@ -486,6 +488,7 @@ function QuestaoDodia({onNav,onXp,profile}:{onNav:(k:string)=>void;onXp?:(a:stri
       </div>
       {respondidaHoje&&!answered&&<div style={{marginTop:14,padding:14,background:'rgba(76,175,125,0.08)',border:'1px solid rgba(76,175,125,0.2)',borderRadius:10,fontSize:12.5,color:'var(--success)',fontWeight:600}}>✅ Você já respondeu a questão de hoje. Volte amanhã para uma nova! 🐯</div>}
       {answered&&<div style={{marginTop:14,padding:14,background:'rgba(212,168,67,0.06)',border:'1px solid rgba(212,168,67,0.15)',borderRadius:10,fontSize:12.5,lineHeight:1.7,color:'var(--text-muted)'}}>{sel===null||correctIdx===null?'✅ ':(sel===correctIdx?'✅ ':'❌ ')}<strong style={{color:'var(--gold)'}}>{sel===null||correctIdx===null?'Você já respondeu hoje.':(sel===correctIdx?'Correto!':'Incorreto.')}</strong> +150 XP creditados hoje 🎉 {coment?<ComentarioComLei texto={coment}/>:null}</div>}
+      {answered&&<TarjaAtualizacao questaoId={q?.id}/>}
     </div>
   )
 }
@@ -1243,6 +1246,7 @@ function QuizPage({ freeQ, setFreeQ, showUpgrade, onXp, profile, isPago }: any) 
             })}
           </div>
           {answered&&q.exp&&<div style={{marginTop:20,padding:16,background:'rgba(212,168,67,0.06)',border:'1px solid rgba(212,168,67,0.15)',borderRadius:12,fontSize:13,lineHeight:1.7,color:'var(--text-muted)'}}>{sel===q.correct?'✅ ':'❌ '}<strong style={{color:'var(--gold)'}}>{sel===q.correct?'Correto!':'Incorreto.'}</strong> <ComentarioComLei texto={q.exp}/></div>}
+          {answered&&<TarjaAtualizacao questaoId={q.id}/>}
           {answered&&<button className="btn-primary" style={{width:'100%',marginTop:18}} onClick={next}>{cur+1>=questions.length?'VER RESULTADO':'PRÓXIMA →'}</button>}
         </div>
       </div>
@@ -1831,6 +1835,7 @@ function QuizDisciplina({disciplina,freeQ,setFreeQ,showUpgrade,onXp,profile}:{di
           })}
         </div>
         {answered&&q.exp&&<div style={{marginTop:18,padding:14,background:'rgba(212,168,67,0.06)',border:'1px solid rgba(212,168,67,0.15)',borderRadius:12,fontSize:13,lineHeight:1.7,color:'var(--text-muted)'}}>{sel===q.correct?'✅ ':'❌ '}<strong style={{color:'var(--gold)'}}>{sel===q.correct?'Correto!':'Incorreto.'}</strong> <ComentarioComLei texto={q.exp}/></div>}
+        {answered&&<TarjaAtualizacao questaoId={q.id}/>}
         {answered&&<button className="btn-primary" style={{width:'100%',marginTop:16}} onClick={next}>{cur+1>=questions.length?'VER RESULTADO':'PRÓXIMA →'}</button>}
       </div>
     </div>
@@ -2017,6 +2022,7 @@ function RadarTop20({ onBack, podePDF, freeQ, setFreeQ, showUpgrade, onXp }: { o
           })}
         </div>
         {answered&&q.exp&&<div style={{marginTop:18,padding:14,background:'rgba(212,168,67,0.06)',border:'1px solid rgba(212,168,67,0.15)',borderRadius:12,fontSize:13,lineHeight:1.7,color:'var(--text-muted)'}}>{sel===q.correct?'✅ ':'❌ '}<strong style={{color:'var(--gold)'}}>{sel===q.correct?'Correto!':'Incorreto.'}</strong> <ComentarioComLei texto={q.exp}/></div>}
+        {answered&&<TarjaAtualizacao questaoId={q.id}/>}
         {answered&&<button className="btn-primary" style={{width:'100%',marginTop:16}} onClick={next}>{cur+1>=questions.length?'VER RESULTADO':'PRÓXIMA →'}</button>}
       </div>
     </div>
@@ -2319,6 +2325,7 @@ function SimuladosPage({ showUpgrade, freeQ, setFreeQ, onXp, profile, isPago, ca
               {q.opts.map((opt:string,i:number)=>{let bg='rgba(255,255,255,0.03)',bc='rgba(255,255,255,0.08)',color='var(--tj-text)';if(checking&&i===sel){bg='rgba(212,168,67,0.08)';bc='rgba(212,168,67,0.6)';color='var(--gold)'}if(answered){if(i===q.correct){bg='rgba(76,175,125,0.1)';bc='var(--success)';color='var(--success)'}else if(i===sel){bg='rgba(232,66,26,0.1)';bc='var(--danger)';color='var(--danger)'}}return(<button key={i} onClick={()=>pick(i)} style={{display:'flex',alignItems:'flex-start',gap:12,background:bg,border:`1px solid ${bc}`,borderRadius:12,padding:'13px 15px',cursor:'pointer',transition:'all 0.2s',textAlign:'left',width:'100%',fontFamily:'var(--font-body)',fontSize:'clamp(13px,2.5vw,14px)',color}}><span style={{width:26,height:26,borderRadius:'50%',flexShrink:0,display:'flex',alignItems:'center',justifyContent:'center',fontSize:11,fontWeight:800,background:'rgba(255,255,255,0.06)',color:'var(--tj-text)'}}>{String.fromCharCode(65+i)}</span><span style={{flex:1}}>{opt}</span></button>)})}
             </div>
             {answered&&q.exp&&<div style={{marginTop:20,padding:16,background:'rgba(212,168,67,0.06)',border:'1px solid rgba(212,168,67,0.15)',borderRadius:12,fontSize:13,lineHeight:1.7,color:'var(--text-muted)'}}>{sel===q.correct?'✅ ':'❌ '}<strong style={{color:'var(--gold)'}}>{sel===q.correct?'Correto!':'Incorreto.'}</strong> <ComentarioComLei texto={q.exp}/></div>}
+            {answered&&<TarjaAtualizacao questaoId={q.id}/>}
             {answered&&<button className="btn-primary" style={{width:'100%',marginTop:18}} onClick={next}>{cur+1>=selectedSimulado.questions.length?'VER RESULTADO':'PRÓXIMA →'}</button>}
           </div>
         </div>
@@ -3051,6 +3058,7 @@ function IndiceJuridico({ showUpgrade, isPago }: any) {
                           })}
                         </div>
                         {q.comentario&&<div style={{marginTop:8,fontSize:11,color:'var(--text-muted)',borderTop:'1px solid rgba(255,255,255,0.06)',paddingTop:8}}>💡 <ComentarioComLei texto={q.comentario}/></div>}
+                        {<TarjaAtualizacao questaoId={q.id}/>}
                       </div>
                     ))}
                   </div>
@@ -3171,6 +3179,7 @@ function IndiceJuridico({ showUpgrade, isPago }: any) {
                       })}
                     </div>
                     {q.comentario&&<div style={{marginTop:10,padding:'10px 12px',background:'rgba(212,168,67,0.05)',border:'1px solid rgba(212,168,67,0.12)',borderRadius:8,fontSize:11,color:'var(--text-muted)',lineHeight:1.6}}>💡 <ComentarioComLei texto={q.comentario}/></div>}
+                    {<TarjaAtualizacao questaoId={q.id}/>}
                   </div>
                 ))}
               </div>
@@ -3786,6 +3795,7 @@ export default function TigerJusApp() {
         {page==='ranking'&&<RankingPage profile={profile} onNav={navTo}/>}
         {page==='indice'&&<IndiceJuridico showUpgrade={showUpgrade} isPago={canAccessPremium}/>}
         {page==='leis'&&<LeiSecaPage/>}
+        {page==='novidades'&&<NovidadesJuridicas/>}
         {page==='resumos'&&<ResumosPage profile={profile} showUpgrade={showUpgrade} onNav={navTo}/>}
         {page==='trilhas'&&<TrilhasPage canAccessPremium={canAccessPremium} showUpgrade={showUpgrade} onNav={navTo}/>}
         {page==='referral'&&<ReferralPage profile={profile} showUpgrade={showUpgrade} isPago={userIsPago}/>}
