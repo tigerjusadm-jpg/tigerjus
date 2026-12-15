@@ -2026,7 +2026,7 @@ html[data-hero-anim="fim"] .lp-banner { display: block; animation: tjBannerEntra
 .lp-btn-sm { min-height: 40px; padding: 0 20px; font-size: 12px; }
 /* hero */
 .lp-hero { position: relative; padding: 104px 0 40px; }
-.lp-hero-in { max-width: 1160px; margin: 0 auto; padding: 0 24px; display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, .95fr); gap: 48px; align-items: center; }
+.lp-hero-in { max-width: 1160px; margin: 0 auto; padding: 0 24px; display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, .95fr); gap: 34px 48px; align-items: center; }
 .lp-pill { display: inline-flex; align-items: center; gap: 8px; padding: 7px 14px; border: 1px solid var(--lp-borda); border-radius: 999px; font-size: 11.5px; font-weight: 800; letter-spacing: 1.2px; color: var(--lp-ouro); background: rgba(5,5,6,.65); white-space: nowrap; }
 .lp-pill i, .lp-tag i { width: 6px; height: 6px; border-radius: 50%; background: var(--lp-ouro); box-shadow: 0 0 8px var(--lp-ouro); }
 .lp-h1 { font-family: var(--font-display); font-weight: 900; font-size: clamp(44px, 5.4vw, 78px); line-height: 1.02; letter-spacing: -.5px; margin: 22px 0 18px; color: var(--lp-creme); }
@@ -2034,11 +2034,12 @@ html[data-hero-anim="fim"] .lp-banner { display: block; animation: tjBannerEntra
 .lp-ouro { color: var(--lp-ouro); background: linear-gradient(180deg, #FFD66E, #F5B921 60%, #E9A20F); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
 .lp-sub { font-size: clamp(15px, 1.35vw, 18px); line-height: 1.6; color: var(--lp-texto); max-width: 520px; margin: 0 0 28px; }
 .lp-ctas { display: flex; gap: 14px; flex-wrap: wrap; }
-.lp-stats { list-style: none; display: flex; margin: 34px 0 0; padding: 0; }
-.lp-stats li { display: flex; flex-direction: column; gap: 3px; padding: 0 22px; border-left: 1px solid rgba(245,185,33,.35); min-width: 0; }
-.lp-stats li:first-child { padding-left: 0; border-left: 0; }
-.lp-stats b { font-family: var(--font-display); font-weight: 900; font-size: clamp(22px, 2.1vw, 30px); color: var(--lp-ouro); line-height: 1.05; white-space: nowrap; }
-.lp-stats span { font-size: 12px; color: var(--lp-texto); white-space: nowrap; }
+.lp-stats { grid-column: 1 / -1; list-style: none; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 6px 0 0; padding: 18px 0; border-top: 1px solid rgba(245,185,33,.25); border-bottom: 1px solid rgba(245,185,33,.25); }
+.lp-stats li { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 4px; padding: 0 16px; border-left: 1px solid rgba(245,185,33,.35); min-width: 0; }
+.lp-stats li:first-child { border-left: 0; }
+/* textos vêm do admin e podem ser longos: quebram só entre palavras, em linhas equilibradas, nunca cortam */
+.lp-stats b { font-family: var(--font-display); font-weight: 900; font-size: clamp(18px, 1.8vw, 26px); color: var(--lp-ouro); line-height: 1.12; text-wrap: balance; }
+.lp-stats span { font-size: 11px; line-height: 1.35; letter-spacing: .3px; color: var(--lp-texto); text-wrap: balance; }
 .lp-hero-arte { position: relative; border-radius: 22px; border: 1px solid var(--lp-borda); overflow: hidden; aspect-ratio: 6 / 7; background: #070605; box-shadow: 0 30px 80px -30px rgba(245,158,11,.45), 0 0 0 1px rgba(0,0,0,.6) inset; }
 .lp-hero-arte img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 40%; display: block; }
 .lp-pill-arte { display: none; }
@@ -2121,7 +2122,7 @@ html[data-hero-anim="fim"] .lp-banner { display: block; animation: tjBannerEntra
   .lp-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .lp-planos { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 26px; }
   .lp-plano.destaque { transform: none; }
-  .lp-stats li { padding: 0 14px; }
+  .lp-stats li { padding: 0 10px; }
 }
 /* celular */
 @media (max-width: 767px) {
@@ -2139,11 +2140,12 @@ html[data-hero-anim="fim"] .lp-banner { display: block; animation: tjBannerEntra
   .lp-sub { margin: 0 auto 22px; font-size: 15px; }
   .lp-ctas { flex-direction: column; gap: 12px; }
   .lp-ctas .lp-btn { width: 100%; }
-  .lp-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0; margin-top: 26px; border: 1px solid rgba(245,185,33,.3); border-radius: 16px; overflow: hidden; }
-  .lp-stats li, .lp-stats li:first-child { padding: 12px 8px; border-left: 0; align-items: center; }
+  .lp-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0; margin-top: 26px; padding: 0; border: 1px solid rgba(245,185,33,.3); border-radius: 16px; overflow: hidden; }
+  .lp-stats li, .lp-stats li:first-child { padding: 14px 10px; border-left: 0; align-items: center; justify-content: center; text-align: center; }
   .lp-stats li:nth-child(even) { border-left: 1px solid rgba(245,185,33,.3); }
   .lp-stats li:nth-child(n+3) { border-top: 1px solid rgba(245,185,33,.3); }
-  .lp-stats b { font-size: 24px; }
+  .lp-stats b { font-size: clamp(15px, 4.6vw, 20px); }
+  .lp-stats span { font-size: 10.5px; }
   .lp-sec { padding: 54px 0; }
   .lp-in { padding: 0 18px; }
   .lp-cards { gap: 12px; }
@@ -2166,3 +2168,55 @@ html[data-hero-anim="fim"] .lp-banner { display: block; animation: tjBannerEntra
   .lp-rodape-in { flex-direction: column; align-items: flex-start; }
 }
 @media (max-width: 380px) { .lp-cards { grid-template-columns: 1fr; } }
+
+/* ═══ Login/cadastro: sempre na identidade escura, mesmo se o aparelho guardou o tema claro ═══ */
+.tj-auth { --deep-black: #050506; --gray: #0f1214; --gray-mid: #1a1d20; --black: #0a0a0a; --white: #F6EFE3; --gold: #F5B921; --gold-light: #FFD66E;
+  --text-muted: #A39C90; --text-dim: #6f6a60; --tj-text: #F6EFE3; --tj-card-border: rgba(245,185,33,.32); --field-bg: #0e1214; --field-fg: #F6EFE3; --field-scheme: dark;
+  color: #F6EFE3; color-scheme: dark;
+  background: radial-gradient(ellipse 70% 45% at 50% 0%, rgba(245,158,11,.14), transparent 70%), #050506 !important; }
+.tj-auth .form-input { background: linear-gradient(180deg, rgba(14,20,22,.9), rgba(9,12,14,.95)) !important; border: 1px solid rgba(245,166,35,.32) !important; color: #F3EBDD !important; border-radius: 14px; }
+.tj-auth .form-input:focus { outline: none; border-color: rgba(255,200,110,.9) !important; box-shadow: 0 0 0 3px rgba(245,166,35,.15); }
+.tj-auth .form-input::placeholder { color: #6f6a60; }
+.tj-auth .btn-primary { color: #1a1205 !important; }
+.tj-auth .btn-primary { background: linear-gradient(180deg, #FFD98A 0%, #F5B13E 42%, #E08A1E 100%); border-color: rgba(255,236,190,.55); }
+
+/* ═══ Instalar o app TigerJus (landing, login e /app) ═══ */
+.tj-inst-ico { width: 56px; height: 56px; border-radius: 14px; flex-shrink: 0; border: 1px solid rgba(245,185,33,.5); box-shadow: 0 6px 18px -6px rgba(245,158,11,.6); background: #0b0d0e; }
+.tj-inst-card { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 16px 18px; padding: 18px 20px; border: 1px solid rgba(245,185,33,.45); border-radius: 18px;
+  background: linear-gradient(120deg, rgba(28,22,10,.95), rgba(9,9,10,.97)); color: #F8F1E2; }
+.tj-inst-txt b { display: block; font-family: var(--font-display); font-size: 20px; font-weight: 900; color: #F8F1E2; }
+.tj-inst-txt span { display: block; font-size: 13.5px; line-height: 1.5; color: #C9C2B4; margin-top: 2px; }
+.tj-inst-acoes { display: flex; gap: 10px; flex-wrap: wrap; justify-content: flex-end; }
+.tj-inst-btn { min-height: 44px; padding: 0 18px; border-radius: 999px; font-weight: 800; font-size: 12.5px; letter-spacing: .7px; cursor: pointer; font-family: var(--font-body); white-space: nowrap; }
+.tj-inst-btn.ouro { border: 0; color: #1a1205; background: linear-gradient(180deg, #FFD66E, #F5B921 55%, #E9A20F); box-shadow: 0 8px 22px -8px rgba(245,185,33,.7); }
+.tj-inst-btn.linha { border: 1.5px solid #F5B921; color: #FFD66E; background: transparent; }
+.tj-inst-botao { display: inline-flex; align-items: center; gap: 12px; padding: 8px 18px 8px 8px; border-radius: 999px; border: 1px solid rgba(245,185,33,.5); background: rgba(12,11,9,.9); color: #F8F1E2; cursor: pointer; text-align: left; font-family: var(--font-body); }
+.tj-inst-botao .tj-inst-ico { width: 40px; height: 40px; border-radius: 12px; }
+.tj-inst-botao b { display: block; font-size: 14px; color: #FFD66E; } .tj-inst-botao small { display: block; font-size: 11.5px; color: #A39C90; }
+.tj-inst-fundo { position: fixed; inset: 0; z-index: 400; background: rgba(0,0,0,.72); backdrop-filter: blur(6px); display: flex; align-items: flex-end; justify-content: center; padding: 16px; }
+.tj-inst-modal { width: 100%; max-width: 440px; border-radius: 22px; border: 1px solid rgba(245,185,33,.5); background: #0c0b09; color: #F8F1E2; padding: 20px 20px 18px; display: grid; gap: 14px; box-shadow: 0 30px 80px -20px rgba(0,0,0,.9); }
+@media (min-width: 640px) { .tj-inst-fundo { align-items: center; } }
+.tj-inst-modal-topo { display: flex; align-items: center; gap: 12px; }
+.tj-inst-modal-topo b { display: block; font-family: var(--font-display); font-size: 20px; } .tj-inst-modal-topo small { color: #A39C90; font-size: 12px; }
+.tj-inst-fechar { margin-left: auto; width: 36px; height: 36px; border-radius: 50%; border: 1px solid rgba(255,255,255,.15); background: none; color: #ccc; cursor: pointer; font-size: 15px; }
+.tj-inst-modal ol { margin: 0; padding-left: 22px; display: grid; gap: 10px; font-size: 14.5px; line-height: 1.5; color: #E9E2D4; }
+.tj-inst-modal ol b { color: #FFD66E; }
+.tj-inst-sinal { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 6px; border: 1px solid rgba(245,185,33,.5); color: #FFD66E; font-size: 12px; vertical-align: -4px; }
+.lp-instalar { padding: 0 0 56px; }
+.lp-rodape-app { background: none; border: 0; padding: 0; color: #FFD66E; font: inherit; cursor: pointer; }
+@media (max-width: 767px) {
+  .tj-inst-card { grid-template-columns: auto 1fr; padding: 16px; }
+  .tj-inst-acoes { grid-column: 1 / -1; justify-content: stretch; }
+  .tj-inst-acoes .tj-inst-btn { flex: 1; }
+  .tj-inst-txt b { font-size: 18px; }
+}
+/* página /app */
+.tj-app-pagina { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 28px 18px; color: #F8F1E2; color-scheme: dark;
+  background: radial-gradient(ellipse 70% 45% at 50% 0%, rgba(245,158,11,.16), transparent 70%), #050506; }
+.tj-app-pagina main { width: 100%; max-width: 560px; display: grid; gap: 18px; text-align: center; }
+.tj-app-pagina h1 { font-family: var(--font-display); font-weight: 900; font-size: clamp(30px, 8vw, 44px); line-height: 1.08; margin: 0; }
+.tj-app-pagina h1 span { color: #F5B921; }
+.tj-app-pagina p { margin: 0; color: #C9C2B4; font-size: 15px; line-height: 1.6; }
+.tj-app-pagina .tj-inst-card { text-align: left; }
+.tj-app-logo { width: 112px; height: 112px; margin: 0 auto; border-radius: 28px; border: 1px solid rgba(245,185,33,.55); box-shadow: 0 18px 50px -16px rgba(245,158,11,.7); }
+.tj-app-entrar { color: #FFD66E; font-weight: 700; font-size: 14px; text-decoration: none; }

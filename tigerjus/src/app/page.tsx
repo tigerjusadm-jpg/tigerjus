@@ -6,6 +6,7 @@ import { useAppSettings } from '@/contexts/AppSettingsContext'
 import { supabase } from '@/lib/supabase'
 import LandingTopBanner from '@/components/LandingTopBanner'
 import HeroAnimacao from '@/components/tigre/HeroAnimacao'
+import InstalarApp from '@/components/tigre/InstalarApp'
 
 const PLANS = [
   { id:'free', name:'Tiger Generosidade', price:'0', period:'Grátis', color:'var(--text-muted)', features:[{ok:true,txt:'15 questões por dia'},{ok:true,txt:'5 perguntas/dia com a IA TigerJus'},{ok:true,txt:'Mini-simulados + pergunta do dia'},{ok:true,txt:'Ranking, pontos e sequência diária'},{ok:false,txt:'Simulados completos'},{ok:false,txt:'Resumos e Índice Remissivo'}] },
@@ -201,6 +202,7 @@ export default function HomePage() {
           <div className="lp-menu-acoes">
             <Link href="/login" onClick={() => setMenuOpen(false)} className="lp-btn lp-btn-linha">ENTRAR</Link>
             <Link href="/login?modo=cadastro" onClick={() => setMenuOpen(false)} className="lp-btn lp-btn-ouro">{settings.hero_cta_primary || 'COMEÇAR AGORA'}</Link>
+            <InstalarApp variante="botao" />
           </div>
         </div>
       )}
@@ -221,19 +223,19 @@ export default function HomePage() {
               <Link href="/login?modo=cadastro" className="lp-btn lp-btn-ouro">{rotulo(settings.hero_cta_primary) || 'COMEÇAR AGORA'} <span aria-hidden="true">›</span></Link>
               <a href="#planos" className="lp-btn lp-btn-linha">{settings.hero_cta_secondary || 'VER PLANOS'}</a>
             </div>
-            <ul className="lp-stats">
-              {[
-                [settings.stat_1_num || '12.400+', settings.stat_1_label || 'Estudantes Ativos'],
-                [settings.stat_2_num || '97%', settings.stat_2_label || 'Satisfação'],
-                [settings.stat_3_num || '3.200+', settings.stat_3_label || 'Aprovados OAB'],
-                [settings.stat_4_num || '17', settings.stat_4_label || 'Disciplinas'],
-              ].map(([n, l], i) => <li key={i}><b>{n}</b><span>{l}</span></li>)}
-            </ul>
           </div>
           <div className="lp-hero-arte">
             <img src="/landing/tigre-hero-v1.webp" alt="Tigre dourado do TigerJus em escudo hexagonal" width={960} height={960} loading="eager" fetchPriority="high" decoding="async" />
             <div className="lp-pill lp-pill-arte"><i />{rotulo(settings.hero_badge) || '1ª FASE DA OAB • IA + GAMIFICAÇÃO'}</div>
           </div>
+        <ul className="lp-stats">
+          {[
+            [settings.stat_1_num || '12.400+', settings.stat_1_label || 'Estudantes Ativos'],
+            [settings.stat_2_num || '97%', settings.stat_2_label || 'Satisfação'],
+            [settings.stat_3_num || '3.200+', settings.stat_3_label || 'Aprovados OAB'],
+            [settings.stat_4_num || '17', settings.stat_4_label || 'Disciplinas'],
+          ].map(([n, l], i) => <li key={i}><b>{n}</b><span>{l}</span></li>)}
+        </ul>
         </div>
       </section>
 
@@ -352,6 +354,11 @@ export default function HomePage() {
         </div>
       </section>
 
+      {/* INSTALAR O APP */}
+      <section id="app" className="lp-instalar">
+        <div className="lp-in"><InstalarApp variante="card" /></div>
+      </section>
+
       {/* RODAPÉ */}
       <footer className="lp-rodape">
         <div className="lp-in lp-rodape-in">
@@ -372,6 +379,7 @@ export default function HomePage() {
             <span>{settings.footer_copyright || '© 2025 TigerJus'}</span>
             <Link href="/privacidade">Privacidade</Link>
             <Link href="/termos">Termos</Link>
+            <Link href="/app" className="lp-rodape-app">Instalar o app</Link>
             {settings.email_suporte
               ? <a href={`mailto:${settings.email_suporte}`}>{settings.email_suporte}</a>
               : <a href="mailto:contato@tigerjus.com.br">contato@tigerjus.com.br</a>}

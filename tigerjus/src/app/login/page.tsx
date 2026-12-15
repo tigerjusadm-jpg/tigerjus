@@ -1,4 +1,5 @@
 'use client'
+import InstalarApp from '@/components/tigre/InstalarApp'
 import { useState, useEffect, Suspense } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { supabase } from '@/lib/supabase'
@@ -195,7 +196,7 @@ function LoginForm() {
   }
 
   return (
-    <div style={{minHeight:'100vh',background:'var(--deep-black)',display:'flex',alignItems:'center',justifyContent:'center',padding:24,position:'relative'}}>
+    <div className="tj-auth" style={{minHeight:'100vh',background:'var(--deep-black)',display:'flex',alignItems:'center',justifyContent:'center',padding:24,position:'relative'}}>
       <div style={{position:'absolute',inset:0,background:'radial-gradient(ellipse 60% 50% at 50% 30%, rgba(212,168,67,0.06), transparent)',pointerEvents:'none'}} />
       <div style={{width:'100%',maxWidth:440,position:'relative'}}>
         <div style={{textAlign:'center',marginBottom:40}}>
@@ -403,7 +404,8 @@ function LoginForm() {
             )}
           </div>
 
-          <div style={{marginTop:20,textAlign:'center'}}>
+          <div style={{marginTop:18,display:'flex',justifyContent:'center'}}><InstalarApp variante="botao" /></div>
+          <div style={{marginTop:16,textAlign:'center'}}>
             <Link href="/" style={{color:'var(--text-muted)',fontSize:12,textDecoration:'none'}}>← Voltar ao início</Link>
           </div>
         </div>
@@ -416,7 +418,7 @@ function LoginForm() {
 export default function LoginPage() {
   return (
     <Suspense fallback={
-      <div style={{minHeight:'100vh',background:'var(--deep-black)',display:'flex',alignItems:'center',justifyContent:'center'}}>
+      <div className="tj-auth" style={{minHeight:'100vh',background:'var(--deep-black)',display:'flex',alignItems:'center',justifyContent:'center'}}>
         <div style={{textAlign:'center'}}>
           <div style={{fontSize:48,marginBottom:16}}>🐯</div>
           <div style={{fontFamily:'var(--font-display)',fontSize:20,fontWeight:900,color:'var(--gold)'}}>Carregando...</div>
