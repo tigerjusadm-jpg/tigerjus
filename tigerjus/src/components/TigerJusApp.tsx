@@ -3725,7 +3725,7 @@ export default function TigerJusApp() {
         </div>
       </nav>
       {menuOpen&&(
-        <div style={{position:'fixed',top:60,left:0,right:0,zIndex:99,background:'var(--tj-nav-bg)',backdropFilter:'blur(12px)',borderBottom:'1px solid var(--tj-border)',padding:'12px 0',display:'flex',flexDirection:'column'}}>
+        <div className="tj-menu-mobile" style={{position:'fixed',top:60,left:0,right:0,zIndex:99,background:'var(--tj-nav-bg)',backdropFilter:'blur(12px)',borderBottom:'1px solid var(--tj-border)',padding:'12px 0',display:'flex',flexDirection:'column'}}>
           {SIDEBAR_GROUPS.map(g=>(
             <div key={g.title||'inicio'}>
               {g.title&&<div style={{fontSize:9,fontWeight:700,letterSpacing:2,textTransform:'uppercase',color:'var(--text-dim)',padding:'12px 20px 4px'}}>{g.title}</div>}

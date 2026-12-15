@@ -181,8 +181,9 @@ export default function ComunidadeChat(props: any) {
 
   const ListaMembros = (
     <div style={{ width: 240, flexShrink: 0, borderLeft: '1px solid rgba(255,255,255,0.06)', display: 'flex', flexDirection: 'column', minHeight: 0 }}>
-      <div style={{ padding: '12px 14px', fontSize: 12, fontWeight: 800, letterSpacing: 1, textTransform: 'uppercase', color: 'var(--text-muted)', borderBottom: '1px solid rgba(255,255,255,0.06)' }}>
-        Membros · <span style={{ color: 'var(--success)' }}>{qtdOnline} online</span>
+      <div style={{ padding: '12px 14px', fontSize: 12, fontWeight: 800, letterSpacing: 1, textTransform: 'uppercase', color: 'var(--text-muted)', borderBottom: '1px solid rgba(255,255,255,0.06)', display: 'flex', alignItems: 'center', gap: 10 }}>
+        <button className="com-fechar-membros" onClick={() => setMostrarMembros(false)} aria-label="Voltar ao chat"><TjIcon nome="seta" size={18} style={{ transform: 'rotate(180deg)' }} /> Chat</button>
+        <span>Membros · <span style={{ color: 'var(--success)' }}>{qtdOnline} online</span></span>
       </div>
       <div style={{ flex: 1, overflowY: 'auto', padding: '8px 6px' }}>
         {membrosOrdenados.map(m => {
@@ -289,11 +290,13 @@ export default function ComunidadeChat(props: any) {
         <button className="tj-com-fab" onClick={() => { inputRef.current?.focus(); inputRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' }) }} aria-label="Nova mensagem"><TjIcon nome="mais" size={30} strokeWidth={2.4} /></button>
       </div>
 
+      {mostrarMembros && <div className="com-membros-fundo" onClick={() => setMostrarMembros(false)} aria-hidden="true" />}
       <div style={{ display: mostrarMembros ? 'flex' : 'none' }} className="com-membros-mobile">{ListaMembros}</div>
       <div className="com-membros-desk" style={{ display: 'flex' }}>{ListaMembros}</div>
 
       <style>{`
-        @media (max-width: 860px){ .com-membros-desk{ display:none !important } .com-membros-mobile{ position:fixed; right:0; top:60px; bottom:0; z-index:40; background:var(--tj-bg,#0a0f1e); box-shadow:-10px 0 30px rgba(0,0,0,.5) } }
+        @media (max-width: 860px){ .com-membros-desk{ display:none !important } .com-membros-mobile{ position:fixed; right:0; top:60px; bottom:0; z-index:140; background:var(--tj-bg,#0a0f1e); box-shadow:-10px 0 30px rgba(0,0,0,.5); padding-bottom:env(safe-area-inset-bottom,0px) } .com-membros-mobile > div{ width:min(300px,82vw) !important; overflow-y:auto } .com-membros-fundo{ position:fixed; inset:60px 0 0 0; z-index:135; background:rgba(0,0,0,.55) } }
+        @media (min-width: 861px){ .com-fechar-membros, .com-membros-fundo{ display:none !important } }
         @media (min-width: 861px){ .com-membros-mobile{ display:none !important } }
       `}</style>
     </div>

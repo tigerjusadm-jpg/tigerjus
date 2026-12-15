@@ -1,4 +1,4 @@
-import type { Metadata } from 'next'
+import type { Metadata, Viewport } from 'next'
 import { Playfair_Display, DM_Sans, DM_Mono } from 'next/font/google'
 import './globals.css'
 import ClientProviders from '@/components/ClientProviders'
@@ -37,7 +37,14 @@ export const metadata: Metadata = {
     description: 'Plataforma jurídica com IA, gamificação e simulados OAB.',
   },
   robots: { index: true, follow: true },
+  // App na tela inicial (iPhone/Android): abre em tela cheia, sem barra do navegador
+  appleWebApp: { capable: true, title: 'TigerJus', statusBarStyle: 'black' },
+  applicationName: 'TigerJus',
   metadataBase: new URL('https://tigerjus.com.br'),
+}
+
+export const viewport: Viewport = {
+  themeColor: '#07090a',
 }
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

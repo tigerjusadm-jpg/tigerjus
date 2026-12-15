@@ -112,6 +112,17 @@ export default function HomePage() {
   const [ciclo, setCiclo] = useState<'mensal'|'anual'>('mensal')
   const [depoAprovados, setDepoAprovados] = useState<{ nome: string; papel: string; texto: string }[]>([])
 
+  // Aberto pelo ícone da tela inicial (app instalado): quem já está logado vai direto
+  // para a plataforma; quem não está, direto para o login. No navegador comum nada muda.
+  useEffect(() => {
+    const instalado = typeof window !== 'undefined' &&
+      (window.matchMedia('(display-mode: standalone)').matches || (window.navigator as any).standalone === true)
+    if (!instalado) return
+    supabase.auth.getSession().then(({ data }) => {
+      router.replace(data.session ? '/plataforma' : '/login')
+    }).catch(() => {})
+  }, [router])
+
   useEffect(() => {
     let vivo = true
     ;(async () => {

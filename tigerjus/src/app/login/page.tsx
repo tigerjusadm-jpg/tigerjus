@@ -36,6 +36,13 @@ function LoginForm() {
   const [novaSenha, setNovaSenha] = useState('')
   const [confirmarSenha, setConfirmarSenha] = useState('')
 
+  // App instalado na tela inicial: se a sessão ainda estiver salva, entra direto.
+  useEffect(() => {
+    const instalado = window.matchMedia('(display-mode: standalone)').matches || (window.navigator as any).standalone === true
+    if (!instalado) return
+    supabase.auth.getSession().then(({ data }) => { if (data.session) router.replace(redirect || '/plataforma') }).catch(() => {})
+  }, [router, redirect])
+
   useEffect(() => {
     const emailSalvo = localStorage.getItem('tigerjus_email')
     const lembrarSalvo = localStorage.getItem('tigerjus_lembrar')

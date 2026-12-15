@@ -1778,3 +1778,19 @@ html[data-user-theme="claro"] .tj-sino-btn { background: #fff; }
 @media (max-width: 1300px) { .tj-marca-sub { display: none; } }
 .tj-nav-items { justify-content: safe center; }
 @media (max-width: 1500px) { .tj-topnav .nav-desktop.tj-nome-usuario { display: none !important; } }
+
+/* Menu do celular: ocupa até o fim da tela, rola e fica acima da barra inferior (Indicar/Conta sempre alcançáveis) */
+.tj-menu-mobile { bottom: 0; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; z-index: 140 !important; padding-bottom: calc(28px + env(safe-area-inset-bottom, 0px)) !important; background: rgba(8,10,12,0.98) !important; }
+/* Comunidade: botão de voltar ao chat no painel de membros (celular) */
+.com-fechar-membros { display: inline-flex; align-items: center; gap: 4px; padding: 6px 10px; border-radius: 10px; cursor: pointer; font-family: var(--font-body); font-size: 12px; font-weight: 800; letter-spacing: .5px; color: #FFC861; background: rgba(40,24,6,0.85); border: 1px solid rgba(245,150,35,0.6); text-transform: none; }
+@media (max-width: 560px) {
+  .tj-prova-linha { flex-wrap: wrap; gap: 8px; padding: 10px 10px; }
+  .tj-prova-linha > div:first-child { flex: 1 1 100%; min-width: 0; gap: 10px !important; align-items: flex-start !important; }
+  .tj-prova-linha > div:first-child > div:last-child { min-width: 0; flex: 1; }
+  .tj-prova-num { width: 48px; height: 28px; font-size: 13px; }
+  .tj-prova-linha > div:first-child > div:last-child span:first-child { font-size: 13.5px !important; }
+  .tj-prova-linha > :last-child:not(:first-child) { margin-left: 58px; }
+  .tj-btn-iniciar { min-height: 30px; padding: 5px 14px !important; font-size: 12px !important; min-width: 0; }
+  .tj-prova-linha .btn-primary, .tj-prova-linha .btn-secondary { font-size: 11.5px !important; padding: 7px 12px !important; }
+}
+
