@@ -7,6 +7,7 @@ import { supabase } from '@/lib/supabase'
 import { useAppSettings } from '@/contexts/AppSettingsContext'
 import RadarOAB from '@/components/RadarOAB'
 import RadarPainel from '@/components/tigre/RadarPainel'
+import { conquistasDe } from '@/lib/conquistas'
 import SinoNotificacoes from '@/components/tigre/SinoNotificacoes'
 import ComunidadeChat from '@/components/ComunidadeChat'
 import MeuPerfilPage from '@/components/MeuPerfilPage'
@@ -688,27 +689,7 @@ function EvolucaoChart({ profile }: { profile: any }) {
 }
 
 function Conquistas({ profile }: { profile: any }) {
-  const q = profile?.questoes_respondidas || 0
-  const c = profile?.questoes_corretas || 0
-  const taxa = q > 0 ? Math.round((c / q) * 100) : 0
-  const streak = profile?.streak || 0
-  const nivel = profile?.nivel || 1
-  const xp = profile?.xp || 0
-
-  const medalhas = [
-    { icon: '🐾', nome: 'Primeira Caçada', desc: 'Responda sua 1ª questão',        ok: q >= 1,                 prog: `${Math.min(q, 1)}/1` },
-    { icon: '💯', nome: 'Centurião',       desc: '100 questões respondidas',        ok: q >= 100,               prog: `${Math.min(q, 100)}/100` },
-    { icon: '🎯', nome: 'Maratonista',     desc: '500 questões respondidas',        ok: q >= 500,               prog: `${Math.min(q, 500)}/500` },
-    { icon: '🏹', nome: 'Pontaria de Tigre', desc: '70% de acerto (mín. 20 q)',     ok: q >= 20 && taxa >= 70,  prog: q >= 20 ? `${taxa}%` : `${q}/20 q` },
-    { icon: '🎖️', nome: 'Sniper',          desc: '85% de acerto (mín. 50 q)',       ok: q >= 50 && taxa >= 85,  prog: q >= 50 ? `${taxa}%` : `${q}/50 q` },
-    { icon: '🔥', nome: 'Fogo Diário',     desc: '3 dias seguidos',                 ok: streak >= 3,            prog: `${Math.min(streak, 3)}/3` },
-    { icon: '⚡', nome: 'Chama Eterna',    desc: '7 dias seguidos',                 ok: streak >= 7,            prog: `${Math.min(streak, 7)}/7` },
-    { icon: '💎', nome: 'Inabalável',      desc: '30 dias seguidos',                ok: streak >= 30,           prog: `${Math.min(streak, 30)}/30` },
-    { icon: '🐯', nome: 'Caçador',         desc: 'Alcance o nível 2',               ok: nivel >= 2,             prog: `nível ${nivel}` },
-    { icon: '👑', nome: 'Alpha',           desc: 'Alcance o nível 3',               ok: nivel >= 3,             prog: `nível ${nivel}` },
-    { icon: '🏆', nome: 'Tigre Supremo',   desc: 'Alcance o nível 4',               ok: nivel >= 4,             prog: `nível ${nivel}` },
-    { icon: '🌟', nome: '5K de XP',        desc: 'Acumule 5.000 XP',                ok: xp >= 5000,             prog: `${xp.toLocaleString()} XP` },
-  ]
+  const medalhas = conquistasDe(profile)
   const ganhas = medalhas.filter(m => m.ok).length
 
   return (

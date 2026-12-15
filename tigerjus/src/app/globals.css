@@ -1879,3 +1879,21 @@ html[data-user-theme="claro"] .tj-letreiro { background: #fff; } html[data-user-
 /* Banner do Início dentro da plataforma: ignora a margem de topo da landing (que era compensada com -120px
    e, com o banner desligado, puxava a saudação para baixo da faixa TIGER, cortando o título). */
 .tj-inicio-banner .tj-top-banner-wrap { margin-top: 0 !important; margin-bottom: 14px !important; }
+
+/* Meu Perfil — "Ver todas" as conquistas (lista completa, mesma regra do Início) */
+.tj-conq-cont { font-family: var(--font-body); font-size: 13px; font-weight: 700; color: #A39C90; margin-left: 4px; }
+.tj-conq-todas { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(250px, 100%), 1fr)); gap: 10px; padding-bottom: 14px; margin-bottom: 14px; border-bottom: 1px solid rgba(255,255,255,0.08); animation: tjHeroIn .35s ease both; }
+.tj-conq-card { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 14px; background: linear-gradient(160deg, rgba(26,24,22,0.92), rgba(10,10,10,0.95)); border: 1px solid rgba(255,255,255,0.12); }
+.tj-conq-card.ok { border-color: rgba(255,190,90,0.6); box-shadow: 0 0 16px -8px rgba(245,166,35,0.8); }
+.tj-conq-card img { width: 52px; height: auto; flex-shrink: 0; filter: drop-shadow(0 0 8px rgba(245,166,35,0.45)); }
+.tj-conq-card:not(.ok) img, .tj-conq-card:not(.ok) .tj-conq-hex { filter: grayscale(1) brightness(.6); }
+.tj-conq-hex { width: 52px; height: 60px; flex-shrink: 0; display: flex; align-items: center; justify-content: center;
+  clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); background: linear-gradient(160deg, #FFD27A, #9a6412); }
+.tj-conq-hex span { width: 44px; height: 52px; display: flex; align-items: center; justify-content: center; font-size: 22px;
+  clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); background: #16120c; }
+.tj-conq-card .txt { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.tj-conq-card .txt b { font-size: 14px; color: #FBF3E4; }
+.tj-conq-card:not(.ok) .txt b { color: #BDB5A6; }
+.tj-conq-card .txt span { font-size: 12px; color: #A39C90; }
+.tj-conq-card .txt em { font-style: normal; font-size: 12px; font-weight: 700; color: #8f887b; }
+.tj-conq-card.ok .txt em { color: #FFC861; }

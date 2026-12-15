@@ -2,6 +2,7 @@
 import TjIcon from '@/components/tigre/TjIcon'
 import { useEffect, useRef, useState } from 'react'
 import { getNivelByXp } from '@/lib/planos'
+import { conquistasDe } from '@/lib/conquistas'
 import { supabase } from '@/lib/supabase'
 import { TigerAvatar, TIGER_IDS, isTigerId, isAvatarValido, isFotoUrl, AV3D_DISPONIVEIS, AV3D_GRUPOS } from '@/components/TigerAvatars'
 
@@ -248,13 +249,6 @@ function tempoFmt(seg: number) {
   return h < 100 ? `${h}h${String(m % 60).padStart(2, '0')}` : `${h}h`
 }
 
-const CONQ = [
-  { img: 1, nome: 'Primeira Caçada', ok: (q: number) => q >= 1 },
-  { img: 2, nome: 'Maratonista', ok: (q: number) => q >= 500 },
-  { img: 3, nome: 'Pontaria de Tigre', ok: (q: number, t: number) => q >= 20 && t >= 70 },
-  { img: 4, nome: 'Sniper', ok: (q: number, t: number) => q >= 50 && t >= 85 },
-  { img: 5, nome: 'Chama Eterna', ok: (_q: number, _t: number, s: number) => s >= 7 },
-]
 
 function VisaoPerfil({ profile, avatar, nome, discs, discIcone, onEditar, onNav, showUpgrade, suporteUrl }: {
   profile: any; avatar: string; nome: string; discs: { nome: string; pct: number }[] | null; discIcone?: (n: string) => string
@@ -269,6 +263,8 @@ function VisaoPerfil({ profile, avatar, nome, discs, discIcone, onEditar, onNav,
   const taxa = q ? Math.round(100 * c / q) : 0
   const streak = profile?.streak || 0
   const plano = String(profile?.plano || 'free').toUpperCase()
+  const todas = conquistasDe(profile)
+  const [verTodas, setVerTodas] = useState(false)
   return (
     <section className="tj-perfil">
       <div className="tj-perfil-justica" aria-hidden="true" />
@@ -312,16 +308,33 @@ function VisaoPerfil({ profile, avatar, nome, discs, discIcone, onEditar, onNav,
       </div>
 
       <div className="tj-perfil-sec">
-        <h3><TjIcon nome="trofeu" size={24} /> Conquistas</h3>
-        {onNav && <button onClick={() => onNav('dashboard')}>Ver todas <TjIcon nome="flecha" size={16} /></button>}
+        <h3><TjIcon nome="trofeu" size={24} /> Conquistas <small className="tj-conq-cont">{todas.filter(c => c.ok).length}/{todas.length}</small></h3>
+        <button onClick={() => setVerTodas(v => !v)} aria-expanded={verTodas}>{verTodas ? 'Ver menos' : 'Ver todas'} <TjIcon nome="flecha" size={16} style={{ transform: verTodas ? 'rotate(-90deg)' : 'rotate(90deg)', transition: 'transform .2s ease' }} /></button>
       </div>
-      <div className="tj-perfil-conq">
-        {CONQ.map(k => { const ok = k.ok(q, taxa, streak); return (
-          <div key={k.nome} className={ok ? '' : 'bloq'} title={ok ? 'Conquistada' : 'Ainda bloqueada'}>
-            <img src={`/skin/conquista-${k.img}.webp`} alt="" width={82} height={95} loading="lazy" />
-            <span>{k.nome}</span>
-          </div>) })}
-      </div>
+      {!verTodas ? (
+        <div className="tj-perfil-conq">
+          {todas.filter(c => c.img).map(c => (
+            <div key={c.nome} className={c.ok ? '' : 'bloq'} title={c.ok ? 'Conquistada' : `${c.desc} · ${c.prog}`}>
+              <img src={`/skin/conquista-${c.img}.webp`} alt="" width={82} height={95} loading="lazy" />
+              <span>{c.nome}</span>
+            </div>
+          ))}
+        </div>
+      ) : (
+        <div className="tj-conq-todas">
+          {todas.map(c => (
+            <div key={c.nome} className={`tj-conq-card${c.ok ? ' ok' : ''}`}>
+              {c.img ? <img src={`/skin/conquista-${c.img}.webp`} alt="" width={58} height={67} loading="lazy" />
+                : <span className="tj-conq-hex"><span>{c.icon}</span></span>}
+              <div className="txt">
+                <b>{c.nome}</b>
+                <span>{c.desc}</span>
+                <em>{c.ok ? '✓ Conquistada' : c.prog}</em>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
 
       <div className="tj-perfil-sec">
         <h3><TjIcon nome="disciplinas" size={24} /> Minhas Disciplinas</h3>
