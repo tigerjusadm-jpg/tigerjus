@@ -14,6 +14,11 @@ const nextConfig = {
           { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
         ],
       },
+      // Mídia do pacote skins-3d: cache longo (ao trocar um arquivo, mudar o nome).
+      {
+        source: '/:dir(animacao|icones3d|avatares)/:file*',
+        headers: [{ key: 'Cache-Control', value: 'public, max-age=2592000, stale-while-revalidate=86400' }],
+      },
     ]
   },
 }
