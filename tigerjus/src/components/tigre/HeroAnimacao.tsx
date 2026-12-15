@@ -8,8 +8,9 @@ import { useEffect, useRef, useState } from 'react'
 // e entra com fade depois que ela termina ou é pulada (html[data-hero-anim] no globals.css).
 const CHAVE = 'tigerjus-hero-anim-v1'
 const VARIANTES = {
-  mobile: { base: '/animacao/animacao-landing-mobile', poster: '/animacao/poster-landing-mobile.jpg' },
-  desktop: { base: '/animacao/animacao-landing-hero', poster: '/animacao/poster-landing.jpg' },
+  // poster = 1º frame do próprio vídeo (preto com partículas): nada pisca antes de o vídeo começar
+  mobile: { base: '/animacao/animacao-landing-mobile', poster: '/animacao/inicio-landing-mobile-v1.jpg' },
+  desktop: { base: '/animacao/animacao-landing-hero', poster: '/animacao/inicio-landing-desktop-v1.jpg' },
 }
 
 export default function HeroAnimacao() {
@@ -18,13 +19,15 @@ export default function HeroAnimacao() {
   const ref = useRef<HTMLVideoElement>(null)
 
   useEffect(() => {
+    const html = document.documentElement
+    const naoToca = () => { if (document.getElementById('lp-anim-on')) html.dataset.heroAnim = 'fim' }
     try {
-      if (localStorage.getItem(CHAVE)) return
-      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+      if (localStorage.getItem(CHAVE)) return naoToca()
+      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return naoToca()
       const c = (navigator as any).connection
-      if (c && (c.saveData || /2g/.test(c.effectiveType || ''))) return
+      if (c && (c.saveData || /2g/.test(c.effectiveType || ''))) return naoToca()
       localStorage.setItem(CHAVE, '1')
-    } catch { return }
+    } catch { return naoToca() }
     setVariante(window.innerWidth < 768 ? 'mobile' : 'desktop')
     document.documentElement.dataset.heroAnim = '1'
     setFase('on')
