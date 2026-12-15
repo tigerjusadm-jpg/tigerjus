@@ -153,6 +153,7 @@ function UserDrawer({ user, adminId, onClose, onSaved }: DrawerProps) {
               { label:'Streak',       value: `${user.streak || 0} dias 🔥` },
               { label:'Taxa acerto',  value: `${taxa}%` },
               { label:'Questões',     value: user.questoes_respondidas || 0 },
+              { label:'Tempo de estudo', value: (()=>{const m=Math.floor((user.tempo_estudado||0)/60);return m<60?`${m} min`:`${Math.floor(m/60)}h${String(m%60).padStart(2,'0')}`})() },
               { label:'IA usada',     value: `${user.free_ia_used || 0}x` },
               { label:'Último acesso',value: user.ultimo_acesso || '—' },
               { label:'Membro desde', value: user.created_at ? new Date(user.created_at).toLocaleDateString('pt-BR') : '—' },

@@ -7,9 +7,10 @@ import { supabase } from '@/lib/supabase'
 import { useAppSettings } from '@/contexts/AppSettingsContext'
 import RadarOAB from '@/components/RadarOAB'
 import RadarPainel from '@/components/tigre/RadarPainel'
+import SinoNotificacoes from '@/components/tigre/SinoNotificacoes'
 import ComunidadeChat from '@/components/ComunidadeChat'
 import MeuPerfilPage from '@/components/MeuPerfilPage'
-import { TigerAvatar, isTigerId } from '@/components/TigerAvatars'
+import { TigerAvatar, isAvatarValido } from '@/components/TigerAvatars'
 
 // ── Hook compartilhado: detecta quando o usuário sai da aba ────────────────────
 // Regra única para TODOS os cronômetros do app (Quiz, QuizDisciplina, Radar,
@@ -2821,7 +2822,7 @@ function RankingPage({profile,onNav}:any){
                   <div key={idx} style={{textAlign:'center',minWidth:90,flex:isFirst?'0 0 110px':'0 0 90px',
                     transform:isFirst?'scale(1.05)':'none',transition:'transform 0.2s',
                     filter:r.me?'drop-shadow(0 0 8px rgba(212,168,67,0.5))':'none'}}>
-                    <div style={{marginBottom:4,display:'flex',justifyContent:'center'}}>{isTigerId(r.avatar_url)?<span style={{width:isFirst?44:34,height:isFirst?44:34,borderRadius:'50%',overflow:'hidden',display:'inline-block'}}><TigerAvatar id={r.avatar_url} size={isFirst?44:34}/></span>:<span style={{fontSize:isFirst?28:22}}>{r.icon}</span>}</div>
+                    <div style={{marginBottom:4,display:'flex',justifyContent:'center'}}>{isAvatarValido(r.avatar_url)?<span style={{width:isFirst?44:34,height:isFirst?44:34,borderRadius:'50%',overflow:'hidden',display:'inline-block'}}><TigerAvatar id={r.avatar_url} size={isFirst?44:34}/></span>:<span style={{fontSize:isFirst?28:22}}>{r.icon}</span>}</div>
                     <div style={{fontSize:isFirst?12:10,fontWeight:700,marginBottom:1,color:r.me?'var(--gold)':'var(--tj-text)'}}>{r.name}{r.me?' 👈':''}</div>
                     <div style={{fontSize:9,color:'var(--text-muted)',marginBottom:6}}>{r.level}</div>
                     <div style={{height:h,background:grad,borderRadius:'10px 10px 0 0',
@@ -2855,7 +2856,7 @@ function RankingPage({profile,onNav}:any){
                 <div style={{width:34,height:34,borderRadius:'50%',flexShrink:0,
                   background:'linear-gradient(135deg,rgba(212,168,67,0.2),rgba(232,98,26,0.1))',
                   display:'flex',alignItems:'center',justifyContent:'center',fontSize:18,overflow:'hidden'}}>
-                  {isTigerId(r.avatar_url)?<TigerAvatar id={r.avatar_url} size={34}/>:r.icon}
+                  {isAvatarValido(r.avatar_url)?<TigerAvatar id={r.avatar_url} size={34}/>:r.icon}
                 </div>
                 {/* Info */}
                 <div style={{flex:1,minWidth:0}}>
@@ -2898,7 +2899,7 @@ function RankingPage({profile,onNav}:any){
                 <div style={{width:34,height:34,borderRadius:'50%',
                   background:'linear-gradient(135deg,rgba(212,168,67,0.2),rgba(232,98,26,0.1))',
                   display:'flex',alignItems:'center',justifyContent:'center',fontSize:18,overflow:'hidden'}}>
-                  {isTigerId(profile?.avatar_url)?<TigerAvatar id={profile?.avatar_url} size={34}/>:getNivelByXp(profile?.xp||0).icon}
+                  {isAvatarValido(profile?.avatar_url)?<TigerAvatar id={profile?.avatar_url} size={34}/>:getNivelByXp(profile?.xp||0).icon}
                 </div>
                 <div style={{flex:1,minWidth:0}}>
                   <div style={{display:'flex',alignItems:'center',gap:6}}>
@@ -3236,6 +3237,8 @@ function ReferralPage({profile,showUpgrade,isPago}:any){
   const [uEmail,setUEmail]=useState('')
   const [usando,setUsando]=useState(false)
   const [uMsg,setUMsg]=useState<{tipo:string,txt:string}|null>(null)
+  const [indicados,setIndicados]=useState<{nome:string,desde:string,plano:string,ativo:boolean}[]|null>(null)
+  const [taxaMp,setTaxaMp]=useState(1)
 
   const refLink = typeof window!=='undefined'
     ? `${window.location.origin}/login?ref=${profile?.referral_code||''}`
@@ -3257,6 +3260,11 @@ function ReferralPage({profile,showUpgrade,isPago}:any){
       const {count}=await supabase.from('profiles').select('id',{count:'exact',head:true}).eq('referred_by',profile.referral_code).neq('plano','gratuito')
       setAtivos(count||0)
     }
+    try{
+      const{data:hist}=await supabase.rpc('minhas_indicacoes')
+      setIndicados(((hist as any)?.indicados)||[])
+      setTaxaMp(Number((hist as any)?.taxa_mp_percent)||1)
+    }catch{setIndicados([])}
     setLoading(false)
   }
   useEffect(()=>{carregar()
@@ -3298,6 +3306,9 @@ function ReferralPage({profile,showUpgrade,isPago}:any){
     try{ if(typeof navigator!=='undefined'&&(navigator as any).share){ await (navigator as any).share({title:'TigerJus',text:texto,url:refLink}); return } }catch{ return }
     copiarLink()
   }
+  // Previsão mensal de CRÉDITOS: plano mensal de cada indicado ativo × (1 − taxa MP) × % atual
+  const precoMensalDe=(pl:string)=>PRECOS[pl==='plus'?'pro':pl]||0
+  const previsao=(indicados||[]).filter(i=>i.ativo).reduce((a,i)=>a+precoMensalDe(i.plano)*(1-taxaMp/100)*pctAtual/100,0)
   const acumulado=extrato.filter(t=>t.tipo==='comissao'&&Number(t.valor)>0).reduce((a,t)=>a+Number(t.valor),0)
   const irExtrato=()=>document.getElementById('tj-emb-extrato')?.scrollIntoView({behavior:'smooth',block:'start'})
   const TIER_ICO:Record<number,NomeIcone>={3:'usuarios',5:'usuarios',7:'usuarios',10:'coroa'}
@@ -3371,7 +3382,7 @@ function ReferralPage({profile,showUpgrade,isPago}:any){
         <div className="cols">
           <div><span>Indicados ativos</span><b>{ativos}</b></div>
           <div><span>Comissão acumulada</span><b className="ouro">{fmt(acumulado)}</b></div>
-          <div><span>Saldo disponível</span><b>{fmt(saldo)}</b></div>
+          <div><span>Previsão mensal</span><b>{fmt(previsao)}</b></div>
         </div>
       </div>
 
@@ -3396,6 +3407,22 @@ function ReferralPage({profile,showUpgrade,isPago}:any){
         {uMsg&&<div style={{fontSize:12.5,padding:'11px 14px',borderRadius:10,marginBottom:12,lineHeight:1.5,background:uMsg.tipo==='ok'?'rgba(76,175,125,0.1)':'rgba(232,66,26,0.1)',color:uMsg.tipo==='ok'?'var(--success)':'var(--danger)',border:`1px solid ${uMsg.tipo==='ok'?'rgba(76,175,125,0.3)':'rgba(232,66,26,0.3)'}`}}>{uMsg.txt}</div>}
         <button className="btn-gold-sm" style={{width:'100%',fontSize:13,opacity:(saldo<precoUso||usando)?0.5:1,cursor:(saldo<precoUso||usando)?'default':'pointer'}} disabled={saldo<precoUso||usando} onClick={usarCredito}>{usando?'Processando…':saldo<precoUso?'Saldo insuficiente':`Usar ${fmt(precoUso)} do crédito`}</button>
         <div style={{fontSize:11,color:'var(--text-muted)',marginTop:10,lineHeight:1.5}}>Sem tirar dinheiro: o crédito vira assinatura na plataforma — sua ou de quem você quiser presentear. Se a pessoa já for assinante, os dias somam ao vencimento.</div>
+      </div>
+
+      <div className="tj-emb-sec"><TjIcon nome="usuarios" size={22}/><div><h2>Histórico de indicações</h2><p>Quem entrou pelo seu link. Créditos só contam enquanto o indicado for assinante.</p></div></div>
+      <div className="tj-emb-hist">
+        {indicados===null?<p className="tj-emb-nota">Carregando…</p>:indicados.length===0?(
+          <div className="tj-emb-lanc"><span className="tj-emb-lanc-ico neg"><TjIcon nome="usuarios" size={18}/></span><div style={{flex:1,fontSize:13,color:'var(--text-muted)'}}>Ninguém se cadastrou pelo seu link ainda. Compartilhe e acompanhe aqui.</div></div>
+        ):indicados.map((i,k)=>(
+          <div className="tj-emb-lanc" key={k}>
+            <span className={`tj-emb-lanc-ico${i.ativo?'':' neg'}`}><TjIcon nome={i.ativo?'check':'relogio'} size={18} strokeWidth={2.4}/></span>
+            <div style={{minWidth:0,flex:1}}>
+              <div style={{fontSize:14,fontWeight:700}}>{i.nome}</div>
+              <div style={{fontSize:11,color:'var(--text-muted)'}}>desde {new Date(i.desde).toLocaleDateString('pt-BR')}</div>
+            </div>
+            <span className={`tj-emb-status${i.ativo?' ativo':''}`}>{i.ativo?`${String(i.plano).toUpperCase()} · ativo`:'Ainda não assinou'}</span>
+          </div>
+        ))}
       </div>
 
       <div id="tj-emb-extrato" className="tj-emb-sec"><TjIcon nome="historico" size={22}/><div><h2>Últimos lançamentos</h2></div></div>
@@ -3555,9 +3582,9 @@ export default function TigerJusApp() {
       .subscribe(async(status:string)=>{ if(status==='SUBSCRIBED'){ await pres.track({user_id:uid}) } })
     let notifCh:any=null
     if(podeCom){
-      supabase.from('chat_notificacoes').select('id',{count:'exact',head:true}).eq('user_id',uid).eq('lida',false).then(({count}:any)=>setMencoes(count||0))
+      supabase.from('chat_notificacoes').select('id',{count:'exact',head:true}).eq('user_id',uid).eq('lida',false).eq('tipo','mencao').then(({count}:any)=>setMencoes(count||0))
       notifCh=supabase.channel('minhas-notif-'+uid)
-        .on('postgres_changes',{event:'INSERT',schema:'public',table:'chat_notificacoes',filter:'user_id=eq.'+uid},()=>setMencoes((c:number)=>c+1))
+        .on('postgres_changes',{event:'INSERT',schema:'public',table:'chat_notificacoes',filter:'user_id=eq.'+uid},(p:any)=>{ if((p?.new?.tipo||'mencao')==='mencao') setMencoes((c:number)=>c+1) })
         .subscribe()
     }
     return ()=>{ supabase.removeChannel(pres); if(notifCh) supabase.removeChannel(notifCh) }
@@ -3566,10 +3593,36 @@ export default function TigerJusApp() {
   // Ao abrir a Comunidade, marca menções como lidas (badge some)
   useEffect(()=>{
     if(page==='comunidade' && profile?.id){
-      supabase.from('chat_notificacoes').update({lida:true}).eq('user_id',profile.id).eq('lida',false).then(()=>{})
+      supabase.from('chat_notificacoes').update({lida:true}).eq('user_id',profile.id).eq('lida',false).eq('tipo','mencao').then(()=>{})
       setMencoes(0)
     }
   },[page,profile?.id])
+
+  // ── Tempo EFETIVO de estudo ──
+  // Conta 1 s apenas se a aba está visível e houve interação (clique, tecla, toque, rolagem)
+  // nos últimos 60 s. A cada 60 s envia o acumulado; o servidor ainda limita pelo tempo real decorrido.
+  useEffect(()=>{
+    if(!profile?.id) return
+    let ultimaAtividade=Date.now(), ativos=0
+    const marcar=()=>{ ultimaAtividade=Date.now() }
+    const eventos=['pointerdown','keydown','touchstart','wheel','scroll','mousemove']
+    eventos.forEach(e=>window.addEventListener(e,marcar,{passive:true}))
+    const enviar=async()=>{
+      if(ativos<=0) return
+      const seg=Math.min(60,ativos); ativos=0
+      try{
+        const{data}=await supabase.rpc('registrar_tempo_estudo',{p_segundos:seg})
+        if(typeof data==='number') setProfile((pr:any)=>pr?{...pr,tempo_estudado:data}:pr)
+      }catch{/* silencioso: não atrapalha o estudo */}
+    }
+    const tick=setInterval(()=>{
+      if(document.visibilityState==='visible'&&Date.now()-ultimaAtividade<60000) ativos++
+      if(ativos>=60) enviar()
+    },1000)
+    const aoOcultar=()=>{ if(document.visibilityState==='hidden') enviar() }
+    document.addEventListener('visibilitychange',aoOcultar)
+    return()=>{ clearInterval(tick); eventos.forEach(e=>window.removeEventListener(e,marcar)); document.removeEventListener('visibilitychange',aoOcultar); enviar() }
+  },[profile?.id])
   const goBack=()=>{
     if(navHist.length>0){
       const prev=navHist[navHist.length-1]
@@ -3656,11 +3709,12 @@ export default function TigerJusApp() {
           {SIDEBAR.map(i=>(<button key={i.key} className={`tj-topnav-item${page===i.key?' ativo':''}`} onClick={()=>navLocked(i.key)?showUpgrade():navOrRadar(i.key)} style={{color:page===i.key?'var(--gold)':'var(--tj-text,#F6EFE3)',fontSize:'clamp(9px,0.72vw,12px)',fontWeight:600,letterSpacing:'0.2px',textTransform:'uppercase',border:'1px solid transparent',borderRadius:9,background:'none',cursor:'pointer',fontFamily:'var(--font-body)',padding:'6px clamp(3px,0.42vw,9px)',whiteSpace:'nowrap'}}>{i.label}{navLocked(i.key)?' 🔒':''}</button>))}
         </div>
         <div style={{display:'flex',gap:8,alignItems:'center'}}>
+          <SinoNotificacoes userId={profile?.id} onNav={(k:string)=>navOrRadar(k)}/>
           <button onClick={toggleClaro} title={claroOn?'Voltar ao tema escuro':'Ativar tema claro'} aria-label="Alternar tema claro"
             className="tj-tema-btn" style={{background:claroOn?'linear-gradient(135deg,var(--gold),var(--orange))':'rgba(14,18,20,0.7)',border:'1px solid rgba(245,166,35,0.45)',borderRadius:10,width:38,height:38,display:'flex',alignItems:'center',justifyContent:'center',cursor:'pointer',flexShrink:0,transition:'all 0.2s',lineHeight:1,color:claroOn?'#1a1a1a':'#FFC861'}}>
             <TjIcon nome={claroOn?'lua':'sol'} size={19}/>
           </button>
-          <span className="nav-desktop" style={{fontSize:12.5,color:'#D8D0C2',fontWeight:600}}>{profile?.nome?.split(' ')[0]||'Usuário'}</span>
+          <span className="nav-desktop tj-nome-usuario" style={{fontSize:12.5,color:'#D8D0C2',fontWeight:600}}>{profile?.nome?.split(' ')[0]||'Usuário'}</span>
           <button className="btn-gold-sm nav-desktop tj-plano-btn" onClick={()=>setShowUpgradeModal(true)}><TjIcon nome="coroa" size={15} strokeWidth={1.9}/> {planoDisplay.toUpperCase()}</button>
           <button onClick={handleLogout} className="nav-desktop" style={{color:'#D8D0C2',fontSize:12,border:'none',background:'none',cursor:'pointer',fontFamily:'var(--font-body)',fontWeight:600}}>Sair</button>
           <button className="nav-mobile" onClick={()=>setMenuOpen(o=>!o)} style={{background:'none',border:'1px solid rgba(255,255,255,0.1)',borderRadius:8,width:36,height:36,display:'flex',flexDirection:'column',alignItems:'center',justifyContent:'center',gap:5,cursor:'pointer',padding:8}}>

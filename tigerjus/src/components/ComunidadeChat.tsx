@@ -2,7 +2,7 @@
 import TjIcon from '@/components/tigre/TjIcon'
 import { useEffect, useRef, useState } from 'react'
 import { supabase } from '@/lib/supabase'
-import { TigerAvatar, isTigerId } from '@/components/TigerAvatars'
+import { TigerAvatar, isAvatarValido } from '@/components/TigerAvatars'
 
 /**
  * Comunidade PRO + ELITE — chat em tempo real com:
@@ -23,6 +23,9 @@ function iniciais(nome: string) {
 function hora(iso: string) {
   try { return new Date(iso).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) } catch { return '' }
 }
+// Dúvidas por disciplina (opcional). Mesmos nomes das disciplinas da plataforma.
+const DISCIPLINAS_DUVIDA = ['Constitucional', 'Administrativo', 'Penal', 'Processo Penal', 'Civil', 'Processo Civil', 'Trabalho', 'Proc. Trabalho', 'Tributário', 'Empresarial', 'Ética OAB', 'Consumidor', 'Direitos Humanos', 'Ambiental', 'Filosofia', 'Internacional', 'ECA', 'Eleitoral', 'Financeiro', 'Previdenciário']
+
 function primeiroNome(nome: string) { return (nome || 'Usuário').trim().split(/\s+/)[0] }
 
 export default function ComunidadeChat(props: any) {
@@ -44,6 +47,8 @@ export default function ComunidadeChat(props: any) {
   const [replyTo, setReplyTo] = useState<any | null>(null)
   const [mostrarMembros, setMostrarMembros] = useState(false)
   const fimRef = useRef<HTMLDivElement | null>(null)
+  const [discNova, setDiscNova] = useState('')
+  const [filtroDisc, setFiltroDisc] = useState('')
   const inputRef = useRef<HTMLTextAreaElement | null>(null)
   const cacheAutor = useRef<Record<string, { nome: string; avatar_url: string | null }>>({})
   const mencoesPend = useRef<Record<string, string>>({}) // "@primeironome" -> id
@@ -82,7 +87,7 @@ export default function ComunidadeChat(props: any) {
     ;(async () => {
       const { data } = await supabase
         .from('chat_mensagens')
-        .select('id,user_id,texto,criado_em,deletado,mencionados,reply_a, autor:profiles(nome,avatar_url)')
+        .select('id,user_id,texto,criado_em,deletado,mencionados,reply_a,disciplina, autor:profiles(nome,avatar_url)')
         .eq('deletado', false).order('criado_em', { ascending: true }).limit(120)
       if (!vivo) return
       const linhas = (data || []).map((m: any) => {
@@ -134,11 +139,12 @@ export default function ComunidadeChat(props: any) {
     if (!t || enviando || !meuId) return
     setEnviando(true); setAviso('')
     const payload: any = { user_id: meuId, texto: t, mencionados: idsMencionados(t) }
+    if (discNova) payload.disciplina = discNova
     if (replyTo?.id) payload.reply_a = replyTo.id
     const { error } = await supabase.from('chat_mensagens').insert(payload)
     if (error) {
       setAviso(/rápido demais|aguarde/i.test(error.message) ? 'Você está enviando rápido demais. Aguarde alguns segundos.' : 'Não foi possível enviar. Tente novamente.')
-    } else { setTexto(''); setReplyTo(null); mencoesPend.current = {} }
+    } else { setTexto(''); setReplyTo(null); mencoesPend.current = {}; setDiscNova('') }
     setEnviando(false)
   }
 
@@ -185,7 +191,7 @@ export default function ComunidadeChat(props: any) {
             <button key={m.id} onClick={() => mencionar(m)} title={`Mencionar @${primeiroNome(m.nome)}`} style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 10, padding: '7px 8px', background: 'none', border: 'none', borderRadius: 8, cursor: 'pointer', textAlign: 'left', opacity: on ? 1 : 0.5 }}>
               <span style={{ position: 'relative', flexShrink: 0 }}>
                 <span style={{ width: 30, height: 30, borderRadius: '50%', overflow: 'hidden', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'linear-gradient(135deg,var(--gold),var(--orange))', fontSize: 11, fontWeight: 800, color: '#241701' }}>
-                  {isTigerId(m.avatar_url) ? <TigerAvatar id={m.avatar_url} size={30} /> : (m.avatar_url ? <img src={m.avatar_url} alt={m.nome} style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : iniciais(m.nome))}
+                  {isAvatarValido(m.avatar_url) ? <TigerAvatar id={m.avatar_url} size={30} /> : (m.avatar_url ? <img src={m.avatar_url} alt={m.nome} style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : iniciais(m.nome))}
                 </span>
                 <span style={{ position: 'absolute', right: -1, bottom: -1, width: 10, height: 10, borderRadius: '50%', background: on ? 'var(--success)' : '#6b7280', border: '2px solid var(--tj-bg,#0a0f1e)' }} />
               </span>
@@ -217,11 +223,15 @@ export default function ComunidadeChat(props: any) {
         </div>
 
         <div className="tj-com-composer">
-          <span className="tj-com-eu">{isTigerId(profile?.avatar_url) ? <TigerAvatar id={profile.avatar_url} size={52} /> : (profile?.avatar_url ? <img src={profile.avatar_url} alt="" /> : iniciais(profile?.nome || ''))}</span>
+          <span className="tj-com-eu">{isAvatarValido(profile?.avatar_url) ? <TigerAvatar id={profile.avatar_url} size={52} /> : (profile?.avatar_url ? <img src={profile.avatar_url} alt="" /> : iniciais(profile?.nome || ''))}</span>
           <textarea ref={inputRef} value={texto}
             onChange={e => setTexto(e.target.value.slice(0, 1000))}
             onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); enviar() } }}
             placeholder="Compartilhe uma dúvida, ideia ou material…" rows={1} />
+          <select className="tj-com-disc" value={discNova} onChange={e => setDiscNova(e.target.value)} aria-label="Disciplina da dúvida (opcional)" title="Marcar como dúvida de uma disciplina (opcional)">
+            <option value="">Geral</option>
+            {DISCIPLINAS_DUVIDA.map(d => <option key={d} value={d}>{d}</option>)}
+          </select>
           <button className="tj-com-enviar" onClick={enviar} disabled={enviando || !texto.trim()} aria-label="Enviar">{enviando ? '…' : <TjIcon nome="enviar" size={22} strokeWidth={2.2} />}</button>
         </div>
         {aviso && <div style={{ padding: '0 20px 6px', fontSize: 12, color: 'var(--orange)' }}>{aviso}</div>}
@@ -232,11 +242,16 @@ export default function ComunidadeChat(props: any) {
           </div>
         )}
 
+        <div className="tj-com-chips" role="tablist" aria-label="Filtrar por disciplina">
+          {['', ...DISCIPLINAS_DUVIDA.filter(d => msgs.some((m: any) => m.disciplina === d))].map(d => (
+            <button key={d || 'todas'} role="tab" aria-selected={filtroDisc === d} className={filtroDisc === d ? 'ativo' : ''} onClick={() => setFiltroDisc(d)}>{d || 'Todas'}</button>
+          ))}
+        </div>
         <div className="tj-com-feed" style={{ flex: 1, overflowY: 'auto', display: 'flex', flexDirection: 'column', minHeight: 0 }}>
           <div ref={fimRef} />
           {carregando && <div style={{ color: 'var(--text-muted)', textAlign: 'center', marginTop: 20 }}>Carregando conversa…</div>}
           {!carregando && msgs.length === 0 && <div style={{ color: 'var(--text-muted)', textAlign: 'center', marginTop: 30 }}>Ainda não há mensagens. Seja o primeiro a falar! 🐯</div>}
-          {[...msgs].reverse().map(m => {
+          {[...msgs].reverse().filter((m: any) => !filtroDisc || m.disciplina === filtroDisc).map(m => {
             const meu = m.user_id === meuId
             const membroInfo = membros.find((mm: any) => mm.id === m.user_id)
             const info = meu ? { nome: profile?.nome, avatar_url: profile?.avatar_url } : (membroInfo || m.autor || cacheAutor.current[m.user_id] || {})
@@ -247,11 +262,12 @@ export default function ComunidadeChat(props: any) {
             return (
               <article key={m.id} className={`tj-com-post${meu ? ' meu' : ''}${meMencionou ? ' mencao' : ''}`} onClick={() => { setReplyTo(m); inputRef.current?.focus() }}>
                 <div className="tj-com-post-topo">
-                  <span className="tj-com-av">{isTigerId(avatar) ? <TigerAvatar id={avatar} size={56} /> : (avatar ? <img src={avatar} alt={nome} /> : iniciais(nome))}</span>
+                  <span className="tj-com-av">{isAvatarValido(avatar) ? <TigerAvatar id={avatar} size={56} /> : (avatar ? <img src={avatar} alt={nome} /> : iniciais(nome))}</span>
                   <div className="tj-com-autor">
                     <b>{meu ? 'Você' : nome}</b>
                     <span>{meu ? 'Sua mensagem' : 'Membro Tiger'} · {hora(m.criado_em)}</span>
                   </div>
+                  {(m as any).disciplina && <span className="tj-com-tag disc">{(m as any).disciplina}</span>}
                   {meMencionou && <span className="tj-com-tag">✦ Você foi mencionado</span>}
                 </div>
                 {pai && (

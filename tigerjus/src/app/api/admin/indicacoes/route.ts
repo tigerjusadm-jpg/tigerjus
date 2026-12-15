@@ -78,7 +78,19 @@ export async function GET(req: NextRequest) {
     // taxa MP configurada
     const { data: cfg } = await admin.from('app_settings').select('value').eq('key', 'comissao_taxa_mp_percent').maybeSingle()
 
+    // alertas antifraude (indicações bloqueadas no cadastro e comissões retidas no pagamento)
+    const { data: logs } = await admin.from('admin_audit_logs')
+      .select('id, user_id, action_type, target_id, metadata, created_at')
+      .in('action_type', ['indicacao_bloqueada', 'indicacao_suspeita'])
+      .order('created_at', { ascending: false }).limit(200)
+    const alertas = (logs || []).map((l: any) => ({
+      ...l,
+      indicado_nome: porId[l.user_id]?.nome || porId[l.user_id]?.email || l.user_id,
+      indicador_nome: l.metadata?.indicador_id ? (porId[l.metadata.indicador_id]?.nome || porId[l.metadata.indicador_id]?.email || l.metadata.indicador_id) : (l.metadata?.codigo || '—'),
+    }))
+
     return NextResponse.json({
+      alertas,
       resumo: {
         total_comissao: Math.round(totalComissao * 100) / 100,
         total_usado: Math.round(totalUsado * 100) / 100,

@@ -3,7 +3,7 @@ import TjIcon from '@/components/tigre/TjIcon'
 import { useEffect, useRef, useState } from 'react'
 import { getNivelByXp } from '@/lib/planos'
 import { supabase } from '@/lib/supabase'
-import { TigerAvatar, TIGER_IDS, isTigerId } from '@/components/TigerAvatars'
+import { TigerAvatar, TIGER_IDS, isTigerId, isAvatarValido, isFotoUrl, AV3D_DISPONIVEIS, AV3D_GRUPOS } from '@/components/TigerAvatars'
 
 /**
  * Página "Meu Perfil": escolher avatar de tigre + editar nome, faculdade,
@@ -24,7 +24,9 @@ export default function MeuPerfilPage(props: any) {
   const suporteUrl: string | undefined = props?.suporteUrl
   const nomeCard: ((raw: string) => string) | undefined = props?.nomeCard
   const discIcone: ((nome: string) => string) | undefined = props?.discIcone
-  const [avatar, setAvatar] = useState<string>(isTigerId(profile?.avatar_url) ? profile.avatar_url : TIGER_IDS[0])
+  const [avatar, setAvatar] = useState<string>(isAvatarValido(profile?.avatar_url) ? profile.avatar_url : (AV3D_DISPONIVEIS ? AV3D_GRUPOS[2].ids[0] : TIGER_IDS[0]))
+  const [enviandoFoto, setEnviandoFoto] = useState(false)
+  const fotoInput = useRef<HTMLInputElement>(null)
   const [nome, setNome] = useState<string>(profile?.nome || '')
   const [faculdade, setFaculdade] = useState<string>(profile?.faculdade || '')
   const [periodo, setPeriodo] = useState<string>(profile?.periodo || '')
@@ -68,6 +70,38 @@ export default function MeuPerfilPage(props: any) {
     return <div style={{ flex: 1, padding: 40, textAlign: 'center', color: 'var(--text-muted)' }}>Faça login para editar seu perfil.</div>
   }
 
+  // Foto pessoal: recorta no centro, reduz para 512×512 WEBP (fica leve) e envia para avatars/<uid>/
+  async function enviarFoto(arq: File | undefined) {
+    if (!arq || !profile?.id) return
+    if (!/^image\/(jpeg|png|webp)$/.test(arq.type)) { setMsg({ tipo: 'erro', txt: 'Use uma foto JPG, PNG ou WEBP.' }); return }
+    if (arq.size > 10 * 1024 * 1024) { setMsg({ tipo: 'erro', txt: 'Foto muito grande (máx. 10 MB).' }); return }
+    setEnviandoFoto(true); setMsg(null)
+    try {
+      const bmp = await createImageBitmap(arq)
+      const lado = Math.min(bmp.width, bmp.height)
+      const cv = document.createElement('canvas'); cv.width = 512; cv.height = 512
+      cv.getContext('2d')!.drawImage(bmp, (bmp.width - lado) / 2, (bmp.height - lado) / 2, lado, lado, 0, 0, 512, 512)
+      const blob: Blob | null = await new Promise(r => cv.toBlob(r, 'image/webp', 0.85))
+      if (!blob || blob.size > 2 * 1024 * 1024) throw new Error('grande')
+      const caminho = `avatars/${profile.id}/foto-${Date.now()}.webp`
+      const { error } = await supabase.storage.from('tigerjus-assets').upload(caminho, blob, { contentType: 'image/webp', upsert: false })
+      if (error) throw error
+      const { data } = supabase.storage.from('tigerjus-assets').getPublicUrl(caminho)
+      setAvatar(data.publicUrl)
+      setMsg({ tipo: 'ok', txt: 'Foto carregada! Clique em "Salvar perfil" para confirmar.' })
+    } catch { setMsg({ tipo: 'erro', txt: 'Não foi possível enviar a foto. Tente outra imagem.' }) }
+    finally { setEnviandoFoto(false); if (fotoInput.current) fotoInput.current.value = '' }
+  }
+
+  // apaga fotos antigas do aluno que não estão mais em uso (só na pasta dele)
+  async function limparFotosAntigas(atual: string) {
+    try {
+      const { data } = await supabase.storage.from('tigerjus-assets').list(`avatars/${profile.id}`)
+      const velhos = (data || []).map((f: any) => `avatars/${profile.id}/${f.name}`).filter((c: string) => !atual.endsWith(c))
+      if (velhos.length) await supabase.storage.from('tigerjus-assets').remove(velhos)
+    } catch { /* silencioso */ }
+  }
+
   async function salvar() {
     if (salvando) return
     if (!nome.trim()) { setMsg({ tipo: 'erro', txt: 'Coloque seu nome.' }); return }
@@ -79,6 +113,7 @@ export default function MeuPerfilPage(props: any) {
     if (error) { setMsg({ tipo: 'erro', txt: 'Não foi possível salvar. Tente novamente.' }) }
     else {
       if (onUpdate) onUpdate(campos)
+      limparFotosAntigas(isFotoUrl(avatar) ? avatar : '')
       const estaCompleto = !!(campos.nome && campos.telefone && campos.faculdade && campos.cidade && campos.uf && campos.periodo)
       if (estaCompleto && !jaGanhou && onXp) {
         onXp('perfil_completo')
@@ -125,15 +160,36 @@ export default function MeuPerfilPage(props: any) {
           </div>
         )}
 
-        {/* galeria de avatares */}
-        <label style={label}>Escolha seu tigre</label>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(56px,1fr))', gap: 10, marginBottom: 24 }}>
-          {TIGER_IDS.map(tid => (
-            <button key={tid} onClick={() => setAvatar(tid)} title="Escolher este avatar" style={{ padding: 3, borderRadius: '50%', cursor: 'pointer', background: 'none', border: avatar === tid ? '3px solid var(--gold)' : '3px solid transparent', boxShadow: avatar === tid ? '0 0 12px -2px var(--gold)' : 'none', lineHeight: 0 }}>
-              <span style={{ display: 'block', width: '100%', aspectRatio: '1', borderRadius: '50%', overflow: 'hidden' }}><TigerAvatar id={tid} size={54} /></span>
-            </button>
-          ))}
+        {/* foto pessoal ou avatar */}
+        <label style={label}>Sua foto ou avatar</label>
+        <div className="tj-perfil-foto-acoes">
+          <input ref={fotoInput} type="file" accept="image/jpeg,image/png,image/webp" hidden onChange={e => enviarFoto(e.target.files?.[0])} />
+          <button type="button" className="btn-secondary" onClick={() => fotoInput.current?.click()} disabled={enviandoFoto}>
+            {enviandoFoto ? 'Enviando…' : '📷 Enviar minha foto'}
+          </button>
+          {isFotoUrl(avatar) && <span className="tj-perfil-foto-ok">✓ Usando sua foto</span>}
         </div>
+        {AV3D_DISPONIVEIS ? AV3D_GRUPOS.map(g => (
+          <div key={g.titulo} style={{ marginBottom: 14 }}>
+            <div className="tj-perfil-galeria-tit">{g.titulo}</div>
+            <div className="tj-perfil-galeria">
+              {g.ids.map(aid => (
+                <button key={aid} onClick={() => setAvatar(aid)} title="Escolher este avatar" className={avatar === aid ? 'ativo' : ''}>
+                  <TigerAvatar id={aid} size={64} />
+                </button>
+              ))}
+            </div>
+          </div>
+        )) : (
+          <div className="tj-perfil-galeria" style={{ marginBottom: 24 }}>
+            {TIGER_IDS.map(tid => (
+              <button key={tid} onClick={() => setAvatar(tid)} title="Escolher este avatar" className={avatar === tid ? 'ativo' : ''}>
+                <TigerAvatar id={tid} size={54} />
+              </button>
+            ))}
+          </div>
+        )}
+        {AV3D_DISPONIVEIS && isTigerId(avatar) && <p style={{ fontSize: 12, color: 'var(--text-muted)', margin: '-4px 0 20px' }}>Você está usando um avatar da coleção anterior — ele continua disponível para você.</p>}
 
         {/* campos */}
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14 }}>
@@ -185,6 +241,13 @@ export default function MeuPerfilPage(props: any) {
 }
 
 /* ── Visão geral do perfil (skin "Meu Perfil") ─────────────────────────── */
+function tempoFmt(seg: number) {
+  const m = Math.floor(seg / 60)
+  if (m < 60) return `${m}min`
+  const h = Math.floor(m / 60)
+  return h < 100 ? `${h}h${String(m % 60).padStart(2, '0')}` : `${h}h`
+}
+
 const CONQ = [
   { img: 1, nome: 'Primeira Caçada', ok: (q: number) => q >= 1 },
   { img: 2, nome: 'Maratonista', ok: (q: number) => q >= 500 },
@@ -244,7 +307,7 @@ function VisaoPerfil({ profile, avatar, nome, discs, discIcone, onEditar, onNav,
       <div className="tj-perfil-stats">
         <div><TjIcon nome="alvo" size={26} /><b>{q.toLocaleString('pt-BR')}</b><span>Questões respondidas</span></div>
         <div><TjIcon nome="check" size={26} /><b>{taxa}%</b><span>Taxa de acerto</span></div>
-        <div><TjIcon nome="raio" size={26} /><b>{xp.toLocaleString('pt-BR')}</b><span>XP total</span></div>
+        <div><TjIcon nome="relogio" size={26} /><b>{tempoFmt(profile?.tempo_estudado || 0)}</b><span>Tempo de estudo</span></div>
         <div className="destaque"><TjIcon nome="calendario" size={26} /><b>{streak}</b><span>Dias de streak</span></div>
       </div>
 

@@ -140,7 +140,21 @@ export async function POST(req: NextRequest) {
           .from('profiles').select('id, referral_code')
           .eq('referral_code', perfilPagador.referred_by).maybeSingle()
 
-        if (indicador?.id && indicador.id !== userId) {
+        // Antifraude: mesma pessoa com e-mail "variante" ou mesmo WhatsApp não gera comissão.
+        let motivoSuspeita: string | null = null
+        if (indicador?.id) {
+          const { data: m } = await supabase.rpc('indicacao_suspeita', { p_indicado: userId, p_indicador: indicador.id })
+          motivoSuspeita = (m as string | null) || null
+          if (motivoSuspeita) {
+            await supabase.from('admin_audit_logs').insert({
+              user_id: userId, action_type: 'indicacao_suspeita', target_type: 'payment', target_id: String(paymentId),
+              metadata: { motivo: motivoSuspeita, indicador_id: indicador.id, valor: Number(payment?.transaction_amount) || 0 },
+            })
+            console.warn('Comissão NÃO creditada (indicação suspeita):', motivoSuspeita)
+          }
+        }
+
+        if (indicador?.id && indicador.id !== userId && !motivoSuspeita) {
           const valorPago = Number(payment?.transaction_amount) || 0
           if (valorPago > 0) {
             const { data: cfgTaxa } = await supabase

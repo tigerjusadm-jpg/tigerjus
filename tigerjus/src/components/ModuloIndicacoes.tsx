@@ -8,7 +8,7 @@ export default function ModuloIndicacoes({ adminId }: { adminId?: string }) {
   const [dados, setDados] = useState<any>(null)
   const [loading, setLoading] = useState(true)
   const [erro, setErro] = useState('')
-  const [aba, setAba] = useState<'ranking' | 'extrato'>('ranking')
+  const [aba, setAba] = useState<'ranking' | 'extrato' | 'alertas'>('ranking')
   const [filtroTipo, setFiltroTipo] = useState('')
   const [busca, setBusca] = useState('')
 
@@ -106,6 +106,7 @@ export default function ModuloIndicacoes({ adminId }: { adminId?: string }) {
       <div style={{ display: 'flex', gap: 8, marginBottom: 14, flexWrap: 'wrap', alignItems: 'center' }}>
         <button onClick={() => setAba('ranking')} style={{ ...inp, background: aba === 'ranking' ? '#D4A843' : 'transparent', color: aba === 'ranking' ? '#000' : '#fff', fontWeight: 700, cursor: 'pointer' }}>Ranking de indicadores</button>
         <button onClick={() => setAba('extrato')} style={{ ...inp, background: aba === 'extrato' ? '#D4A843' : 'transparent', color: aba === 'extrato' ? '#000' : '#fff', fontWeight: 700, cursor: 'pointer' }}>Extrato global</button>
+        <button onClick={() => setAba('alertas')} style={{ ...inp, background: aba === 'alertas' ? '#D4A843' : 'transparent', color: aba === 'alertas' ? '#000' : '#fff', fontWeight: 700, cursor: 'pointer' }}>🛡️ Alertas antifraude{(dados?.alertas?.length || 0) > 0 ? ` (${dados.alertas.length})` : ''}</button>
         <input placeholder="🔎 buscar nome/e-mail" value={busca} onChange={e => setBusca(e.target.value)} style={{ ...inp, flex: 1, minWidth: 160 }} />
         {aba === 'extrato' && (
           <select value={filtroTipo} onChange={e => setFiltroTipo(e.target.value)} style={inp}>
@@ -155,6 +156,28 @@ export default function ModuloIndicacoes({ adminId }: { adminId?: string }) {
                   <td style={{ ...td, whiteSpace: 'nowrap' }}>{tipoLabel[t.tipo] || t.tipo}</td>
                   <td style={{ ...td, fontSize: 12, color: '#aaa' }}>{t.tipo === 'comissao' && t.indicado_nome ? `de ${t.indicado_nome} (${t.percentual_aplicado}% de ${fmt(t.valor_liquido)})` : (t.descricao || '')}</td>
                   <td style={{ ...td, fontWeight: 800, whiteSpace: 'nowrap', color: Number(t.valor) >= 0 ? '#4caf7d' : '#e8621a' }}>{Number(t.valor) >= 0 ? '+' : ''}{fmt(Number(t.valor))}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      {/* ALERTAS ANTIFRAUDE */}
+      {aba === 'alertas' && (
+        <div style={{ ...card, overflowX: 'auto' }}>
+          <p style={{ fontSize: 12, color: '#888', marginTop: 0 }}>Indicações bloqueadas automaticamente no cadastro (código inexistente, fora do prazo de 7 dias, mesmo e-mail/WhatsApp) e comissões retidas no pagamento. Nada é creditado nesses casos; se for legítimo, use o ajuste manual de saldo.</p>
+          <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: 720 }}>
+            <thead><tr><th style={th}>Data</th><th style={th}>Tipo</th><th style={th}>Indicado</th><th style={th}>Indicador / código</th><th style={th}>Motivo</th></tr></thead>
+            <tbody>
+              {(dados?.alertas || []).length === 0 && <tr><td style={td} colSpan={5}><span style={{ color: '#888' }}>Nenhum alerta. ✓</span></td></tr>}
+              {(dados?.alertas || []).map((a: any) => (
+                <tr key={a.id}>
+                  <td style={{ ...td, whiteSpace: 'nowrap' }}>{new Date(a.created_at).toLocaleString('pt-BR')}</td>
+                  <td style={{ ...td, whiteSpace: 'nowrap' }}>{a.action_type === 'indicacao_suspeita' ? 'Comissão retida' : 'Indicação bloqueada'}</td>
+                  <td style={td}>{a.indicado_nome}</td>
+                  <td style={td}>{a.indicador_nome}</td>
+                  <td style={{ ...td, color: '#e8621a', fontWeight: 700 }}>{a.metadata?.motivo || '—'}</td>
                 </tr>
               ))}
             </tbody>

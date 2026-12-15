@@ -24,6 +24,20 @@ const PALETAS: [string, string, string, 'M' | 'F'][] = [
 export const TIGER_IDS = PALETAS.map((_, i) => 'tiger_' + String(i).padStart(2, '0'))
 export function isTigerId(v?: string | null): boolean { return !!v && /^tiger_\d{2}$/.test(v) }
 
+// ── Avatares 3D (5 masculinos, 5 femininos, 5 tigres) ──
+// Arquivos esperados em /public/avatares/<id>.webp (512×512). Enquanto não chegarem,
+// AV3D_DISPONIVEIS fica false e a galeria mostra os tigres desenhados atuais.
+export const AV3D_DISPONIVEIS = false
+export const AV3D_GRUPOS: { titulo: string; ids: string[] }[] = [
+  { titulo: 'Masculinos', ids: ['av3d_m1', 'av3d_m2', 'av3d_m3', 'av3d_m4', 'av3d_m5'] },
+  { titulo: 'Femininos', ids: ['av3d_f1', 'av3d_f2', 'av3d_f3', 'av3d_f4', 'av3d_f5'] },
+  { titulo: 'Tigres', ids: ['av3d_t1', 'av3d_t2', 'av3d_t3', 'av3d_t4', 'av3d_t5'] },
+]
+export function isAv3dId(v?: string | null): boolean { return !!v && /^av3d_[mft][1-5]$/.test(v) }
+export function isFotoUrl(v?: string | null): boolean { return !!v && /^https:\/\/[^\s]+\/tigerjus-assets\/avatars\//.test(v) }
+/** true para qualquer avatar que o TigerAvatar sabe desenhar (tigre desenhado, 3D ou foto do aluno) */
+export function isAvatarValido(v?: string | null): boolean { return isTigerId(v) || isAv3dId(v) || isFotoUrl(v) }
+
 function svgTigre(idx: number, u: string): string {
   const [fur, shade, ear, vibe] = PALETAS[idx] || PALETAS[0]
   const cilios = vibe === 'F'
@@ -64,6 +78,10 @@ function svgTigre(idx: number, u: string): string {
 export function TigerAvatar({ id, size = 40 }: { id?: string | null; size?: number }) {
   const raw = useId()
   const u = raw.replace(/[^a-zA-Z0-9]/g, '')
+  if (isAv3dId(id) || isFotoUrl(id)) {
+    const src = isAv3dId(id) ? `/avatares/${id}.webp` : (id as string)
+    return <img src={src} alt="" width={size} height={size} loading="lazy" decoding="async" style={{ width: size, height: size, objectFit: 'cover', display: 'inline-block', flexShrink: 0, borderRadius: '50%' }} />
+  }
   const idx = isTigerId(id) ? parseInt((id as string).slice(6), 10) : 0
   return <span style={{ width: size, height: size, display: 'inline-block', lineHeight: 0, flexShrink: 0 }} dangerouslySetInnerHTML={{ __html: svgTigre(idx, u) }} />
 }

@@ -1,6 +1,7 @@
 'use client'
 // Toca do Tigre — central dos agentes de e-mail do TigerJus (admin).
 import { useEffect, useState } from 'react'
+import AvisoSino from '@/components/tigre/AvisoSino'
 import { supabase } from '@/lib/supabase'
 import { AGENTES_TOCA, TIGRE_CENTRAL, type AgenteToca } from '@/lib/tocaAgentes'
 
@@ -157,6 +158,9 @@ export default function ModuloTocaDoTigre() {
           </div>
         </div>
       </div>
+
+      {/* ── Aviso no sino (notificações dentro da plataforma) ── */}
+      <AvisoSino />
 
       {/* ── Teste de envio ── */}
       <div style={{ background: '#1a1a1a', border: '1px solid rgba(212,168,67,.15)', borderRadius: 14, padding: 18, marginBottom: 24, display: 'flex', alignItems: 'center', gap: 16, flexWrap: 'wrap' }}>
