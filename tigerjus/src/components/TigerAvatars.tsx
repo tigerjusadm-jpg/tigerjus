@@ -27,7 +27,7 @@ export function isTigerId(v?: string | null): boolean { return !!v && /^tiger_\d
 // ── Avatares 3D (5 masculinos, 5 femininos, 5 tigres) ──
 // Arquivos esperados em /public/avatares/<id>.webp (512×512). Enquanto não chegarem,
 // AV3D_DISPONIVEIS fica false e a galeria mostra os tigres desenhados atuais.
-export const AV3D_DISPONIVEIS = false
+export const AV3D_DISPONIVEIS = true
 export const AV3D_GRUPOS: { titulo: string; ids: string[] }[] = [
   { titulo: 'Masculinos', ids: ['av3d_m1', 'av3d_m2', 'av3d_m3', 'av3d_m4', 'av3d_m5'] },
   { titulo: 'Femininos', ids: ['av3d_f1', 'av3d_f2', 'av3d_f3', 'av3d_f4', 'av3d_f5'] },
