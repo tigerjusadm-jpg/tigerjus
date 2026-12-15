@@ -9,6 +9,13 @@ type Envio = {
   tipo: string; agente: string | null; status: 'enviado' | 'erro' | 'ignorado'; erro: string | null
 }
 
+type EstadoAgente = { slug: string; ativo: boolean; ultima_execucao: string | null; ultimo_resultado: { enviados?: number } | null }
+
+function confirmarExecucao(slug: string) {
+  // window.confirm bloqueia a aba; aqui é ação manual e rara do admin.
+  return typeof window !== 'undefined' && window.confirm(`Enviar AGORA os e-mails do agente "${slug}" para os alunos reais?`)
+}
+
 const VERDE = '#34d399'
 const OURO = '#D4A843'
 
@@ -40,6 +47,49 @@ export default function ModuloTocaDoTigre() {
   const [carregando, setCarregando] = useState(true)
   const [enviando, setEnviando] = useState(false)
   const [msg, setMsg] = useState<{ ok: boolean; txt: string } | null>(null)
+  const [estado, setEstado] = useState<Record<string, EstadoAgente>>({})
+  const [ocupado, setOcupado] = useState<string>('')
+  const [avisoAgente, setAvisoAgente] = useState<Record<string, { ok: boolean; txt: string }>>({})
+
+  const token = async () => (await supabase.auth.getSession()).data.session?.access_token || ''
+
+  const carregarAgentes = async () => {
+    const res = await fetch('/api/admin/toca', { headers: { Authorization: `Bearer ${await token()}` } })
+    const d = await res.json().catch(() => ({}))
+    const m: Record<string, EstadoAgente> = {}
+    for (const a of (d.agentes || []) as EstadoAgente[]) m[a.slug] = a
+    setEstado(m)
+  }
+  useEffect(() => { carregarAgentes() }, [])
+
+  const acaoAgente = async (slug: string, acao: 'ligar' | 'desligar' | 'previa' | 'simular' | 'executar') => {
+    if (acao === 'executar' && !confirmarExecucao(slug)) return
+    setOcupado(slug + acao)
+    try {
+      const res = await fetch('/api/admin/toca', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${await token()}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ slug, acao }),
+      })
+      const d = await res.json().catch(() => ({}))
+      let txt = ''
+      if (!res.ok) txt = d.error || 'Falha.'
+      else if (acao === 'ligar') txt = 'Agente ligado. Ele roda sozinho no próximo horário agendado.'
+      else if (acao === 'desligar') txt = 'Agente desligado.'
+      else if (acao === 'previa') txt = `Prévia enviada para ${d.para}.`
+      else if (acao === 'simular') txt = d.planejados
+        ? `Hoje receberiam ${d.planejados}: ${(d.destinatarios || []).join(', ')}` + (d.ignorados ? ` (${d.ignorados} pulados pela regra de 1 e-mail por dia)` : '')
+        : 'Hoje ninguém se encaixa nesse agente.'
+      else if (acao === 'executar') txt = `Enviados: ${d.enviados} · pulados: ${d.ignorados} · erros: ${d.erros}`
+      setAvisoAgente(v => ({ ...v, [slug]: { ok: res.ok, txt } }))
+    } catch {
+      setAvisoAgente(v => ({ ...v, [slug]: { ok: false, txt: 'Erro de conexão.' } }))
+    } finally {
+      setOcupado('')
+      carregarAgentes()
+      if (acao === 'previa' || acao === 'executar') carregar()
+    }
+  }
 
   const carregar = async () => {
     setCarregando(true)
@@ -74,7 +124,8 @@ export default function ModuloTocaDoTigre() {
 
   const enviados = envios.filter(e => e.status === 'enviado').length
   const erros = envios.filter(e => e.status === 'erro').length
-  const ativos = AGENTES_TOCA.filter(a => a.status === 'ativo').length
+  const statusDe = (a: AgenteToca): AgenteToca['status'] => a.implementado ? (estado[a.slug]?.ativo ? 'ativo' : 'desligado') : a.status
+  const ativos = AGENTES_TOCA.filter(a => statusDe(a) === 'ativo').length
 
   return (
     <div>
@@ -128,10 +179,20 @@ export default function ModuloTocaDoTigre() {
       <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: 2, color: '#555', marginBottom: 12 }}>AGENTES DA SELVA</div>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(240px, 1fr))', gap: 14, marginBottom: 32 }}>
         {AGENTES_TOCA.map(a => {
-          const st = STATUS_INFO[a.status]
+          const status = statusDe(a)
+          const st = STATUS_INFO[status]
+          const ex = estado[a.slug]
+          const aviso = avisoAgente[a.slug]
+          const btn = (label: string, acao: 'ligar' | 'desligar' | 'previa' | 'simular' | 'executar', cor = '#888') => (
+            <button key={acao} onClick={() => acaoAgente(a.slug, acao)} disabled={!!ocupado} style={{
+              background: 'transparent', color: cor, border: `1px solid ${cor}55`, borderRadius: 8,
+              padding: '5px 9px', fontSize: 11, fontWeight: 700, cursor: ocupado ? 'wait' : 'pointer',
+              opacity: ocupado && ocupado !== a.slug + acao ? 0.5 : 1,
+            }}>{ocupado === a.slug + acao ? '…' : label}</button>
+          )
           return (
-            <div key={a.slug} style={{ background: '#151515', border: `1px solid ${a.status === 'ativo' ? VERDE + '55' : 'rgba(255,255,255,.07)'}`, borderRadius: 14, padding: 16, display: 'flex', gap: 14, alignItems: 'flex-start' }}>
-              <Avatar src={a.imagem} alt={a.nome} size={64} cor={a.status === 'desligado' ? '#4b5563' : VERDE} />
+            <div key={a.slug} style={{ background: '#151515', border: `1px solid ${status === 'ativo' ? VERDE + '55' : 'rgba(255,255,255,.07)'}`, borderRadius: 14, padding: 16, display: 'flex', gap: 14, alignItems: 'flex-start' }}>
+              <Avatar src={a.imagem} alt={a.nome} size={64} cor={status === 'ativo' ? VERDE : a.implementado ? '#f59e0b' : '#4b5563'} />
               <div style={{ flex: 1, minWidth: 0 }}>
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 4 }}>
                   <span style={{ fontSize: 15, fontWeight: 800, color: '#fff' }}>{a.emoji} {a.nome}</span>
@@ -139,6 +200,18 @@ export default function ModuloTocaDoTigre() {
                 </div>
                 <div style={{ fontSize: 12, color: '#bbb', lineHeight: 1.45, marginBottom: 6 }}>{a.missao}</div>
                 <div style={{ fontSize: 11, color: '#666' }}>⏱ {a.quando}</div>
+                {a.implementado && ex?.ultima_execucao && (
+                  <div style={{ fontSize: 11, color: '#666', marginTop: 2 }}>Última execução: {quando(ex.ultima_execucao)} · {ex.ultimo_resultado?.enviados ?? 0} enviados</div>
+                )}
+                {a.implementado && (
+                  <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 10 }}>
+                    {status === 'ativo' ? btn('Desligar', 'desligar', '#f87171') : btn('Ligar', 'ligar', VERDE)}
+                    {btn('Prévia no meu e-mail', 'previa', OURO)}
+                    {btn('Quem recebe hoje?', 'simular')}
+                    {status === 'ativo' && btn('Enviar agora', 'executar', '#60a5fa')}
+                  </div>
+                )}
+                {aviso && <div style={{ fontSize: 11, marginTop: 8, color: aviso.ok ? '#a7f3d0' : '#f87171', lineHeight: 1.4 }}>{aviso.txt}</div>}
               </div>
             </div>
           )
