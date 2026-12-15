@@ -15,6 +15,7 @@ import ModuloFlashcards from '@/components/ModuloFlashcards'
 import ModuloPlanos from '@/components/ModuloPlanos'
 import ModuloIndicacoes from '@/components/ModuloIndicacoes'
 import ModuloDepoimentos from '@/components/ModuloDepoimentos'
+import ModuloTocaDoTigre from '@/components/ModuloTocaDoTigre'
 
 // ─── Seção Overview ───────────────────────────────────────────────────────────
 
@@ -114,6 +115,7 @@ function renderSection(section: AdminSection | string, adminId?: string) {
   switch (section) {
     case 'overview':    return <SectionOverview />
     case 'marketing':   return <AdminAnalytics />
+    case 'toca':        return <ModuloTocaDoTigre />
     case 'resumos':     return <ModuloResumos adminId={adminId} />
     case 'usuarios':    return <ModuloUsuarios adminId={adminId} />
     case 'questoes':    return <ModuloQuestoes adminId={adminId} />

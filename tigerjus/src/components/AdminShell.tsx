@@ -30,6 +30,7 @@ export type AdminSection =
   | 'indicacoes'
   | 'settings'
   | 'depoimentos'
+  | 'toca'
 
 interface SettingsCtx {
   settings: AppSetting[]
@@ -123,6 +124,7 @@ function AdminUIProvider({ children }: { children: ReactNode }) {
 const CMD_ITEMS: { label: string; icon: string; section?: AdminSection; action?: string }[] = [
   { label: 'Dashboard',        icon: '🏠', section: 'overview'   },
   { label: 'Marketing / Analytics', icon: '📊', section: 'marketing' },
+  { label: 'Toca do Tigre',    icon: '🐯', section: 'toca'       },
   { label: 'Usuários',         icon: '👥', section: 'usuarios'   },
   { label: 'Questões',         icon: '📝', section: 'questoes'   },
   { label: 'Simulados',        icon: '📋', section: 'simulados'  },
@@ -197,6 +199,7 @@ function CommandPalette() {
 const NAV_ITEMS: { label: string; icon: string; section?: AdminSection; href?: string; group: string }[] = [
   { label: 'Dashboard',     icon: '🏠', section: 'overview',   group: 'principal' },
   { label: 'Marketing',     icon: '📊', section: 'marketing',  group: 'principal' },
+  { label: 'Toca do Tigre', icon: '🐯', section: 'toca',       group: 'principal' },
   { label: 'Usuários',      icon: '👥', section: 'usuarios',   group: 'conteudo'  },
   { label: 'Questões',      icon: '📝', section: 'questoes',   group: 'conteudo'  },
   { label: 'Simulados',     icon: '📋', section: 'simulados',  group: 'conteudo'  },
@@ -291,7 +294,7 @@ function Topbar({ adminEmail }: { adminEmail: string }) {
     overview:'Dashboard', marketing:'Inteligência de Marketing', usuarios:'Usuários', questoes:'Questões',
     simulados:'Simulados', flashcards:'Flashcards', resumos:'Resumos',
     media:'Media Library', banners:'Central de Banners', planos:'Planos',
-    settings:'Configurações', depoimentos:'Depoimentos', indicacoes:'Indicações',
+    settings:'Configurações', depoimentos:'Depoimentos', indicacoes:'Indicações', toca:'Toca do Tigre',
   }
   const handleLogout = async () => {
     await supabase.auth.signOut()
