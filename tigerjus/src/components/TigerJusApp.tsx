@@ -729,6 +729,15 @@ function DashHome({ profile, onNav, onMini, showUpgrade, isPago, canAccessPremiu
   const discCounts = useDisciplineCounts()
   const { settings: dashSettings } = useAppSettings()
   const [depoOpen, setDepoOpen] = useState(false)
+  // Próximo Exame de Ordem (1ª fase ainda não aplicada), lido de calendario_oab — evita número fixo no texto do Radar.
+  const [proximoExame, setProximoExame] = useState<number|null>(null)
+  useEffect(()=>{(async()=>{
+    try{
+      const hoje=new Date().toISOString().slice(0,10)
+      const{data}=await supabase.from('calendario_oab').select('numero_exame').eq('status','ativo').gte('data_prova_1fase',hoje).order('data_prova_1fase',{ascending:true}).limit(1)
+      if(data&&data.length)setProximoExame(Number(data[0].numero_exame))
+    }catch{}
+  })()},[])
   // Aproveitamento recente (7 dias): "momento atual", calculado no servidor a partir do xp_historico.
   const [recente7, setRecente7] = useState<{corretas:number,total:number,taxa:number|null}|null>(null)
   useEffect(()=>{
@@ -839,7 +848,7 @@ function DashHome({ profile, onNav, onMini, showUpgrade, isPago, canAccessPremiu
           <div style={{fontSize:16,fontWeight:700,flex:1}}>Radar TigerJus</div>
           {canAccessElite?<div style={{fontSize:9,fontWeight:800,letterSpacing:'1.5px',textTransform:'uppercase',background:'rgba(76,175,125,0.15)',border:'1px solid rgba(76,175,125,0.3)',color:'var(--success)',padding:'4px 10px',borderRadius:100}}>✓ ATIVO — CLIQUE</div>:<div style={{fontSize:9,fontWeight:800,letterSpacing:'1.5px',textTransform:'uppercase',background:'rgba(232,98,26,0.1)',border:'1px solid rgba(232,98,26,0.25)',color:'var(--orange)',padding:'4px 10px',borderRadius:100}}>🔒 Elite</div>}
         </div>
-        <div style={{fontSize:13,color:'var(--text-muted)'}}>{canAccessElite?'Veja os 6 temas com maior probabilidade de cair no 47º Exame OAB →':'Exclusivo Elite — os temas com maior probabilidade de cair na próxima OAB.'}</div>
+        <div style={{fontSize:13,color:'var(--text-muted)'}}>{canAccessElite?`Veja os 6 temas com maior probabilidade de cair no ${proximoExame?proximoExame+'º Exame OAB':'próximo Exame OAB'} →`:'Exclusivo Elite — os temas com maior probabilidade de cair na próxima OAB.'}</div>
       </div>
       {/* ── BOTÃO INDICAR AMIGOS — sempre visível ─────────────── */}
       <div
