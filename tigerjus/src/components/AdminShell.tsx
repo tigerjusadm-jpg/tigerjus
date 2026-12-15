@@ -28,6 +28,7 @@ export type AdminSection =
   | 'media'
   | 'planos'
   | 'indicacoes'
+  | 'atualizacoes'
   | 'settings'
   | 'depoimentos'
   | 'toca'
@@ -131,6 +132,7 @@ const CMD_ITEMS: { label: string; icon: string; section?: AdminSection; action?:
   { label: 'Flashcards',       icon: '🃏', section: 'flashcards' },
   { label: 'Resumos',          icon: '📖', section: 'resumos'    },
   { label: 'Lei Seca',         icon: '⚡', action: 'leis'        },
+  { label: 'Atualizações jurídicas', icon: '⚖️', section: 'atualizacoes' },
   { label: 'Media Library',    icon: '🖼️', section: 'media'      },
   { label: 'Banners',          icon: '🎯', section: 'banners'    },
   { label: 'Planos',           icon: '💳', section: 'planos'     },
@@ -206,6 +208,7 @@ const NAV_ITEMS: { label: string; icon: string; section?: AdminSection; href?: s
   { label: 'Flashcards',    icon: '🃏', section: 'flashcards', group: 'conteudo'  },
   { label: 'Resumos',       icon: '📖', section: 'resumos',    group: 'conteudo'  },
   { label: 'Lei Seca',      icon: '⚡', href: '/admin/leis',   group: 'conteudo'  },
+  { label: 'Atualizações',  icon: '⚖️', section: 'atualizacoes', group: 'conteudo' },
   { label: 'Media Library', icon: '🖼️', section: 'media',      group: 'conteudo'  },
   { label: 'Banners',      icon: '🎯', section: 'banners',    group: 'conteudo'  },
   { label: 'Depoimentos',   icon: '⭐', section: 'depoimentos', group: 'conteudo'  },
@@ -294,7 +297,7 @@ function Topbar({ adminEmail }: { adminEmail: string }) {
     overview:'Dashboard', marketing:'Inteligência de Marketing', usuarios:'Usuários', questoes:'Questões',
     simulados:'Simulados', flashcards:'Flashcards', resumos:'Resumos',
     media:'Media Library', banners:'Central de Banners', planos:'Planos',
-    settings:'Configurações', depoimentos:'Depoimentos', indicacoes:'Indicações', toca:'Toca do Tigre',
+    settings:'Configurações', depoimentos:'Depoimentos', indicacoes:'Indicações', toca:'Toca do Tigre', atualizacoes:'Atualizações jurídicas',
   }
   const handleLogout = async () => {
     await supabase.auth.signOut()
