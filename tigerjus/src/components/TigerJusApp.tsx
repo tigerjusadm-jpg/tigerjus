@@ -3790,7 +3790,7 @@ export default function TigerJusApp() {
         </aside>
         )}
         <div className={`tj-app-main${PAGINAS_SEM_MENU_LATERAL.has(page)?' sem-lateral':''}`} style={{flex:1,minWidth:0,display:'flex',flexDirection:'column'}}>
-          <div style={{padding:'0 20px'}}><DashTicker/></div>
+          {page!=='comunidade'&&<div style={{padding:'0 20px'}}><DashTicker/></div>}
         {page==='dashboard'&&<DashHome profile={profile} onNav={navTo} onMini={()=>{setSimIntentMini(true);navTo('simulados')}} showUpgrade={showUpgrade} isPago={userIsPago} canAccessPremium={canAccessPremium} canAccessElite={canAccessElite} onOpenRadar={()=>setShowRadar(true)} freeQ={freeQ} freeIA={freeIA} limites={limites} onXp={handleXp}/>}
         {page==='disciplines'&&<DisciplinesPage showUpgrade={showUpgrade} profile={profile} isPago={userIsPago} canAccessPremium={canAccessPremium} podePDF={podePDF} freeQ={freeQ} setFreeQ={setFreeQ} onXp={handleXp}/>}
         {page==='quiz'&&<QuizPage freeQ={freeQ} setFreeQ={setFreeQ} showUpgrade={showUpgrade} onXp={handleXp} profile={profile} isPago={userIsPago}/>}

@@ -54,7 +54,7 @@ export default function ComunidadeChat(props: any) {
   const mencoesPend = useRef<Record<string, string>>({}) // "@primeironome" -> id
   const msgPorId = useRef<Record<string, any>>({})
 
-  function rolarFim() { requestAnimationFrame(() => fimRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' })) }
+  function rolarFim() { requestAnimationFrame(() => { const el = fimRef.current?.parentElement; if (el) el.scrollTo({ top: el.scrollHeight, behavior: 'smooth' }) }) }
 
   async function autorDe(userId: string) {
     if (cacheAutor.current[userId]) return cacheAutor.current[userId]
@@ -144,7 +144,7 @@ export default function ComunidadeChat(props: any) {
     const { error } = await supabase.from('chat_mensagens').insert(payload)
     if (error) {
       setAviso(/rápido demais|aguarde/i.test(error.message) ? 'Você está enviando rápido demais. Aguarde alguns segundos.' : 'Não foi possível enviar. Tente novamente.')
-    } else { setTexto(''); setReplyTo(null); mencoesPend.current = {}; setDiscNova('') }
+    } else { setTexto(''); setReplyTo(null); mencoesPend.current = {}; setDiscNova(''); if (inputRef.current) inputRef.current.style.height = 'auto' }
     setEnviando(false)
   }
 
@@ -207,52 +207,49 @@ export default function ComunidadeChat(props: any) {
     </div>
   )
 
+  // separador de data no estilo de app de conversa
+  const rotuloDia = (iso: string) => {
+    const d = new Date(iso); const hoje = new Date(); const ontem = new Date(Date.now() - 86400000)
+    if (d.toDateString() === hoje.toDateString()) return 'Hoje'
+    if (d.toDateString() === ontem.toDateString()) return 'Ontem'
+    return d.toLocaleDateString('pt-BR', { day: '2-digit', month: 'short' })
+  }
+  const visiveis = msgs.filter((m: any) => !filtroDisc || m.disciplina === filtroDisc)
+  const discsUsadas = DISCIPLINAS_DUVIDA.filter(d => msgs.some((m: any) => m.disciplina === d))
+
   return (
-    <div style={{ flex: 1, display: 'flex', height: 'calc(100vh - 60px)', minHeight: 0 }}>
-      <div style={{ flex: 1, display: 'flex', flexDirection: 'column', minWidth: 0 }}>
-        <div className="tj-chat-head tj-com-topo">
-          <div className="tj-com-arte" aria-hidden="true" />
-          <div style={{ flex: 1, position: 'relative', zIndex: 1 }}>
-            <h1 className="tj-com-titulo"><TjIcon nome="usuarios" size={34} /> Comunidade</h1>
-            <p className="tj-com-sub">Estude, compartilhe, tire dúvidas<br />e evolua com outros concurseiros.</p>
-            <div className="tj-com-meta">
-              <span className="tj-com-online"><span /> {qtdOnline} online</span>
-              <span>Pro & Elite · clique num nome pra mencionar, ou numa mensagem pra responder.</span>
-            </div>
+    <div className="tj-chat-raiz">
+      <div className="tj-chat-col">
+        {/* cabeçalho compacto, como em app de conversa */}
+        <div className="tj-chat-head tj-chat-topo">
+          <div className="tj-chat-topo-arte" aria-hidden="true" />
+          <span className="tj-chat-topo-ico"><TjIcon nome="usuarios" size={24} /></span>
+          <div className="tj-chat-topo-txt">
+            <b>Comunidade Tiger</b>
+            <span><i className="tj-chat-ponto" /> {qtdOnline} online · Pro & Elite</span>
           </div>
-          <button onClick={() => setMostrarMembros(v => !v)} className="tj-com-membros"><TjIcon nome="usuarios" size={20} /> Membros</button>
+          <button onClick={() => setMostrarMembros(v => !v)} className="tj-com-membros"><TjIcon nome="usuarios" size={18} /> <span>Membros</span></button>
         </div>
 
-        <div className="tj-com-composer">
-          <span className="tj-com-eu">{isAvatarValido(profile?.avatar_url) ? <TigerAvatar id={profile.avatar_url} size={52} /> : (profile?.avatar_url ? <img src={profile.avatar_url} alt="" /> : iniciais(profile?.nome || ''))}</span>
-          <textarea ref={inputRef} value={texto}
-            onChange={e => setTexto(e.target.value.slice(0, 1000))}
-            onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); enviar() } }}
-            placeholder="Compartilhe uma dúvida, ideia ou material…" rows={1} />
-          <select className="tj-com-disc" value={discNova} onChange={e => setDiscNova(e.target.value)} aria-label="Disciplina da dúvida (opcional)" title="Marcar como dúvida de uma disciplina (opcional)">
-            <option value="">Geral</option>
-            {DISCIPLINAS_DUVIDA.map(d => <option key={d} value={d}>{d}</option>)}
-          </select>
-          <button className="tj-com-enviar" onClick={enviar} disabled={enviando || !texto.trim()} aria-label="Enviar">{enviando ? '…' : <TjIcon nome="enviar" size={22} strokeWidth={2.2} />}</button>
-        </div>
-        {aviso && <div style={{ padding: '0 20px 6px', fontSize: 12, color: 'var(--orange)' }}>{aviso}</div>}
-        {replyTo && (
-          <div style={{ margin: '0 20px 8px', padding: '6px 12px', background: 'rgba(212,168,67,0.08)', borderLeft: '3px solid var(--gold)', borderRadius: 6, fontSize: 12, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <span style={{ color: 'var(--text-muted)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>Respondendo a <b style={{ color: 'var(--gold)' }}>{replyTo.autor?.nome || 'Usuário'}</b>: {replyTo.texto}</span>
-            <button onClick={() => setReplyTo(null)} style={{ background: 'none', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', fontSize: 16 }}>×</button>
+        {discsUsadas.length > 0 && (
+          <div className="tj-com-chips" role="tablist" aria-label="Filtrar por disciplina">
+            {['', ...discsUsadas].map(d => (
+              <button key={d || 'todas'} role="tab" aria-selected={filtroDisc === d} className={filtroDisc === d ? 'ativo' : ''} onClick={() => setFiltroDisc(d)}>{d || 'Todas'}</button>
+            ))}
           </div>
         )}
 
-        <div className="tj-com-chips" role="tablist" aria-label="Filtrar por disciplina">
-          {['', ...DISCIPLINAS_DUVIDA.filter(d => msgs.some((m: any) => m.disciplina === d))].map(d => (
-            <button key={d || 'todas'} role="tab" aria-selected={filtroDisc === d} className={filtroDisc === d ? 'ativo' : ''} onClick={() => setFiltroDisc(d)}>{d || 'Todas'}</button>
-          ))}
-        </div>
-        <div className="tj-com-feed" style={{ flex: 1, overflowY: 'auto', display: 'flex', flexDirection: 'column', minHeight: 0 }}>
-          <div ref={fimRef} />
-          {carregando && <div style={{ color: 'var(--text-muted)', textAlign: 'center', marginTop: 20 }}>Carregando conversa…</div>}
-          {!carregando && msgs.length === 0 && <div style={{ color: 'var(--text-muted)', textAlign: 'center', marginTop: 30 }}>Ainda não há mensagens. Seja o primeiro a falar! 🐯</div>}
-          {[...msgs].reverse().filter((m: any) => !filtroDisc || m.disciplina === filtroDisc).map(m => {
+        {/* conversa: mais antigas em cima, novas embaixo */}
+        <div className="tj-chat-msgs">
+          {carregando && <div className="tj-chat-vazio">Carregando conversa…</div>}
+          {!carregando && visiveis.length === 0 && (
+            <div className="tj-chat-vazio">
+              <span>🐯</span>
+              <b>Comece a conversa!</b>
+              Mande uma mensagem para a turma. Toque num nome em <i>Membros</i> para mencionar alguém, ou numa mensagem para responder.
+            </div>
+          )}
+          {visiveis.map((m: any, idx: number) => {
             const meu = m.user_id === meuId
             const membroInfo = membros.find((mm: any) => mm.id === m.user_id)
             const info = meu ? { nome: profile?.nome, avatar_url: profile?.avatar_url } : (membroInfo || m.autor || cacheAutor.current[m.user_id] || {})
@@ -260,34 +257,65 @@ export default function ComunidadeChat(props: any) {
             const avatar = info?.avatar_url || null
             const meMencionou = Array.isArray(m.mencionados) && meuId && m.mencionados.includes(meuId)
             const pai = m.reply_a ? msgPorId.current[m.reply_a] : null
+            const ant = visiveis[idx - 1]
+            const novoDia = !ant || new Date(ant.criado_em).toDateString() !== new Date(m.criado_em).toDateString()
+            const mesmoAutor = !novoDia && ant && ant.user_id === m.user_id
             return (
-              <article key={m.id} className={`tj-com-post${meu ? ' meu' : ''}${meMencionou ? ' mencao' : ''}`} onClick={() => { setReplyTo(m); inputRef.current?.focus() }}>
-                <div className="tj-com-post-topo">
-                  <span className="tj-com-av">{isAvatarValido(avatar) ? <TigerAvatar id={avatar} size={56} /> : (avatar ? <img src={avatar} alt={nome} /> : iniciais(nome))}</span>
-                  <div className="tj-com-autor">
-                    <b>{meu ? 'Você' : nome}</b>
-                    <span>{meu ? 'Sua mensagem' : 'Membro Tiger'} · {hora(m.criado_em)}</span>
+              <div key={m.id}>
+                {novoDia && <div className="tj-chat-dia"><span>{rotuloDia(m.criado_em)}</span></div>}
+                <div className={`tj-chat-linha${meu ? ' meu' : ''}${mesmoAutor ? ' seguida' : ''}`}>
+                  {!meu && (
+                    <span className="tj-chat-av">{mesmoAutor ? null : (isAvatarValido(avatar) ? <TigerAvatar id={avatar} size={34} /> : (avatar ? <img src={avatar} alt={nome} /> : iniciais(nome)))}</span>
+                  )}
+                  <div className="tj-chat-bloco">
+                    <div className={`tj-chat-balao${meu ? ' meu' : ''}${meMencionou ? ' mencao' : ''}`} onClick={() => { setReplyTo(m); inputRef.current?.focus() }} title="Toque para responder">
+                      {!meu && !mesmoAutor && <b className="tj-chat-nome">{nome}</b>}
+                      {m.disciplina && <span className="tj-chat-disc">#{m.disciplina}</span>}
+                      {pai && (
+                        <div className="tj-chat-citacao">
+                          <b>{(membros.find((mm: any) => mm.id === pai.user_id)?.nome) || (pai.user_id === meuId ? 'Você' : null) || pai.autor?.nome || 'Usuário'}</b>
+                          <span>{pai.texto}</span>
+                        </div>
+                      )}
+                      {meMencionou && <span className="tj-chat-mencao">✦ você foi mencionado</span>}
+                      <span className="tj-chat-texto">{m.texto}</span>
+                      <span className="tj-chat-hora">{hora(m.criado_em)}</span>
+                    </div>
+                    {isAdmin && (
+                      <div className="tj-chat-admin">
+                        <button onClick={() => apagar(m.id)}>apagar</button>
+                        {!meu && <button onClick={() => banir(m.user_id, nome)}>banir</button>}
+                      </div>
+                    )}
                   </div>
-                  {(m as any).disciplina && <span className="tj-com-tag disc">{(m as any).disciplina}</span>}
-                  {meMencionou && <span className="tj-com-tag">✦ Você foi mencionado</span>}
                 </div>
-                {pai && (
-                  <div className="tj-com-citacao">
-                    <b>{(membros.find((mm:any)=>mm.id===pai.user_id)?.nome) || (pai.user_id===meuId?profile?.nome:null) || pai.autor?.nome || 'Usuário'}</b>
-                    <span>{pai.texto}</span>
-                  </div>
-                )}
-                <p className="tj-com-texto">{m.texto}</p>
-                <div className="tj-com-acoes" onClick={e => e.stopPropagation()}>
-                  <button onClick={() => { setReplyTo(m); inputRef.current?.focus() }}><TjIcon nome="comentar" size={20} /> Responder</button>
-                  {isAdmin && <button className="perigo" onClick={() => apagar(m.id)}>Apagar</button>}
-                  {isAdmin && !meu && <button className="perigo" onClick={() => banir(m.user_id, nome)}>Banir</button>}
-                </div>
-              </article>
+              </div>
             )
           })}
+          <div ref={fimRef} />
         </div>
-        <button className="tj-com-fab" onClick={() => { inputRef.current?.focus(); inputRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' }) }} aria-label="Nova mensagem"><TjIcon nome="mais" size={30} strokeWidth={2.4} /></button>
+
+        {/* barra de escrever, fixa embaixo */}
+        <div className="tj-chat-rodape">
+          {aviso && <div className="tj-chat-aviso">{aviso}</div>}
+          {replyTo && (
+            <div className="tj-chat-resp">
+              <span>Respondendo a <b>{replyTo.user_id === meuId ? 'você' : (replyTo.autor?.nome || membros.find((mm: any) => mm.id === replyTo.user_id)?.nome || 'Usuário')}</b>: {replyTo.texto}</span>
+              <button onClick={() => setReplyTo(null)} aria-label="Cancelar resposta">×</button>
+            </div>
+          )}
+          <div className="tj-chat-escrever">
+            <select className="tj-chat-disc-sel" value={discNova} onChange={e => setDiscNova(e.target.value)} aria-label="Marcar como dúvida de uma disciplina (opcional)" title="Marcar como dúvida de uma disciplina (opcional)">
+              <option value="">#</option>
+              {DISCIPLINAS_DUVIDA.map(d => <option key={d} value={d}>{d}</option>)}
+            </select>
+            <textarea ref={inputRef} value={texto}
+              onChange={e => { setTexto(e.target.value.slice(0, 1000)); const t = e.target; t.style.height = 'auto'; t.style.height = Math.min(t.scrollHeight, 120) + 'px' }}
+              onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); enviar() } }}
+              placeholder={discNova ? `Dúvida de ${discNova}…` : 'Mensagem…'} rows={1} />
+            <button className="tj-chat-enviar" onClick={enviar} disabled={enviando || !texto.trim()} aria-label="Enviar">{enviando ? '…' : <TjIcon nome="enviar" size={20} strokeWidth={2.3} />}</button>
+          </div>
+        </div>
       </div>
 
       {mostrarMembros && <div className="com-membros-fundo" onClick={() => setMostrarMembros(false)} aria-hidden="true" />}
