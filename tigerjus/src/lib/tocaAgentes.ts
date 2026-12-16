@@ -23,7 +23,7 @@ export const TIGRE_CENTRAL = {
 
 export const AGENTES_TOCA: AgenteToca[] = [
   { slug: 'comunicado', nome: 'Tigre · Comunicado', emoji: '🐯', imagem: '/toca/tigre.webp', status: 'desligado', implementado: true,
-    missao: 'Comunicado único para todos os alunos: "visual novo + prova do 47º Exame". Cada aluno recebe uma vez só.', quando: 'Só quando você clicar em "Enviar agora"' },
+    missao: 'Comunicado único para todos os alunos: convite para seguir o Instagram @tiger.jus. Cada aluno recebe uma vez só.', quando: 'Só quando você clicar em "Enviar agora"' },
   { slug: 'arara', nome: 'Arara', emoji: '🦜', imagem: '/toca/arara.webp', status: 'desligado', implementado: true,
     missao: 'Boas-vindas: apresenta o TigerJus e os primeiros passos.', quando: 'Dias 0, 1 e 3 após o cadastro, às 8h' },
   { slug: 'onca', nome: 'Onça', emoji: '🐆', imagem: '/toca/onca.webp', status: 'desligado', implementado: true,

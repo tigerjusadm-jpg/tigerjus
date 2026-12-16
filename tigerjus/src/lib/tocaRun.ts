@@ -581,25 +581,31 @@ async function planoLoboGuara(lista: Aluno[]): Promise<EnvioPlanejado[]> {
 // Tigre — comunicado único para todos os alunos cadastrados. Só roda quando o admin
 // clica em "Enviar agora" (não está em nenhum cron). Cada comunicado vai uma vez por aluno.
 // Para um comunicado novo, troque o ID e o texto abaixo.
-const COMUNICADO_ID = 'novidades_dez2026'
+//
+// Comunicado anterior, ainda NÃO enviado (guardado para usar depois):
+//   ID: 'novidades_dez2026'
+//   assunto: '🐯 Novidades no TigerJus: visual novo e a prova do 47º Exame'
+//   título: 'O TigerJus está de cara nova'
+//   parágrafos: 'Preparamos uma plataforma nova para você: visual renovado, mais rápida e mais bonita, no computador e no celular.'
+//     Elite: 'E a prova da 1ª fase do 47º Exame de Ordem já está liberada para você: as 80 questões, com o gabarito oficial da FGV. Faça a prova e veja como você se sairia.'
+//     demais: 'E a prova da 1ª fase do 47º Exame de Ordem já está na plataforma: as 80 questões, com o gabarito oficial da FGV, no plano Elite.'
+//     'Seu XP, seu nível e seu histórico continuam lá, esperando você.'
+//   botão: 'CONHECER O NOVO TIGERJUS' → /dashboard
+const COMUNICADO_ID = 'instagram_dez2026'
+const INSTAGRAM_URL = 'https://www.instagram.com/tiger.jus/'
 async function planoComunicado(lista: Aluno[]): Promise<EnvioPlanejado[]> {
   const tipo = `comunicado_${COMUNICADO_ID}`
   const ja = await tiposJaEnviados(lista.map(a => a.id), tipo)
-  const url = urlBase() + '/dashboard'
-  return lista.filter(a => !ja.has(`${a.id}|${tipo}`)).map(a => {
-    const elite = normalizePlano(a.plano) === 'elite'
-    return { aluno: a, tipo, assunto: '🐯 Novidades no TigerJus: visual novo e a prova do 47º Exame', conteudo: {
-      nome: a.nome, titulo: 'O TigerJus está de cara nova',
+  return lista.filter(a => !ja.has(`${a.id}|${tipo}`)).map(a => ({
+    aluno: a, tipo, assunto: '🐯 O TigerJus chegou ao Instagram: siga @tiger.jus', conteudo: {
+      nome: a.nome, titulo: 'Siga o TigerJus no Instagram',
       paragrafos: [
-        'Preparamos uma plataforma nova para você: visual renovado, mais rápida e mais bonita, no computador e no celular.',
-        elite
-          ? 'E a prova da 1ª fase do 47º Exame de Ordem já está liberada para você: as 80 questões, com o gabarito oficial da FGV. Faça a prova e veja como você se sairia.'
-          : 'E a prova da 1ª fase do 47º Exame de Ordem já está na plataforma: as 80 questões, com o gabarito oficial da FGV, no plano Elite.',
-        'Seu XP, seu nível e seu histórico continuam lá, esperando você.',
+        'O TigerJus agora está no Instagram: @tiger.jus.',
+        'Lá você vai encontrar dicas rápidas para a 1ª fase da OAB, questões comentadas e as novidades da plataforma em primeira mão.',
+        'Siga o perfil e faça parte da Selva TigerJus. Cada dica a mais é um passo a mais rumo à aprovação.',
       ],
-      botao: { texto: 'CONHECER O NOVO TIGERJUS', url },
-    } }
-  })
+      botao: { texto: 'SEGUIR @TIGER.JUS', url: INSTAGRAM_URL },
+    } }))
 }
 
 export async function planejar(agente: SlugAgente, opcoes: { forcar?: boolean } = {}): Promise<EnvioPlanejado[]> {
