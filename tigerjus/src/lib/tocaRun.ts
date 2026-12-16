@@ -15,10 +15,10 @@
 
 import { supabaseAdmin } from '@/lib/supabase'
 import { enviarEmail, urlBase, type ConteudoEmail } from '@/lib/email'
-import { getNivelByXp, getNextNivel } from '@/lib/planos'
+import { getNivelByXp, getNextNivel, normalizePlano } from '@/lib/planos'
 
-export type SlugAgente = 'arara' | 'onca' | 'coruja' | 'elefante' | 'aguia' | 'beija-flor' | 'tucano' | 'jacare' | 'macaco'
-export const AGENTES_IMPLEMENTADOS: SlugAgente[] = ['arara', 'onca', 'coruja', 'elefante', 'aguia', 'beija-flor', 'tucano', 'jacare', 'macaco']
+export type SlugAgente = 'arara' | 'onca' | 'coruja' | 'elefante' | 'aguia' | 'beija-flor' | 'tucano' | 'jacare' | 'macaco' | 'lobo-guara'
+export const AGENTES_IMPLEMENTADOS: SlugAgente[] = ['arara', 'onca', 'coruja', 'elefante', 'aguia', 'beija-flor', 'tucano', 'jacare', 'macaco', 'lobo-guara']
 
 const ASSINATURA: Record<SlugAgente, { emoji: string; nome: string }> = {
   arara: { emoji: '🦜', nome: 'Arara' },
@@ -30,6 +30,7 @@ const ASSINATURA: Record<SlugAgente, { emoji: string; nome: string }> = {
   tucano: { emoji: '🪶', nome: 'Tucano' },
   jacare: { emoji: '🐊', nome: 'Jacaré' },
   macaco: { emoji: '🐒', nome: 'Macaco' },
+  'lobo-guara': { emoji: '🐺', nome: 'Lobo-guará' },
 }
 
 /** Avisos de serviço: não respeitam a regra das 20 h nem o opt-out de marketing. */
@@ -533,6 +534,49 @@ async function planoMacaco(): Promise<EnvioPlanejado[]> {
   } }]
 }
 
+// Lobo-guará — convite para migrar ao Elite (Gratuito, Start e Pro).
+// Alunos ativos (acessaram nos últimos 14 dias), conta com 3+ dias; no máximo 1 a cada 15 dias.
+async function planoLoboGuara(lista: Aluno[]): Promise<EnvioPlanejado[]> {
+  const hoje = hojeUTC()
+  const alvo = lista.filter(a => normalizePlano(a.plano) !== 'elite' && a.ultimo_acesso
+    && diasEntre(a.ultimo_acesso, hoje) <= 14 && diasEntre(a.created_at.slice(0, 10), hoje) >= 3)
+  if (!alvo.length) return []
+  const db = supabaseAdmin()
+  const ids = alvo.map(a => a.id)
+  const { data: env } = await db.from('email_envios').select('user_id')
+    .in('user_id', ids).eq('status', 'enviado').like('tipo', 'upgrade_elite_%')
+    .gte('created_at', new Date(Date.now() - 15 * 86_400_000).toISOString())
+  const recentes = new Set((env || []).map(r => String(r.user_id)))
+  const { data: pagos } = await db.from('assinaturas').select('user_id')
+    .in('user_id', ids).eq('status', 'ativo').gt('fim', new Date().toISOString())
+  const comPeriodoPago = new Set((pagos || []).map(r => String(r.user_id)))
+  const perf = await desempenho(ids, new Date(Date.now() - 30 * 86_400_000).toISOString())
+  const url = `${urlBase()}/checkout?plan=elite`
+  const out: EnvioPlanejado[] = []
+  for (const a of alvo) {
+    if (recentes.has(a.id)) continue
+    const plano = normalizePlano(a.plano)
+    const nome = nomePlano(plano)
+    const fraca = pior(perf.get(a.id))
+    const paragrafos = [
+      plano === 'gratuito'
+        ? 'Você já conhece o TigerJus no plano gratuito. No Elite você destrava a plataforma inteira, sem limites de questões.'
+        : `Você já é Tiger ${nome}. Falta um passo para ter o TigerJus completo: o plano Elite.`,
+      'No Elite você tem a IA TIGER exclusiva (tira dúvidas, explica artigos e mostra por que você errou, com a fonte oficial), o Radar OAB com a incidência histórica de cada tema, a Lei Seca de memorização, os simulados oficiais até o 46º Exame e flashcards de todas as disciplinas.',
+      fraca
+        ? `No último mês você acertou ${pct(fraca.acertos, fraca.total)}% em ${fraca.disciplina}. É aí que a IA TIGER faz diferença: pergunte por que a alternativa está errada e veja o artigo da lei na hora.`
+        : 'Na reta da OAB, entender o porquê de cada erro vale mais do que responder mais questões. É isso que a IA TIGER faz por você.',
+      'Elite: R$ 24,99 por mês, via Pix, sem renovação automática.' + (comPeriodoPago.has(a.id)
+        ? ` Os dias que ainda faltam no seu plano ${nome} viram dias a mais no Elite.`
+        : ''),
+    ]
+    out.push({ aluno: a, tipo: `upgrade_elite_${hoje}`,
+      assunto: plano === 'gratuito' ? '🐺 Destrave o TigerJus completo: conheça o Elite' : `🐺 Do ${nome} para o Elite: a IA TIGER está esperando você`,
+      conteudo: { nome: a.nome, titulo: 'Vire Elite e estude com a IA TIGER', paragrafos, botao: { texto: 'QUERO SER ELITE', url } } })
+  }
+  return out
+}
+
 export async function planejar(agente: SlugAgente, opcoes: { forcar?: boolean } = {}): Promise<EnvioPlanejado[]> {
   if (agente === 'macaco') return planoMacaco()
   const lista = await alunos()
@@ -543,6 +587,7 @@ export async function planejar(agente: SlugAgente, opcoes: { forcar?: boolean } 
   if (agente === 'beija-flor') return planoBeijaFlor(lista)
   if (agente === 'tucano') return planoTucano(lista)
   if (agente === 'jacare') return planoJacare(lista, opcoes.forcar)
+  if (agente === 'lobo-guara') return planoLoboGuara(lista)
   return planoElefante(lista, opcoes.forcar)
 }
 
@@ -601,6 +646,7 @@ export async function enviarPrevia(agente: SlugAgente, para: string, adminId: st
   if (agente === 'coruja') plano = await planoCoruja([exemplo])
   if (agente === 'onca') plano = await planoOnca([{ ...exemplo, ultimo_acesso: new Date(Date.now() - 3 * 86_400_000).toISOString().slice(0, 10) }])
   if (agente === 'beija-flor') plano = await planoBeijaFlor([{ ...exemplo, id: '00000000-0000-0000-0000-000000000000', streak: 0, xp: 4200 }])
+  if (agente === 'lobo-guara') plano = await planoLoboGuara([{ ...exemplo, id: '00000000-0000-0000-0000-000000000000', plano: 'pro', created_at: new Date(Date.now() - 30 * 86_400_000).toISOString() }])
   if (agente === 'tucano') plano = await planoTucano([{ ...exemplo, id: '00000000-0000-0000-0000-000000000000', referral_code: 'EXEMPLO1', created_at: new Date(Date.now() - 30 * 86_400_000).toISOString() }])
   if (agente === 'jacare') plano = await planoJacare([
     { ...exemplo, id: 'x1', xp: 52300 }, { ...exemplo, id: '00000000-0000-0000-0000-000000000000', xp: 47850 }, { ...exemplo, id: 'x3', xp: 41000 },

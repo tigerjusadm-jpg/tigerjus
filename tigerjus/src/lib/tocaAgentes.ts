@@ -40,6 +40,6 @@ export const AGENTES_TOCA: AgenteToca[] = [
     missao: 'Desafio de Mestre: posição no ranking e desafio da semana para quem já é Mestre TigerJus.', quando: 'Quarta-feira, às 8h' },
   { slug: 'macaco', nome: 'Macaco', emoji: '🐒', imagem: '/toca/macaco.webp', status: 'desligado', implementado: true,
     missao: 'Vigia da IA: relatório ao administrador com perguntas, custo e alunos perto do teto.', quando: 'Todo dia, às 8h (só se houve uso)' },
-  { slug: 'lobo-guara', nome: 'Lobo-guará', emoji: '🐺', imagem: '/toca/lobo-guara.webp', status: 'desligado',
-    missao: 'Conversão: convida alunos gratuitos para o premium.', quando: 'Desligado até começar as vendas' },
+  { slug: 'lobo-guara', nome: 'Lobo-guará', emoji: '🐺', imagem: '/toca/lobo-guara.webp', status: 'desligado', implementado: true,
+    missao: 'Elite: convida alunos do Gratuito, Start e Pro a migrar para o Elite (IA TIGER, Radar, Lei Seca).', quando: 'Alunos ativos, 1 vez a cada 15 dias, às 8h' },
 ]
