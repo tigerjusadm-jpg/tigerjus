@@ -121,67 +121,81 @@ export function primeiroNome(nome?: string | null): string {
   return n ? n.charAt(0).toUpperCase() + n.slice(1).toLowerCase() : ''
 }
 
+// Logo oficial (mesma do site, cadastrada no admin).
+const LOGO_URL = 'https://pmzwikcwyulznulgqswy.supabase.co/storage/v1/object/public/tigerjus-assets/branding/identidade/1781620080063-logo-tigerjus-transparencia.png'
+
 export function montarEmail(c: ConteudoEmail, agora = new Date()): { html: string; text: string } {
-  // Identidade aprovada pelo Jomar (16/12/2026): tigre no topo, cartão escuro com
-  // "ESTUDE COMO UM TIGRE" em dourado e saudação só com o período ("Bom dia,").
+  // Modelo "Selva Black" aprovado pelo Jomar (16/12/2026) — padrão de todos os e-mails.
+  // Desktop: título à esquerda + tigre à direita. Celular: os dois blocos empilham.
+  // Saudação só com o período ("Bom dia,"), sem nome — decisão do Jomar.
   const saud = `${saudacao(agora)},`
   const frase = otimismoDoDia(agora)
-  const assinaturaAgente = c.agente ? `${c.agente.emoji} ${c.agente.nome}, da Toca do Tigre` : ''
-  const DOURADO = '#C8A74C'
-  const FONTE = "'Helvetica Neue',Helvetica,Arial,sans-serif"
-  const hero = `${urlBase()}/email/hero-tigre.jpg`
+  const assinaturaAgente = c.agente ? `${c.agente.nome} • Toca do Tigre` : ''
+  const assets = `${urlBase()}/email`
+  const preheader = (c.paragrafos[0] || c.titulo).slice(0, 110)
 
-  const paragrafosHtml = c.paragrafos
-    .map(p => `<p style="margin:0 0 18px;font-family:${FONTE};font-size:16px;line-height:1.65;color:#E8E8E8;">${esc(p)}</p>`)
+  const corpoHtml = c.paragrafos
+    .map(p => `<p style="margin:0 0 16px;font-size:16px;line-height:1.7;color:#e8e8dc;">${esc(p)}</p>`)
     .join('')
 
   const botaoHtml = c.botao
-    ? `<table role="presentation" cellspacing="0" cellpadding="0" border="0" style="margin:6px 0 26px;"><tr><td bgcolor="${DOURADO}" style="border-radius:10px;background:${DOURADO};">
-         <a href="${esc(c.botao.url)}" target="_blank" style="display:inline-block;padding:15px 30px;font-family:${FONTE};font-size:15px;font-weight:800;color:#141414;text-decoration:none;letter-spacing:.4px;">${esc(c.botao.texto)}</a>
-       </td></tr></table>`
+    ? `<tr><td style="padding-bottom:26px;">
+<table class="button-table" role="presentation" cellspacing="0" cellpadding="0"><tr><td align="center" bgcolor="#d7b46d" style="border-radius:6px;background:#d7b46d;">
+<a class="button-link" href="${esc(c.botao.url)}" target="_blank" style="display:inline-block;padding:15px 25px;font-size:15px;font-weight:bold;line-height:1.2;color:#18120a;text-decoration:none;letter-spacing:.3px;">${esc(c.botao.texto)}</a>
+</td></tr></table>
+</td></tr>`
     : ''
 
-  const descadastroHtml = c.linkDescadastro
-    ? `<p style="margin:16px 0 0;font-family:${FONTE};font-size:11px;line-height:1.5;color:#6E6E6E;">Você recebe este e-mail porque tem conta no TigerJus. <a href="${esc(c.linkDescadastro)}" style="color:#8A8A8A;">Não quero mais receber estes e-mails</a>.</p>`
-    : ''
+  const rodapeHtml = `Você recebeu este e-mail por ter conta no TigerJus.`
+    + (c.linkDescadastro ? `<br><a href="${esc(c.linkDescadastro)}" style="color:#dfc17b;text-decoration:none;">Não quero mais receber estes e-mails</a>` : '')
+    + `<br><span style="color:#7d7d7d;">FOCO Consultoria e Marketing - E. da Rocha · CNPJ 01.631.077/0001-22</span>`
 
-  const html = `<!DOCTYPE html>
-<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="dark"><meta name="supported-color-schemes" content="dark"><style>@media only screen and (max-width:480px){.tj-hdr{font-size:22px !important;letter-spacing:0 !important;}}</style><title>${esc(c.titulo)}</title></head>
-<body style="margin:0;padding:0;background:#131313;" bgcolor="#131313">
-<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" bgcolor="#131313" style="background:#131313;">
-<tr><td align="center" style="padding:0;">
-  <table role="presentation" width="600" cellspacing="0" cellpadding="0" border="0" bgcolor="#131313" style="width:100%;max-width:600px;background:#131313;">
-    <tr><td style="padding:0;line-height:0;font-size:0;">
-      <img src="${hero}" width="600" alt="TigerJus — Estude como um Tigre" style="display:block;width:100%;max-width:600px;height:auto;border:0;outline:none;text-decoration:none;">
-    </td></tr>
-    <tr><td style="padding:22px 20px 32px;">
-      <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" bgcolor="#1A1A1A" style="background:#1A1A1A;border:1px solid #2A2A2A;border-radius:16px;">
-        <tr><td align="center" style="padding:20px 16px 16px;border-bottom:2px solid ${DOURADO};">
-          <p class="tj-hdr" style="margin:0;font-family:${FONTE};font-size:30px;line-height:1.15;font-weight:300;letter-spacing:.5px;color:${DOURADO};">ESTUDE COMO UM TIGRE</p>
-        </td></tr>
-        <tr><td style="padding:26px 26px 6px;">
-          <p style="margin:0 0 10px;font-family:${FONTE};font-size:15px;color:#B5B5B5;">${esc(saud)}</p>
-          <h1 style="margin:0 0 22px;font-family:${FONTE};font-size:24px;line-height:1.3;font-weight:700;color:#FFFFFF;">${esc(c.titulo)}</h1>
-          ${paragrafosHtml}
-          ${botaoHtml}
-          <p style="margin:6px 0 0;font-family:${FONTE};font-size:15px;color:#E8E8E8;">Conte com a gente,</p>
-          <p style="margin:4px 0 0;font-family:${FONTE};font-size:17px;font-weight:800;letter-spacing:2.5px;color:${DOURADO};">TIGERJUS</p>
-          ${assinaturaAgente ? `<p style="margin:3px 0 0;font-family:${FONTE};font-size:12px;color:#8A8A8A;">${esc(assinaturaAgente)}</p>` : ''}
-        </td></tr>
-        <tr><td style="padding:22px 26px 24px;">
-          <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" bgcolor="#21201B" style="background:#21201B;border:1px solid #3A3424;border-radius:12px;">
-            <tr><td style="padding:14px 16px;">
-              <p style="margin:0 0 5px;font-family:${FONTE};font-size:11px;font-weight:700;letter-spacing:1.6px;color:${DOURADO};">💛 MENSAGEM DO DIA</p>
-              <p style="margin:0;font-family:${FONTE};font-size:14px;line-height:1.5;color:#DDDDDD;font-style:italic;">${esc(frase)}</p>
-            </td></tr>
-          </table>
-          ${descadastroHtml}
-        </td></tr>
-      </table>
-    </td></tr>
-  </table>
+  const html = `<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="dark"><meta name="supported-color-schemes" content="dark"><title>${esc(c.titulo)}</title>
+<style>
+@media only screen and (max-width:640px){
+ .outer{padding:0!important}.email{width:100%!important}.logo-wrap{padding:20px 24px!important}
+ .hero-table{width:100%!important}.hero-text,.hero-photo{display:block!important;width:100%!important;max-width:100%!important}
+ .hero-copy{padding:30px 24px 28px!important}.headline{font-size:31px!important;line-height:1.13!important}
+ .hero-img{width:100%!important;max-width:100%!important;height:auto!important}.body-copy{padding:30px 24px!important}
+ .footer{padding:24px!important}.button-table{width:100%!important}.button-link{display:block!important;text-align:center!important}
+}
+p{margin:0 0 16px}a{color:#dfc17b}img{display:block;border:0;outline:none;text-decoration:none}
+</style></head>
+<body style="margin:0;padding:0;background:#000000;color:#f4f2ea;font-family:Arial,Helvetica,sans-serif;" bgcolor="#000000">
+<div style="display:none;max-height:0;overflow:hidden;opacity:0;mso-hide:all;">${esc(preheader)}</div>
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0" bgcolor="#000000" style="background:#000000;"><tr><td class="outer" align="center" style="padding:24px 10px;">
+<!--[if mso]><table role="presentation" width="640" cellspacing="0" cellpadding="0"><tr><td><![endif]-->
+<table role="presentation" class="email" width="640" cellspacing="0" cellpadding="0" bgcolor="#080808" style="width:100%;max-width:640px;background:#080808;">
+<tr><td class="logo-wrap" bgcolor="#080808" style="padding:20px 36px;background:#080808;border-bottom:1px solid #6f5831;">
+<table role="presentation" cellspacing="0" cellpadding="0"><tr>
+<td valign="middle" style="padding-right:10px;"><img src="${LOGO_URL}" width="38" height="38" alt="" style="width:38px;height:38px;"></td>
+<td valign="middle" style="font-family:Georgia,'Times New Roman',serif;font-size:24px;font-weight:bold;letter-spacing:1.5px;color:#dfc17b;">TIGERJUS</td>
+</tr></table>
 </td></tr>
+<tr><td bgcolor="#080808" style="background:#080808">
+<table role="presentation" class="hero-table" width="100%" cellspacing="0" cellpadding="0" bgcolor="#080808">
+<tr><td class="hero-text" valign="middle" width="54%" style="width:54%;background:#080808">
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0"><tr><td class="hero-copy" style="padding:33px 24px 33px 36px;">
+<p style="font-size:15px;line-height:1.5;color:#d7c99e;margin:0 0 15px;">${esc(saud)}</p>
+<h1 class="headline" style="font-family:Georgia,'Times New Roman',serif;font-weight:normal;font-size:36px;color:#f4efdf;line-height:1.12;letter-spacing:-.5px;margin:0;">${esc(c.titulo)}</h1>
+<table role="presentation" cellspacing="0" cellpadding="0" style="margin-top:20px;"><tr><td width="54" height="2" bgcolor="#c3a261" style="height:2px;font-size:0;line-height:0">&nbsp;</td></tr></table>
+</td></tr></table>
+</td><td class="hero-photo" width="46%" valign="middle" style="width:46%;background:#080808">
+<img class="hero-img" src="${assets}/tiger-hero.jpg" width="294" alt="" style="width:100%;max-width:294px;height:auto;">
+</td></tr></table>
+</td></tr>
+<tr><td class="body-copy" bgcolor="#101010" style="padding:32px 36px 34px;background:#101010;border-top:1px solid #79633b;">
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0">
+<tr><td style="font-size:16px;line-height:1.7;color:#e8e8dc;padding-bottom:22px;">${corpoHtml}</td></tr>
+${botaoHtml}
+<tr><td style="font-size:15px;line-height:1.55;color:#dedede;padding-bottom:20px;">Conte com a gente,<br><b style="font-family:Georgia,'Times New Roman',serif;font-size:17px;letter-spacing:1px;color:#dfc17b;">TIGERJUS</b>${assinaturaAgente ? `<br><span style="font-size:12px;color:#a9a9a9;">${esc(assinaturaAgente)}</span>` : ''}</td></tr>
+<tr><td bgcolor="#1a1a1a" style="padding:15px 18px;background:#1a1a1a;border-left:2px solid #b89a58;font-size:14px;line-height:1.6;color:#e2d8b8;"><b style="font-size:11px;letter-spacing:1.2px;color:#dfc17b;">MENSAGEM DO DIA</b><br>${esc(frase)}</td></tr>
 </table>
+</td></tr>
+<tr><td class="footer" bgcolor="#080808" style="padding:24px 36px;border-top:1px solid #4a4430;background:#080808;color:#b5b5b5;font-size:12px;line-height:1.6;">${rodapeHtml}</td></tr>
+</table>
+<!--[if mso]></td></tr></table><![endif]--></td></tr></table>
 </body></html>`
 
   const linhas = [
