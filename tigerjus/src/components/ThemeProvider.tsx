@@ -91,7 +91,7 @@ export default function ThemeProvider({ children }: { children: React.ReactNode 
     root.style.removeProperty('--tj-bg-blur')
     root.style.removeProperty('--tj-bg-position')
 
-    if (bgType === 'color' && settings.background_color) {
+    if (bgType === 'color' && settings.background_color && CSS.supports('color', String(settings.background_color).trim())) {
       // Cor sólida — sobrescreve --tj-bg
       root.style.setProperty('--tj-bg', settings.background_color)
       root.setAttribute('data-bg-mode', 'color')
