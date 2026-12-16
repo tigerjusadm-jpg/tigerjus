@@ -34,7 +34,7 @@ type ConfigIA = {
 const CONFIG_PADRAO: ConfigIA = {
   modelo: 'claude-haiku-5-5', modeloReserva: 'claude-haiku-4-5-20251001',
   precos: { 'claude-haiku-5-5': [0.10, 0.50], 'claude-haiku-4-5-20251001': [1.00, 5.00] },
-  cambio: 5.80, tetoPct: 25, tetoGratis: 0.30, tetoDiarioGratis: 3, ritmo: 6,
+  cambio: 5.80, tetoPct: 20, tetoGratis: 0.30, tetoDiarioGratis: 3, ritmo: 6,
 }
 let cacheConfig: { t: number; c: ConfigIA } | null = null
 async function lerConfig(): Promise<ConfigIA> {

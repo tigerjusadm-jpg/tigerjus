@@ -7,9 +7,9 @@ import { supabase } from '@/lib/supabase'
 import { useAppSettings } from '@/contexts/AppSettingsContext'
 
 const PLANS: Record<string, any> = {
-  start: { name:'Tiger Start', price:'4,99', amount:4.99, color:'var(--success)', features:['50 questões por dia','20 perguntas à IA por dia','Simulados completos no estilo OAB','Flashcards + resumos rápidos'] },
-  pro:   { name:'Tiger Pro',   price:'9,99', amount:9.99, color:'var(--gold)',    features:['Banco completo de questões — todos os modos','40 perguntas à IA por dia','Resumos completos + Índice Remissivo','Exportar PDF + flashcards avançados'] },
-  elite: { name:'Tiger Elite', price:'24,99',amount:24.99,color:'var(--orange)', features:['Tudo do Pro','80 perguntas à IA por dia — o maior limite do TigerJus','Radar OAB + Lei Seca de memorização','Mini-simulados e flashcards de todas as disciplinas'] },
+  start: { name:'Tiger Start', price:'4,99', amount:4.99, color:'var(--success)', features:['50 questões por dia','Simulados completos no estilo OAB','Flashcards + resumos rápidos'] },
+  pro:   { name:'Tiger Pro',   price:'9,99', amount:9.99, color:'var(--gold)',    features:['Banco completo de questões — todos os modos','Resumos completos + Índice Remissivo','Exportar PDF + flashcards avançados'] },
+  elite: { name:'Tiger Elite', price:'24,99',amount:24.99,color:'var(--orange)', features:['Tudo do Pro','IA TigerJus — até 80 perguntas por dia','Radar OAB + Lei Seca de memorização','Mini-simulados e flashcards de todas as disciplinas'] },
 }
 
 function CheckoutContent() {

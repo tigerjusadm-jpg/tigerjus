@@ -18,7 +18,6 @@ export default function BemVindoPage() {
           <div style={{fontSize:14,fontWeight:700,color:'var(--gold)',marginBottom:20,letterSpacing:1,textTransform:'uppercase'}}>✦ O que está liberado agora:</div>
           {[
             {icon:'📝',label:'15 questões por dia'},
-            {icon:'🤖',label:'5 perguntas por dia à IA Jurídica'},
             {icon:'📋',label:'Mini-simulados de 5 questões aleatórias'},
             {icon:'🏆',label:'Acesso ao ranking geral'},
             {icon:'📚',label:'Resumos introdutórios de cada disciplina'},

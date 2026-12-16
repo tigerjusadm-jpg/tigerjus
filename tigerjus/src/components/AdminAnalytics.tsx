@@ -43,11 +43,11 @@ const TEMPLATES: Record<string, (i: any) => { assunto: string; corpo: string }> 
   }),
   lead_quente: (i) => ({
     assunto: `${primeiroNome(i.nome)}, ficou alguma dúvida sobre o plano?`,
-    corpo: `Oi ${primeiroNome(i.nome)}, tudo bem?\n\nVi que você deu uma olhada nos planos do TigerJus. Ficou alguma dúvida? Posso te explicar o que muda na prática.\n\nCom o plano pago você destrava mais questões por dia (o banco completo no Pro e no Elite), os simulados completos e de 20 a 80 perguntas por dia à IA, conforme o plano — que é o que mais ajuda na reta final.\n\nQualquer dúvida, é só responder aqui.\n\nAbraço! 🐯`,
+    corpo: `Oi ${primeiroNome(i.nome)}, tudo bem?\n\nVi que você deu uma olhada nos planos do TigerJus. Ficou alguma dúvida? Posso te explicar o que muda na prática.\n\nCom o plano pago você destrava mais questões por dia (o banco completo no Pro e no Elite), os simulados completos e, no Elite, a IA TigerJus — que é o que mais ajuda na reta final.\n\nQualquer dúvida, é só responder aqui.\n\nAbraço! 🐯`,
   }),
   power_free: (i) => ({
     assunto: `${primeiroNome(i.nome)}, você está estudando muito! 🔥`,
-    corpo: `Oi ${primeiroNome(i.nome)}, tudo bem?\n\nReparei que você tem usado bastante o TigerJus — parabéns pela constância, é isso que aprova!\n\nComo você já está usando bastante, acho que vale te contar: no plano pago você ganha mais questões por dia (o banco completo no Pro e no Elite), de 20 a 80 perguntas por dia à IA, conforme o plano, e libera os simulados completos.\n\nSe quiser, posso te explicar o que muda.\n\nBons estudos! 🐯`,
+    corpo: `Oi ${primeiroNome(i.nome)}, tudo bem?\n\nReparei que você tem usado bastante o TigerJus — parabéns pela constância, é isso que aprova!\n\nComo você já está usando bastante, acho que vale te contar: no plano pago você ganha mais questões por dia (o banco completo no Pro e no Elite), libera os simulados completos e, no Elite, a IA TigerJus.\n\nSe quiser, posso te explicar o que muda.\n\nBons estudos! 🐯`,
   }),
 }
 
@@ -66,7 +66,7 @@ const TEMPLATES_CAMPANHA: { id: string; nome: string; assunto: string; corpo: st
     corpo: 'Oi {nome}, tudo bem?\n\nO próximo Exame da OAB está se aproximando — e a diferença entre passar e repetir costuma estar nas últimas semanas de preparação.\n\nNo TigerJus você tem o Radar OAB (os temas com maior chance de cair) e os simulados completos pra treinar no ritmo da prova.\n\nVamos com tudo? 🐯' },
   { id: 'upgrade', nome: '🚀 Oferta / upgrade',
     assunto: '{nome}, destrave tudo no TigerJus',
-    corpo: 'Oi {nome}, tudo bem?\n\nVi que você está usando o TigerJus — que bom!\n\nSe quiser ir além, nos planos pagos você libera: mais questões por dia (o banco completo no Pro e no Elite), de 20 a 80 perguntas por dia à IA, simulados completos e o Radar OAB (no Elite).\n\nQualquer dúvida sobre os planos, é só responder aqui que eu te explico.\n\nAbraço! 🐯' },
+    corpo: 'Oi {nome}, tudo bem?\n\nVi que você está usando o TigerJus — que bom!\n\nSe quiser ir além, nos planos pagos você libera: mais questões por dia (o banco completo no Pro e no Elite), simulados completos e, no Elite, a IA TigerJus e o Radar OAB.\n\nQualquer dúvida sobre os planos, é só responder aqui que eu te explico.\n\nAbraço! 🐯' },
   { id: 'comunidade', nome: '💬 Chamar pra Comunidade',
     assunto: '{nome}, vem trocar ideia com a gente',
     corpo: 'Oi {nome}!\n\nVocê sabia que o TigerJus tem uma Comunidade onde os alunos trocam dúvidas e dicas em tempo real?\n\nÉ um espaço pra não estudar sozinho — tirar dúvida de matéria, compartilhar estratégia, se motivar junto.\n\nTe espero lá! 🐯' },

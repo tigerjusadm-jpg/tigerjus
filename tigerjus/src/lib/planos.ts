@@ -134,22 +134,22 @@ export function canAccess(
 // LIMITES POR PLANO (fallback local)
 // Fonte definitiva: tabela plan_settings no banco
 // Elite: IA limitada a 80/dia (fonte: LIMITES_FALLBACK, alinhado com plan_settings e /api/ia)
-// GRATUITO: 5 perguntas à IA por dia (decisão do Jomar, 15/12/2026). Start 20 · Pro 40 · Elite 80.
+// IA EXCLUSIVA DO ELITE (decisão do Jomar, 16/12/2026): Gratuito, Start e Pro = 0 · Elite 80/dia.
 // O contador de IA renova à meia-noite de Brasília (ver hojeBrasilia()).
 // mini_simulado = nº de questões do mini-simulado (curto p/ grátis, moderado p/ start)
 // ───────────────────────────────────────────────────────────────────
 
 const LIMITES_FALLBACK: Record<Plano, Limites> = {
   gratuito: {
-    questoes: 15,        ia: 5,   flashcards: 0,        mini_simulado: 5,
+    questoes: 15,        ia: 0,   flashcards: 0,        mini_simulado: 5,
     permite_pdf: false,  permite_simulado_completo: false, permite_radar: false,
   },
   start: {
-    questoes: 50,        ia: 20,  flashcards: 20,       mini_simulado: 10,
+    questoes: 50,        ia: 0,  flashcards: 20,       mini_simulado: 10,
     permite_pdf: false,  permite_simulado_completo: true,  permite_radar: false,
   },
   pro: {
-    questoes: Infinity,  ia: 40,  flashcards: 40,       mini_simulado: 15,
+    questoes: Infinity,  ia: 0,  flashcards: 40,       mini_simulado: 15,
     permite_pdf: true,   permite_simulado_completo: true,  permite_radar: false,
   },
   elite: {

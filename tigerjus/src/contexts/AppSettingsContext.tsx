@@ -157,7 +157,7 @@ const FALLBACKS: AppSettings = {
   upgrade_footer_text:  'A partir de R$1,99/mês · Cancele quando quiser',
   cta_downgrade_button: 'Continuar no plano gratuito',
   cta_upgrade_title:    'Desbloqueie o TigerJus Premium',
-  cta_upgrade_subtitle: 'Mais questões, simulados completos e de 20 a 80 perguntas por dia à IA, conforme o plano.',
+  cta_upgrade_subtitle: 'Mais questões, simulados completos e, no plano Elite, a IA TigerJus.',
   cta_upgrade_button:   'DESBLOQUEAR AGORA',
   whatsapp_url:         '',
   instagram_url:        '',
