@@ -171,8 +171,8 @@ async function planoArara(lista: Aluno[]): Promise<EnvioPlanejado[]> {
     if (etapa === 'd0') out.push({ aluno: a, tipo, assunto: '🐯 Bem-vindo à selva: seus primeiros passos no TigerJus', conteudo: {
       nome: a.nome, titulo: 'Sua jornada até a OAB começa agora',
       paragrafos: [
-        'Que bom ter você no TigerJus! Aqui você estuda para a 1ª fase da OAB com questões oficiais da FGV, comentários com a lei seca e uma IA tutora que explica tudo de forma simples.',
-        'Para começar com o pé direito: responda a Questão do Dia, faça um quiz curto na disciplina que você mais tem dificuldade e confira o Radar OAB para ver os temas que mais caem.',
+        'Que bom ter você no TigerJus! Aqui você estuda para a 1ª fase da OAB com questões oficiais da FGV, comentários com a lei seca e, no plano Elite, a IA TIGER Exclusiva, uma tutora que explica tudo de forma simples.',
+        'Para começar com o pé direito: responda a Questão do Dia, faça um quiz curto na disciplina em que você tem mais dificuldade e leia na Lei Seca os artigos que aparecerem nos comentários.',
         'Dez minutos por dia já fazem diferença. O segredo é a constância.',
       ],
       botao: { texto: 'COMEÇAR A ESTUDAR', url: app },
@@ -185,12 +185,12 @@ async function planoArara(lista: Aluno[]): Promise<EnvioPlanejado[]> {
       ],
       botao: { texto: 'RESPONDER A QUESTÃO DO DIA', url: app },
     } })
-    if (etapa === 'd3') out.push({ aluno: a, tipo, assunto: '🐯 Conheça a IA Tiger e a Lei Seca do TigerJus', conteudo: {
+    if (etapa === 'd3') out.push({ aluno: a, tipo, assunto: '🐯 Conheça a Lei Seca e a IA TIGER Exclusiva do TigerJus', conteudo: {
       nome: a.nome, titulo: 'Duas ferramentas que aceleram sua aprovação',
       paragrafos: [
-        'IA Tiger: tire dúvidas, peça para explicar um artigo ou entender por que errou uma questão. Ela responde com base na lei seca e em linguagem simples.',
+        'IA TIGER Exclusiva (plano Elite): tire dúvidas, peça para explicar um artigo ou entender por que errou uma questão. Ela responde com base na lei seca, indicando a fonte oficial, em linguagem simples.',
         'Lei Seca: os principais códigos e leis cobrados na OAB, organizados por artigo, para você ler direto da fonte.',
-        'Experimente as duas hoje. Uma dúvida resolvida agora é um ponto a mais no dia da prova.',
+        'Comece hoje pela Lei Seca, disponível no seu plano. Uma dúvida resolvida agora é um ponto a mais no dia da prova.',
       ],
       botao: { texto: 'ABRIR O TIGERJUS', url: app },
     } })
