@@ -26,6 +26,7 @@ export type ConteudoEmail = {
   titulo: string              // título grande no topo do corpo
   paragrafos: string[]        // corpo, um item por parágrafo (texto simples)
   botao?: BotaoEmail          // ação principal, quando houver
+  botao2?: BotaoEmail         // segunda ação (opcional), botão com contorno dourado
   agente?: { emoji: string; nome: string } // assinatura do agente da Toca
   linkDescadastro?: string    // presente apenas em e-mails de relacionamento
 }
@@ -146,6 +147,14 @@ export function montarEmail(c: ConteudoEmail, agora = new Date()): { html: strin
 </td></tr>`
     : ''
 
+  const botao2Html = c.botao2
+    ? `<tr><td style="padding-bottom:26px;">
+<table class="button-table" role="presentation" cellspacing="0" cellpadding="0"><tr><td align="center" style="border-radius:6px;border:2px solid #d7b46d;">
+<a class="button-link" href="${esc(c.botao2.url)}" target="_blank" style="display:inline-block;padding:13px 23px;font-size:15px;font-weight:bold;line-height:1.2;color:#dfc17b;text-decoration:none;letter-spacing:.3px;">${esc(c.botao2.texto)}</a>
+</td></tr></table>
+</td></tr>`
+    : ''
+
   const rodapeHtml = `Você recebeu este e-mail por ter conta no TigerJus.`
     + (c.linkDescadastro ? `<br><a href="${esc(c.linkDescadastro)}" style="color:#dfc17b;text-decoration:none;">Não quero mais receber estes e-mails</a>` : '')
     + `<br><span style="color:#7d7d7d;">FOCO Consultoria e Marketing - E. da Rocha · CNPJ 01.631.077/0001-22</span>`
@@ -189,6 +198,7 @@ p{margin:0 0 16px}a{color:#dfc17b}img{display:block;border:0;outline:none;text-d
 <table role="presentation" width="100%" cellspacing="0" cellpadding="0">
 <tr><td style="font-size:16px;line-height:1.7;color:#e8e8dc;padding-bottom:22px;">${corpoHtml}</td></tr>
 ${botaoHtml}
+${botao2Html}
 <tr><td style="font-size:15px;line-height:1.55;color:#dedede;padding-bottom:20px;">Conte com a gente,<br><b style="font-family:Georgia,'Times New Roman',serif;font-size:17px;letter-spacing:1px;color:#dfc17b;">TIGERJUS</b>${assinaturaAgente ? `<br><span style="font-size:12px;color:#a9a9a9;">${esc(assinaturaAgente)}</span>` : ''}</td></tr>
 <tr><td bgcolor="#1a1a1a" style="padding:15px 18px;background:#1a1a1a;border-left:2px solid #b89a58;font-size:14px;line-height:1.6;color:#e2d8b8;"><b style="font-size:11px;letter-spacing:1.2px;color:#dfc17b;">MENSAGEM DO DIA</b><br>${esc(frase)}</td></tr>
 </table>
@@ -205,6 +215,7 @@ ${botaoHtml}
     '',
     ...c.paragrafos.flatMap(p => [p, '']),
     ...(c.botao ? [`${c.botao.texto}: ${c.botao.url}`, ''] : []),
+    ...(c.botao2 ? [`${c.botao2.texto}: ${c.botao2.url}`, ''] : []),
     'Conte com a gente,',
     'TIGERJUS',
     ...(assinaturaAgente ? [assinaturaAgente] : []),
