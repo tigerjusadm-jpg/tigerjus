@@ -7,22 +7,33 @@
 //   - cada etapa (ex.: boas-vindas dia 1) é enviada uma única vez por aluno;
 //   - teto diário de 90 envios (o plano grátis do Resend permite 100/dia);
 //   - só roda agente marcado como ativo em public.toca_agentes.
+//   - avisos de serviço (Águia: vencimento) e o relatório ao administrador
+//     (Macaco) são transacionais: não contam a regra das 20 horas nem o opt-out.
 //
 // Datas: profiles.ultimo_acesso é gravado em data UTC pelo /api/xp, por isso
 // as contas de "dias sem acessar" e "streak" usam o dia UTC.
 
 import { supabaseAdmin } from '@/lib/supabase'
 import { enviarEmail, urlBase, type ConteudoEmail } from '@/lib/email'
+import { getNivelByXp, getNextNivel } from '@/lib/planos'
 
-export type SlugAgente = 'arara' | 'onca' | 'coruja' | 'elefante'
-export const AGENTES_IMPLEMENTADOS: SlugAgente[] = ['arara', 'onca', 'coruja', 'elefante']
+export type SlugAgente = 'arara' | 'onca' | 'coruja' | 'elefante' | 'aguia' | 'beija-flor' | 'tucano' | 'jacare' | 'macaco'
+export const AGENTES_IMPLEMENTADOS: SlugAgente[] = ['arara', 'onca', 'coruja', 'elefante', 'aguia', 'beija-flor', 'tucano', 'jacare', 'macaco']
 
 const ASSINATURA: Record<SlugAgente, { emoji: string; nome: string }> = {
   arara: { emoji: '🦜', nome: 'Arara' },
   onca: { emoji: '🐆', nome: 'Onça' },
   coruja: { emoji: '🦉', nome: 'Coruja' },
   elefante: { emoji: '🐘', nome: 'Elefante' },
+  aguia: { emoji: '🦅', nome: 'Águia' },
+  'beija-flor': { emoji: '🐦', nome: 'Beija-flor' },
+  tucano: { emoji: '🪶', nome: 'Tucano' },
+  jacare: { emoji: '🐊', nome: 'Jacaré' },
+  macaco: { emoji: '🐒', nome: 'Macaco' },
 }
+
+/** Avisos de serviço: não respeitam a regra das 20 h nem o opt-out de marketing. */
+const TRANSACIONAIS: SlugAgente[] = ['aguia', 'macaco']
 
 const TETO_DIARIO = 90
 const INTERVALO_MIN_HORAS = 20
@@ -31,6 +42,7 @@ const PAUSA_MS = 600 // Resend: até 2 requisições por segundo
 type Aluno = {
   id: string; email: string; nome: string | null; plano: string | null
   streak: number | null; ultimo_acesso: string | null; created_at: string
+  xp?: number | null; referral_code?: string | null
 }
 
 export type EnvioPlanejado = {
@@ -63,13 +75,23 @@ function diaSemanaPortoVelho(): number {
   return ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].indexOf(d)
 }
 const pausa = (ms: number) => new Promise(r => setTimeout(r, ms))
+function hojeBrasilia(): string {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date())
+}
+function somaDias(dataIso: string, n: number): string {
+  return new Date(Date.parse(dataIso + 'T00:00:00Z') + n * 86_400_000).toISOString().slice(0, 10)
+}
+const fmtData = (iso: string) => new Date(iso).toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo' })
+const brl = (v: number) => 'R$ ' + v.toFixed(2).replace('.', ',')
+const nomePlano = (p?: string | null) => ({ start: 'Start', plus: 'Pro', pro: 'Pro', elite: 'Elite' } as Record<string, string>)[String(p || '').toLowerCase()] || 'pago'
+const PRECO_PLANO: Record<string, number> = { start: 4.99, plus: 9.99, pro: 9.99, elite: 24.99 }
 
 // ─── dados ───────────────────────────────────────────────────────────────────
 
 async function alunos(): Promise<Aluno[]> {
   const { data } = await supabaseAdmin()
     .from('profiles')
-    .select('id, email, nome, plano, streak, ultimo_acesso, created_at, role')
+    .select('id, email, nome, plano, streak, ultimo_acesso, created_at, role, xp, referral_code')
     .neq('role', 'admin')
     .not('email', 'is', null)
   return ((data as (Aluno & { role: string | null })[]) || []).filter(a => a.email)
@@ -275,17 +297,258 @@ async function planoElefante(lista: Aluno[], forcar = false): Promise<EnvioPlane
   return out
 }
 
+
+// Águia — aviso de vencimento da assinatura (não há renovação automática).
+// Etapas: 3 dias antes, no dia (ou véspera) e logo depois de vencer.
+async function planoAguia(lista: Aluno[]): Promise<EnvioPlanejado[]> {
+  const hoje = hojeUTC()
+  const db = supabaseAdmin()
+  const desde = new Date(Date.now() - 4 * 86_400_000).toISOString()
+  const limite = Date.now() + 5 * 86_400_000
+  const ids = lista.map(a => a.id)
+  if (!ids.length) return []
+  // Fim do acesso pago = o fim mais distante entre os períodos ativos (inclui renovação já paga).
+  const { data } = await db.from('assinaturas').select('user_id, plano, fim').in('user_id', ids).eq('status', 'ativo').gte('fim', desde)
+  const fimPorAluno = new Map<string, { fim: string; plano: string }>()
+  for (const r of (data || []) as { user_id: string; plano: string; fim: string }[]) {
+    const atual = fimPorAluno.get(r.user_id)
+    if (!atual || new Date(r.fim).getTime() > new Date(atual.fim).getTime()) fimPorAluno.set(r.user_id, { fim: r.fim, plano: r.plano })
+  }
+  const ja = await tiposJaEnviados(ids, 'vencimento_')
+  const out: EnvioPlanejado[] = []
+  for (const a of lista) {
+    const v = fimPorAluno.get(a.id)
+    if (!v || new Date(v.fim).getTime() > limite) continue
+    const dataFim = v.fim.slice(0, 10)
+    const dias = diasEntre(hoje, dataFim)
+    const etapa = dias >= 2 && dias <= 3 ? 'antes' : dias >= 0 && dias <= 1 ? 'dia' : dias >= -3 && dias <= -1 ? 'depois' : null
+    if (!etapa) continue
+    const tipo = `vencimento_${etapa}_${dataFim}`
+    if (ja.has(`${a.id}|${tipo}`)) continue
+    const plano = nomePlano(v.plano)
+    const url = `${urlBase()}/checkout?plan=${encodeURIComponent(String(v.plano || 'pro').toLowerCase() === 'plus' ? 'pro' : String(v.plano || 'pro').toLowerCase())}`
+    if (etapa === 'antes') out.push({ aluno: a, tipo, assunto: `🦅 Seu plano ${plano} vence em ${dias} dias`, conteudo: {
+      nome: a.nome, titulo: `Seu plano ${plano} vale até ${fmtData(v.fim)}`,
+      paragrafos: [
+        'A assinatura do TigerJus não renova sozinha: nada é cobrado sem você pedir. Para continuar com todos os recursos, basta renovar.',
+        'Se renovar agora, o novo período começa só quando o atual terminar. Você não perde nenhum dia.',
+      ],
+      botao: { texto: `RENOVAR O PLANO ${plano.toUpperCase()}`, url },
+    } })
+    if (etapa === 'dia') out.push({ aluno: a, tipo, assunto: dias === 0 ? `🦅 Seu plano ${plano} vence hoje` : `🦅 Seu plano ${plano} vence amanhã`, conteudo: {
+      nome: a.nome, titulo: dias === 0 ? 'Último dia do seu plano' : 'Seu plano vence amanhã',
+      paragrafos: [
+        `Seu acesso ao plano ${plano} termina em ${fmtData(v.fim)}. Depois disso, a conta volta ao plano gratuito, sem multa e sem cobrança.`,
+        'Seu histórico, seu XP e sua sequência de estudos continuam salvos. Renove para não perder o ritmo na reta da OAB.',
+      ],
+      botao: { texto: 'RENOVAR AGORA', url },
+    } })
+    if (etapa === 'depois') out.push({ aluno: a, tipo, assunto: `🦅 Seu plano ${plano} venceu`, conteudo: {
+      nome: a.nome, titulo: 'Sua conta voltou ao plano gratuito',
+      paragrafos: [
+        `O período do plano ${plano} terminou em ${fmtData(v.fim)}. Nenhum valor foi cobrado.`,
+        'Tudo o que você conquistou continua aqui: XP, nível, histórico e desempenho. Para voltar a ter todos os recursos, é só renovar.',
+      ],
+      botao: { texto: 'VOLTAR AO PLANO', url },
+    } })
+  }
+  return out
+}
+
+// Beija-flor — estímulo diário: quem não entrou hoje (ou ontem) recebe "você está quase lá".
+// Máximo de 1 a cada 48 horas. A Coruja cuida de quem tem sequência de 2+ dias.
+async function planoBeijaFlor(lista: Aluno[]): Promise<EnvioPlanejado[]> {
+  const hoje = hojeUTC()
+  const ontem = somaDias(hoje, -1)
+  const alvo = lista.filter(a => {
+    if (!a.ultimo_acesso) return false
+    const d = diasEntre(a.ultimo_acesso, hoje)
+    return d === 2 || (d === 1 && (a.streak || 0) < 2)
+  })
+  const ja = await tiposJaEnviados(alvo.map(a => a.id), 'estimulo_')
+  const perf = await desempenho(alvo.map(a => a.id), new Date(Date.now() - 30 * 86_400_000).toISOString())
+  const app = urlBase() + '/dashboard'
+  const out: EnvioPlanejado[] = []
+  for (const a of alvo) {
+    if (ja.has(`${a.id}|estimulo_${hoje}`) || ja.has(`${a.id}|estimulo_${ontem}`)) continue
+    const xp = Math.max(0, a.xp || 0)
+    const nivel = getNivelByXp(xp)
+    const prox = getNextNivel(xp)
+    const fraca = pior(perf.get(a.id))
+    const paragrafos: string[] = []
+    let assunto = '🐦 Sua meta de hoje leva só 10 minutos'
+    let titulo = 'Uma questão hoje mantém você no jogo'
+    if (prox) {
+      const faltam = prox.xp_min - xp
+      const caminho = Math.min(99, Math.max(1, Math.round(((xp - nivel.xp_min) / (prox.xp_min - nivel.xp_min)) * 100)))
+      const questoes = Math.max(1, Math.ceil(faltam / 100))
+      if (caminho >= 60 || faltam <= 1500) {
+        assunto = `🐦 Você está quase lá: faltam ${faltam.toLocaleString('pt-BR')} XP para ${prox.nome}`
+        titulo = `Você já fez ${caminho}% do caminho até ${prox.nome}`
+        paragrafos.push(`Você parou no nível ${nivel.nome}, com ${xp.toLocaleString('pt-BR')} XP. Faltam ${faltam.toLocaleString('pt-BR')} XP para chegar a ${prox.nome}: são cerca de ${questoes} ${questoes === 1 ? 'questão certa' : 'questões certas'}.`)
+      } else {
+        paragrafos.push(`Você está no nível ${nivel.nome}, com ${xp.toLocaleString('pt-BR')} XP. Cada questão certa vale 100 XP e a Questão do Dia vale 150: o próximo nível, ${prox.nome}, chega mais rápido do que parece.`)
+      }
+    } else {
+      paragrafos.push(`Você é Mestre TigerJus, com ${xp.toLocaleString('pt-BR')} XP. Agora o objetivo é manter o ritmo até a prova.`)
+    }
+    paragrafos.push(fraca
+      ? `Sugestão para hoje: 5 questões de ${fraca.disciplina}, a disciplina em que você mais errou no último mês.`
+      : 'Sugestão para hoje: comece pela Questão do Dia. É rápida e já conta XP.')
+    paragrafos.push('Na 1ª fase da OAB, constância vence intensidade. Dez minutos hoje valem mais que três horas no fim de semana.')
+    out.push({ aluno: a, tipo: `estimulo_${hoje}`, assunto, conteudo: { nome: a.nome, titulo, paragrafos, botao: { texto: 'CONTINUAR DE ONDE PAREI', url: app } } })
+  }
+  return out
+}
+
+// Tucano — programa de indicação: lembra alunos engajados de indicar colegas.
+// Quem acessou nos últimos 7 dias e tem conta há 7+ dias; no máximo 1 a cada 30 dias.
+async function planoTucano(lista: Aluno[]): Promise<EnvioPlanejado[]> {
+  const hoje = hojeUTC()
+  const alvo = lista.filter(a => a.referral_code && a.ultimo_acesso
+    && diasEntre(a.ultimo_acesso, hoje) <= 7 && diasEntre(a.created_at.slice(0, 10), hoje) >= 7)
+  if (!alvo.length) return []
+  const { data } = await supabaseAdmin().from('email_envios').select('user_id')
+    .in('user_id', alvo.map(a => a.id)).eq('status', 'enviado').like('tipo', 'indicacao_%')
+    .gte('created_at', new Date(Date.now() - 30 * 86_400_000).toISOString())
+  const recentes = new Set((data || []).map(r => String(r.user_id)))
+  const out: EnvioPlanejado[] = []
+  for (const a of alvo) {
+    if (recentes.has(a.id)) continue
+    const link = `${urlBase()}/login?ref=${encodeURIComponent(String(a.referral_code))}`
+    const msg = `Estou estudando para a OAB no TigerJus: questões oficiais da FGV com comentário e lei seca, ranking e XP. Cria sua conta pelo meu link: ${link}`
+    out.push({ aluno: a, tipo: `indicacao_${hoje}`, assunto: '🪶 Indique um colega e ganhe créditos no TigerJus', conteudo: {
+      nome: a.nome, titulo: 'Estudar em bando rende mais',
+      paragrafos: [
+        'Tem colega de faculdade ou de cursinho se preparando para a OAB? Mande o seu link de indicação.',
+        `Seu link: ${link}`,
+        'Quando alguém que você indicou assina um plano, você ganha créditos na sua carteira TigerJus a cada pagamento dessa pessoa: de 3% a 10%, conforme quantos indicados ativos você tiver. Os créditos servem para pagar a sua assinatura ou presentear alguém.',
+        'Indicando você também ganha selos de Embaixador: Recrutador (1 indicação), Bronze (3), Prata (5) e Ouro (10).',
+      ],
+      botao: { texto: 'COMPARTILHAR NO WHATSAPP', url: `https://wa.me/?text=${encodeURIComponent(msg)}` },
+    } })
+  }
+  return out
+}
+
+// Jacaré — Desafio de Mestre: estímulo semanal (quarta-feira) para quem já chegou ao nível máximo.
+async function planoJacare(lista: Aluno[], forcar = false): Promise<EnvioPlanejado[]> {
+  if (!forcar && diaSemanaPortoVelho() !== 3) return [] // só às quartas
+  const hoje = hojeUTC()
+  const ranking = [...lista].sort((a, b) => (b.xp || 0) - (a.xp || 0))
+  const mestres = lista.filter(a => (a.xp || 0) >= 40000 && a.ultimo_acesso && diasEntre(a.ultimo_acesso, hoje) <= 14)
+  if (!mestres.length) return []
+  const ja = await tiposJaEnviados(mestres.map(a => a.id), `mestre_${hoje}`)
+  const perf = await desempenho(mestres.map(a => a.id), new Date(Date.now() - 30 * 86_400_000).toISOString())
+  const app = urlBase() + '/dashboard'
+  const out: EnvioPlanejado[] = []
+  for (const a of mestres) {
+    const tipo = `mestre_${hoje}`
+    if (ja.has(`${a.id}|${tipo}`)) continue
+    const xp = a.xp || 0
+    const pos = ranking.findIndex(r => r.id === a.id) + 1
+    const acima = pos > 1 ? ranking[pos - 2] : null
+    const abaixo = ranking[pos] || null
+    const fraca = pior(perf.get(a.id))
+    const d = perf.get(a.id)
+    const paragrafos = [
+      `Você é Mestre TigerJus, com ${xp.toLocaleString('pt-BR')} XP. Pouquíssimos alunos chegam aqui.`,
+      acima
+        ? `No Ranking Nacional você está em #${pos}. Faltam ${Math.max(1, (acima.xp || 0) - xp + 1).toLocaleString('pt-BR')} XP para passar quem está em #${pos - 1}.`
+        : `Você lidera o Ranking Nacional.${abaixo ? ` Quem vem atrás está a ${Math.max(0, xp - (abaixo.xp || 0)).toLocaleString('pt-BR')} XP: defenda o topo.` : ''}`,
+      fraca
+        ? `Desafio de Mestre desta semana: 20 questões de ${fraca.disciplina} (sua disciplina com menos acertos no último mês: ${pct(fraca.acertos, fraca.total)}%) e 7 dias seguidos de estudo.`
+        : 'Desafio de Mestre desta semana: 40 questões em 7 dias seguidos de estudo, misturando as disciplinas que mais caem.',
+      d && d.total
+        ? `Seu aproveitamento no último mês foi de ${pct(d.acertos, d.total)}%. O nível é o caminho; a meta é a aprovação: na 1ª fase, 40 acertos em 80 aprovam.`
+        : 'O nível é o caminho; a meta é a aprovação: na 1ª fase, 40 acertos em 80 aprovam.',
+    ]
+    out.push({ aluno: a, tipo, assunto: pos === 1 ? '🐊 Desafio de Mestre: defenda o topo do ranking' : `🐊 Desafio de Mestre: você está em #${pos} no ranking`, conteudo: {
+      nome: a.nome, titulo: 'O desafio desta semana é seu', paragrafos, botao: { texto: 'ACEITAR O DESAFIO', url: app },
+    } })
+  }
+  return out
+}
+
+// Macaco — vigia da IA: relatório diário para o administrador (não vai para alunos).
+// Mostra perguntas e custo de ontem, gasto do mês e quem está perto do teto.
+async function planoMacaco(): Promise<EnvioPlanejado[]> {
+  const para = process.env.EMAIL_ADMIN
+  if (!para) return []
+  const db = supabaseAdmin()
+  const hoje = hojeBrasilia()
+  const ontem = somaDias(hoje, -1)
+  const tipo = `monitor_ia_${hoje}`
+  const { count: jaFoi } = await db.from('email_envios').select('id', { count: 'exact', head: true }).eq('tipo', tipo).eq('status', 'enviado')
+  if (jaFoi) return []
+  const { data: cfgRows } = await db.from('ia_config').select('chave, valor')
+  const cfg = new Map((cfgRows || []).map(r => [String(r.chave), String(r.valor)]))
+  const cambio = Number(cfg.get('cambio_brl')) || 5.8
+  const tetoPct = Number(cfg.get('teto_mensal_pct')) || 20
+  const { data: usos } = await db.from('ia_uso_diario')
+    .select('user_id, dia, plano, perguntas, perguntas_economicas, custo_usd')
+    .gte('dia', hoje.slice(0, 8) + '01').lte('dia', ontem)
+  const linhas = (usos || []) as { user_id: string; dia: string; plano: string; perguntas: number; perguntas_economicas: number; custo_usd: number }[]
+  const deOntem = linhas.filter(l => l.dia === ontem)
+  const perguntasOntem = deOntem.reduce((s, l) => s + (l.perguntas || 0), 0)
+  const econOntem = deOntem.reduce((s, l) => s + (l.perguntas_economicas || 0), 0)
+  const custoOntem = deOntem.reduce((s, l) => s + Number(l.custo_usd || 0), 0) * cambio
+  const custoMes = linhas.reduce((s, l) => s + Number(l.custo_usd || 0), 0) * cambio
+
+  const porUser = new Map<string, { plano: string; custo: number; perguntas: number }>()
+  for (const l of linhas) {
+    const u = porUser.get(l.user_id) || { plano: l.plano, custo: 0, perguntas: 0 }
+    u.custo += Number(l.custo_usd || 0) * cambio
+    u.perguntas += l.perguntas || 0
+    u.plano = l.plano
+    porUser.set(l.user_id, u)
+  }
+  const ids = Array.from(porUser.keys())
+  const { data: perfis } = ids.length ? await db.from('profiles').select('id, email, nome').in('id', ids) : { data: [] as { id: string; email: string; nome: string | null }[] }
+  const quem = new Map((perfis || []).map(p => [p.id, p.nome ? `${p.nome} (${p.email})` : p.email]))
+
+  const alertas: string[] = []
+  for (const [id, u] of Array.from(porUser.entries())) {
+    const preco = PRECO_PLANO[String(u.plano).toLowerCase()]
+    if (!preco) continue
+    const teto = preco * tetoPct / 100
+    if (u.custo >= teto * 0.8) alertas.push(`${quem.get(id) || id}: ${brl(u.custo)} no mês, ${Math.round((u.custo / teto) * 100)}% do teto do plano ${nomePlano(u.plano)} (${brl(teto)}).`)
+  }
+  for (const l of deOntem) {
+    if ((l.perguntas || 0) >= 60) alertas.push(`${quem.get(l.user_id) || l.user_id}: ${l.perguntas} perguntas ontem (uso muito alto).`)
+    else if ((l.perguntas_economicas || 0) > 0) alertas.push(`${quem.get(l.user_id) || l.user_id}: ${l.perguntas_economicas} respostas em modo econômico ontem.`)
+  }
+  if (!perguntasOntem && !alertas.length) return []
+
+  const porPlano = new Map<string, number>()
+  for (const l of linhas) porPlano.set(l.plano, (porPlano.get(l.plano) || 0) + Number(l.custo_usd || 0) * cambio)
+  const paragrafos = [
+    `Ontem (${ontem.split('-').reverse().join('/')}): ${perguntasOntem} ${perguntasOntem === 1 ? 'pergunta' : 'perguntas'} à IA TIGER, de ${deOntem.length} ${deOntem.length === 1 ? 'aluno' : 'alunos'}, custo de ${brl(custoOntem)}${econOntem ? ` (${econOntem} em modo econômico)` : ''}.`,
+    `No mês até ontem: ${brl(custoMes)} no total` + (porPlano.size ? ` (${Array.from(porPlano.entries()).map(([p, v]) => `${p}: ${brl(v)}`).join(', ')}).` : '.'),
+    alertas.length ? `Atenção: ${alertas.join(' ')}` : `Nenhum aluno passou de 80% do teto mensal (${tetoPct}% do preço do plano).`,
+  ]
+  const admin: Aluno = { id: '', email: para, nome: 'Administrador', plano: null, streak: null, ultimo_acesso: null, created_at: new Date().toISOString() }
+  return [{ aluno: admin, tipo, assunto: `🐒 IA TIGER ontem: ${perguntasOntem} perguntas, ${brl(custoOntem)}${alertas.length ? ' (com alertas)' : ''}`, conteudo: {
+    nome: 'Administrador', titulo: 'Vigia da IA TIGER', paragrafos, botao: { texto: 'ABRIR O PAINEL ADMIN', url: urlBase() + '/admin' },
+  } }]
+}
+
 export async function planejar(agente: SlugAgente, opcoes: { forcar?: boolean } = {}): Promise<EnvioPlanejado[]> {
+  if (agente === 'macaco') return planoMacaco()
   const lista = await alunos()
   if (agente === 'arara') return planoArara(lista)
   if (agente === 'onca') return planoOnca(lista)
   if (agente === 'coruja') return planoCoruja(lista)
+  if (agente === 'aguia') return planoAguia(lista)
+  if (agente === 'beija-flor') return planoBeijaFlor(lista)
+  if (agente === 'tucano') return planoTucano(lista)
+  if (agente === 'jacare') return planoJacare(lista, opcoes.forcar)
   return planoElefante(lista, opcoes.forcar)
 }
 
 // ─── execução ────────────────────────────────────────────────────────────────
 
-export async function executarAgente(agente: SlugAgente, opcoes: { simular?: boolean; forcar?: boolean; ignorarAtivo?: boolean } = {}): Promise<ResultadoAgente> {
+export async function executarAgente(agente: SlugAgente, opcoes: { simular?: boolean; forcar?: boolean; ignorarAtivo?: boolean; ate?: number } = {}): Promise<ResultadoAgente> {
   const db = supabaseAdmin()
   const base: ResultadoAgente = { agente, planejados: 0, enviados: 0, ignorados: 0, erros: 0, destinatarios: [], simulacao: !!opcoes.simular }
 
@@ -295,7 +558,8 @@ export async function executarAgente(agente: SlugAgente, opcoes: { simular?: boo
   }
 
   const plano = await planejar(agente, { forcar: opcoes.forcar })
-  const recentes = await recebeuRecentemente()
+  const transacional = TRANSACIONAIS.includes(agente)
+  const recentes = transacional ? new Set<string>() : await recebeuRecentemente()
   const filtrado = plano.filter(p => !recentes.has(p.aluno.id))
   base.planejados = filtrado.length
   base.ignorados = plano.length - filtrado.length
@@ -305,9 +569,12 @@ export async function executarAgente(agente: SlugAgente, opcoes: { simular?: boo
 
   let usados = await enviadosHoje()
   for (const p of filtrado) {
-    if (usados >= TETO_DIARIO) { base.ignorados++; continue }
+    // Prazo da execução (o cron tem 60 s): o que sobrar sai na próxima rodada.
+    if (opcoes.ate && Date.now() > opcoes.ate) { base.ignorados++; continue }
+    if (usados >= TETO_DIARIO && !transacional) { base.ignorados++; continue }
     const r = await enviarEmail({
-      para: p.aluno.email, assunto: p.assunto, tipo: p.tipo, agente, userId: p.aluno.id,
+      para: p.aluno.email, assunto: p.assunto, tipo: p.tipo, agente, userId: p.aluno.id || undefined,
+      marketing: !transacional,
       conteudo: { ...p.conteudo, agente: ASSINATURA[agente] },
     })
     if (r.ok) { base.enviados++; usados++ } else if (r.ignorado) base.ignorados++; else base.erros++
@@ -333,6 +600,25 @@ export async function enviarPrevia(agente: SlugAgente, para: string, adminId: st
   if (agente === 'arara') plano = await planoArara([exemplo])
   if (agente === 'coruja') plano = await planoCoruja([exemplo])
   if (agente === 'onca') plano = await planoOnca([{ ...exemplo, ultimo_acesso: new Date(Date.now() - 3 * 86_400_000).toISOString().slice(0, 10) }])
+  if (agente === 'beija-flor') plano = await planoBeijaFlor([{ ...exemplo, id: '00000000-0000-0000-0000-000000000000', streak: 0, xp: 4200 }])
+  if (agente === 'tucano') plano = await planoTucano([{ ...exemplo, id: '00000000-0000-0000-0000-000000000000', referral_code: 'EXEMPLO1', created_at: new Date(Date.now() - 30 * 86_400_000).toISOString() }])
+  if (agente === 'jacare') plano = await planoJacare([
+    { ...exemplo, id: 'x1', xp: 52300 }, { ...exemplo, id: '00000000-0000-0000-0000-000000000000', xp: 47850 }, { ...exemplo, id: 'x3', xp: 41000 },
+  ], true).then(l => l.filter(p => p.aluno.id === '00000000-0000-0000-0000-000000000000'))
+  if (agente === 'macaco') plano = [{ aluno: exemplo, tipo: 'previa', assunto: '🐒 IA TIGER ontem: 37 perguntas, R$ 0,42', conteudo: {
+    nome: 'Administrador', titulo: 'Vigia da IA TIGER', botao: { texto: 'ABRIR O PAINEL ADMIN', url: urlBase() + '/admin' }, paragrafos: [
+      'Ontem (15/12/2026): 37 perguntas à IA TIGER, de 4 alunos, custo de R$ 0,42.',
+      'No mês até ontem: R$ 3,85 no total (elite: R$ 3,85).',
+      'Nenhum aluno passou de 80% do teto mensal (20% do preço do plano).',
+    ] } }]
+  if (agente === 'aguia') {
+    const fim = new Date(Date.now() + 3 * 86_400_000).toISOString()
+    plano = [{ aluno: exemplo, tipo: 'previa', assunto: '🦅 Seu plano Elite vence em 3 dias', conteudo: {
+      nome: exemplo.nome, titulo: `Seu plano Elite vale até ${fmtData(fim)}`, botao: { texto: 'RENOVAR O PLANO ELITE', url: urlBase() + '/checkout?plan=elite' }, paragrafos: [
+        'A assinatura do TigerJus não renova sozinha: nada é cobrado sem você pedir. Para continuar com todos os recursos, basta renovar.',
+        'Se renovar agora, o novo período começa só quando o atual terminar. Você não perde nenhum dia.',
+      ] } }]
+  }
   const p = plano[0] || {
     aluno: exemplo,
     tipo: 'previa',

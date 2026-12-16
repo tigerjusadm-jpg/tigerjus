@@ -156,6 +156,7 @@ function CheckoutContent() {
         body: JSON.stringify({ plan:planId, method:'pix', ciclo, userId:user?.id, email:user?.email, name:user?.user_metadata?.name }),
       })
       const data = await res.json()
+      if (!res.ok && data?.error) { alert(data.error); return }
       if (data.pix) setPixData(data.pix)
 
       const paymentId = String(data.payment_id || '')
@@ -186,6 +187,7 @@ function CheckoutContent() {
         body: JSON.stringify({ plan:planId, method:'credit_card', ciclo, userId:user?.id, email:user?.email, name:card.name, card }),
       })
       const data = await res.json()
+      if (!res.ok && data?.error) { alert(data.error); return }
       if (data.checkout_url) { window.location.href = data.checkout_url; return }
       if (data.status === 'approved' || data.payment_id) setCardDone(true)
     } catch (e) { console.error(e) }

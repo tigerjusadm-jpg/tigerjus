@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 import crypto from 'crypto'
+import { calcularPeriodo, rank } from '@/lib/trocaPlano'
 
 const supabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -97,9 +98,9 @@ export async function POST(req: NextRequest) {
     }
 
     // 3) Identificar o usuário e plano
-    const { data: assinatura } = await supabase
+    let { data: assinatura } = await supabase
       .from('assinaturas')
-      .select('id, user_id, plano')
+      .select('id, user_id, plano, status, valor, inicio, fim')
       .eq('mp_payment_id', String(paymentId))
       .maybeSingle()
 
@@ -111,20 +112,73 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ ok: true })
     }
 
-    // 4) Marcar assinatura como ativa
-    await supabase
+    // Idempotência: o MP reenvia notificações; se já foi ativado, não recalcula o período.
+    if (assinatura?.status === 'ativo') {
+      return NextResponse.json({ ok: true })
+    }
+
+    // Pagamento por cartão (checkout) não grava o id na criação: usa a pendente mais recente do mesmo plano.
+    if (!assinatura) {
+      const { data: pend } = await supabase
+        .from('assinaturas')
+        .select('id, user_id, plano, status, valor, inicio, fim')
+        .eq('user_id', userId).eq('plano', plano).eq('status', 'pendente')
+        .order('inicio', { ascending: false }).limit(1).maybeSingle()
+      assinatura = pend
+    }
+
+    // 4) Regra de troca de plano — calcula o período deste pagamento
+    const DIA = 24 * 60 * 60 * 1000
+    const diasPagos = assinatura?.inicio && assinatura?.fim
+      ? Math.round((new Date(assinatura.fim).getTime() - new Date(assinatura.inicio).getTime()) / DIA)
+      : (payment?.metadata?.ciclo === 'anual' ? 365 : 30)
+    const valorPago = Number(payment?.transaction_amount) || Number(assinatura?.valor) || 0
+
+    const { data: vigentes } = await supabase
       .from('assinaturas')
-      .update({ status: 'ativo', mp_payment_id: String(paymentId) })
-      .eq('user_id', userId)
-      .eq('status', 'pendente')
+      .select('id, plano, valor, inicio, fim')
+      .eq('user_id', userId).eq('status', 'ativo')
+      .gt('fim', new Date().toISOString())
+      .order('fim', { ascending: false })
+    const outras = (vigentes || []).filter((a: any) => a.id !== assinatura?.id)
+    // Período de referência: o de plano mais alto; empate → o que termina por último.
+    const atual = outras.sort((a: any, b: any) =>
+      (rank(b.plano) - rank(a.plano)) || (new Date(b.fim).getTime() - new Date(a.fim).getTime()))[0] || null
 
-    // 5) Liberar plano no perfil
-    await supabase
-      .from('profiles')
-      .update({ plano })
-      .eq('id', userId)
+    const troca = calcularPeriodo({ plano, valor: valorPago, dias: diasPagos }, atual)
 
-    console.log(`✅ Plano "${plano}" ativado para ${userId} (pagamento ${paymentId})`)
+    if (troca.encerrarAtual) {
+      // Upgrade: os períodos menores em vigor terminam agora (o saldo virou crédito de dias).
+      const ids = outras.filter((a: any) => rank(a.plano) < rank(plano)).map((a: any) => a.id)
+      if (ids.length) {
+        await supabase.from('assinaturas')
+          .update({ fim: new Date().toISOString(), agendada: false })
+          .in('id', ids)
+      }
+    }
+
+    const dadosAtivacao = {
+      status: 'ativo',
+      mp_payment_id: String(paymentId),
+      inicio: troca.inicio.toISOString(),
+      fim: troca.fim.toISOString(),
+      agendada: troca.agendada,
+    }
+    if (assinatura?.id) {
+      await supabase.from('assinaturas').update(dadosAtivacao).eq('id', assinatura.id)
+    } else {
+      await supabase.from('assinaturas').insert({ user_id: userId, plano, valor: valorPago, ...dadosAtivacao })
+    }
+
+    // 5) Liberar plano no perfil (renovação antecipada/downgrade só mudam o plano quando o período começar)
+    if (!troca.agendada) {
+      await supabase
+        .from('profiles')
+        .update({ plano })
+        .eq('id', userId)
+    }
+
+    console.log(`✅ Plano "${plano}" (${troca.tipo}${troca.creditoDias ? `, +${troca.creditoDias} dias de crédito` : ''}) para ${userId} (pagamento ${paymentId})`)
 
     // ── 6) COMISSÃO DE INDICAÇÃO — Programa Tigre Embaixador 2.0 ──────────
     // A cada pagamento aprovado do indicado, credita comissão em R$ na

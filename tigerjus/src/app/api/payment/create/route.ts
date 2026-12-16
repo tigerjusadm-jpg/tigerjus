@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
+import { rank } from '@/lib/trocaPlano'
 
 const supabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -49,6 +50,24 @@ export async function POST(req: NextRequest) {
       ? (descontoPercent > 0 ? `Plano anual (12 meses) - ${descontoPercent}% OFF` : 'Plano anual (12 meses)')
       : 'Assinatura mensal'
     const diasAcesso = ehAnual ? 365 : 30
+
+    // Regra de troca de plano: não dá para comprar um plano menor enquanto um maior está em vigor.
+    // (Upgrade e renovação do mesmo plano são liberados; o período é calculado na confirmação do pagamento.)
+    if (userId) {
+      const { data: vigentes } = await supabase
+        .from('assinaturas')
+        .select('plano, fim')
+        .eq('user_id', userId).eq('status', 'ativo')
+        .gt('fim', new Date().toISOString())
+      const maior = (vigentes || []).sort((a: any, b: any) => rank(b.plano) - rank(a.plano))[0]
+      if (maior && rank(maior.plano) > rank(plan)) {
+        const ate = new Date(maior.fim).toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo' })
+        return NextResponse.json({
+          error: `Seu plano atual vale até ${ate}. A troca para um plano menor só pode ser feita depois dessa data.`,
+          code: 'downgrade_bloqueado',
+        }, { status: 409 })
+      }
+    }
 
     const accessToken = process.env.MERCADOPAGO_ACCESS_TOKEN
     if (!accessToken) return NextResponse.json({ error: 'Mercado Pago não configurado' }, { status: 500 })
@@ -124,7 +143,7 @@ export async function POST(req: NextRequest) {
           },
           auto_return: 'approved',
           notification_url: `${process.env.NEXT_PUBLIC_APP_URL}/api/webhooks/mercadopago`,
-          metadata: { user_id: userId, plan },
+          metadata: { user_id: userId, plan, ciclo: ehAnual ? 'anual' : 'mensal' },
         }),
       })
 

@@ -1,5 +1,6 @@
-// Cron da manhã (8h de Porto Velho): Arara (boas-vindas), Onça (reativação)
-// e, às segundas, Elefante (relatório semanal). Agendado em vercel.json.
+// Cron da manhã (8h de Porto Velho): Águia (vencimento), Arara (boas-vindas),
+// Onça (reativação), Tucano (indicação), Elefante (segunda), Jacaré (quarta)
+// e Macaco (relatório da IA ao administrador). Agendado em vercel.json.
 import { NextRequest, NextResponse } from 'next/server'
 import { cronAutorizado } from '@/lib/cronAuth'
 import { executarAgente } from '@/lib/tocaRun'
@@ -10,9 +11,10 @@ export const maxDuration = 60
 export async function GET(req: NextRequest) {
   if (!cronAutorizado(req)) return NextResponse.json({ error: 'Não autorizado' }, { status: 401 })
   const resultados = []
-  for (const agente of ['arara', 'onca', 'elefante'] as const) {
+  const ate = Date.now() + 50_000 // folga dentro dos 60 s da função
+  for (const agente of ['aguia', 'macaco', 'arara', 'onca', 'elefante', 'jacare', 'tucano'] as const) {
     try {
-      resultados.push(await executarAgente(agente))
+      resultados.push(await executarAgente(agente, { ate }))
     } catch (e) {
       console.error(`[toca] falha no agente ${agente}:`, e)
       resultados.push({ agente, erro: e instanceof Error ? e.message : 'erro' })

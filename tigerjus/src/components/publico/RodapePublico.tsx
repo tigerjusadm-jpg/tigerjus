@@ -3,9 +3,10 @@ import { Fragment, type ReactNode } from 'react'
 
 // Rodapé das páginas públicas (landing, páginas legais, /app, login) — auditoria 15/12/2026.
 // Identificação do fornecedor, links das três páginas legais e aviso de ausência de vínculo com OAB/FGV.
-// Endereço, e-mail e horário de atendimento ficam de fora até a confirmação do Jomar (campos [A CONFIRMAR]).
+// E-mail confirmado pelo Jomar em 16/12 (atendimento online, sem horário fixo). Endereço: aguardando confirmação.
 export const EMPRESA = 'FOCO Consultoria e Marketing - E. da Rocha'
 export const CNPJ = '01.631.077/0001-22'
+export const EMAIL_ATENDIMENTO = 'tigerjusadm@gmail.com'
 
 // "Cancele quando quiser" sempre leva às regras de cancelamento (/assinatura).
 export function ComLinkCancelamento({ texto }: { texto: string }) {
@@ -21,7 +22,7 @@ export default function RodapePublico({ topo, compacto = false }: { topo?: React
       <div className="pub-rodape-in">
         {topo}
         <p className="pub-rodape-produto">TigerJus — plataforma de estudos para a 1ª fase do Exame de Ordem.</p>
-        <p className="pub-rodape-empresa">{EMPRESA} · CNPJ {CNPJ}</p>
+        <p className="pub-rodape-empresa">{EMPRESA} · CNPJ {CNPJ} · Atendimento online: <a href={`mailto:${EMAIL_ATENDIMENTO}`} className="pub-link">{EMAIL_ATENDIMENTO}</a></p>
         <nav className="pub-rodape-links" aria-label="Documentos legais">
           <Link href="/termos">Termos de Uso</Link>
           <Link href="/privacidade">Política de Privacidade</Link>
