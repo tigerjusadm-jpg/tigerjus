@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
+import { calcularPeriodo, rank } from '@/lib/trocaPlano'
 
 const supabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -89,22 +90,33 @@ export async function POST(req: Request) {
     // ── Ativa/estende o plano no ALVO. Se falhar, ESTORNA o crédito. ──
     try {
       const agora = Date.now()
-      const { data: ass } = await supabase
-        .from('assinaturas').select('fim')
+      // Mesma regra de troca de plano do pagamento via Pix (lib/trocaPlano.ts).
+      const { data: vigentes } = await supabase
+        .from('assinaturas').select('id, plano, valor, inicio, fim')
         .eq('user_id', alvoId).eq('status', 'ativo')
-        .order('fim', { ascending: false }).limit(1).maybeSingle()
-      const baseFim = ass?.fim ? Math.max(agora, new Date(ass.fim).getTime()) : agora
-      const novoFim = new Date(baseFim + diasAcesso * 24 * 60 * 60 * 1000).toISOString()
+        .gt('fim', new Date(agora).toISOString())
+      const lista = (vigentes || []) as { id: string; plano: string; valor: number; inicio: string; fim: string }[]
+      const atual = [...lista].sort((a, b) =>
+        (rank(b.plano) - rank(a.plano)) || (new Date(b.fim).getTime() - new Date(a.fim).getTime()))[0] || null
+      const troca = calcularPeriodo({ plano, valor, dias: diasAcesso }, atual, new Date(agora))
+      const novoFim = troca.fim.toISOString()
+
+      if (troca.encerrarAtual) {
+        const ids = lista.filter(a => rank(a.plano) < rank(plano)).map(a => a.id)
+        if (ids.length) await supabase.from('assinaturas').update({ fim: new Date(agora).toISOString(), agendada: false }).in('id', ids)
+      }
 
       const { error: insErr } = await supabase.from('assinaturas').insert({
         user_id: alvoId, plano, status: 'ativo', valor,
-        inicio: new Date(agora).toISOString(), fim: novoFim,
+        inicio: troca.inicio.toISOString(), fim: novoFim, agendada: troca.agendada,
         mp_payment_id: `credito-${user.id}-${agora}`,
       })
       if (insErr) throw insErr
 
-      const { error: updErr } = await supabase.from('profiles').update({ plano }).eq('id', alvoId)
-      if (updErr) throw updErr
+      if (!troca.agendada) {
+        const { error: updErr } = await supabase.from('profiles').update({ plano }).eq('id', alvoId)
+        if (updErr) throw updErr
+      }
 
       return NextResponse.json({ ok: true, alvo: ehPresente ? 'presente' : 'proprio', valor, fim: novoFim })
     } catch (actErr: any) {
