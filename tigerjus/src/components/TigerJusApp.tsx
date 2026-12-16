@@ -61,7 +61,7 @@ interface Profile {
 const PLANS_UPGRADE = [
   { id:'start', name:'Tiger Start', price:'4,99', color:'var(--success)', features:['50 questões por dia','Simulados completos OAB','Flashcards + resumos rápidos'] },
   { id:'pro', name:'Tiger Pro', price:'9,99', color:'var(--gold)', badge:'MAIS POPULAR', featured:true, features:['Banco completo de questões','Resumos completos + Índice Remissivo','Exportar PDF + flashcards avançados'] },
-  { id:'elite', name:'Tiger Elite', price:'24,99', color:'var(--orange)', badge:'TOP', features:['Tudo do Pro','IA TigerJus','Radar OAB + Lei Seca de memorização','Mini-simulados e flashcards de todas as disciplinas'] },
+  { id:'elite', name:'Tiger Elite', price:'24,99', color:'var(--orange)', badge:'TOP', features:['Tudo do Pro','IA TIGER exclusiva','Radar OAB + Lei Seca de memorização','Mini-simulados e flashcards de todas as disciplinas'] },
 ]
 
 const DISCIPLINES = [
@@ -401,7 +401,7 @@ function PremiumGate({ onClose, onUpgrade }: { onClose:()=>void; onUpgrade:()=>v
         </h2>
         <p style={{fontSize:15,color:'var(--text-muted)',marginBottom:28,lineHeight:1.7}}>{settings.cta_upgrade_subtitle||'Faça upgrade para desbloquear este recurso.'}</p>
         <div style={{display:'flex',flexDirection:'column',gap:10,marginBottom:28,textAlign:'left'}}>
-          {['IA com até 80 perguntas por dia','Simulados completos OAB','Radar TigerJus','Trilhas personalizadas','PDFs exclusivos'].map((l,i)=>(
+          {['IA TIGER exclusiva (Elite)','Simulados completos OAB','Radar TigerJus','Trilhas personalizadas','PDFs exclusivos'].map((l,i)=>(
             <div key={i} style={{display:'flex',alignItems:'center',gap:12,background:'rgba(212,168,67,0.06)',border:'1px solid rgba(212,168,67,0.12)',borderRadius:10,padding:'12px 16px',fontSize:13}}>
               <span style={{color:'var(--success)'}}>✓</span><span>{l}</span>
             </div>
