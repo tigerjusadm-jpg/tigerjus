@@ -23,7 +23,7 @@ const PLANS = [
 ]
 
 const FEATURES = [
-  {img:'/landing/card-ia-juridica-v1.webp',title:'IA Jurídica Avançada',desc:'Tutor inteligente que explica artigos, resolve dúvidas e sugere revisão personalizada 24/7.'},
+  {img:'/landing/card-ia-juridica-v1.webp',title:'IA TIGER Exclusiva',desc:'Exclusiva do plano Elite: tutor inteligente que explica artigos, resolve dúvidas e sugere revisão personalizada 24/7.'},
   {img:'/landing/card-simulados-v1.webp',title:'Simulados OAB',desc:'Simulados cronometrados com correção automática e análise detalhada do seu desempenho.'},
   {img:'/landing/card-gamificacao-v1.webp',title:'Gamificação Total',desc:'XP, níveis, streak, medalhas e ranking nacional para manter você motivado todos os dias.'},
   {img:'/landing/card-dashboard-v1.webp',title:'Dashboard Analítico',desc:'Gráficos de evolução, taxa de acerto, estimativa de aprovação e identificação de pontos fracos.'},
