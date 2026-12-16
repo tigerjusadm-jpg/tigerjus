@@ -59,9 +59,9 @@ interface Profile {
 // Níveis calculados dinamicamente via getNivelByXp() de planos.ts
 
 const PLANS_UPGRADE = [
-  { id:'start', name:'Tiger Start', price:'4,99', color:'var(--success)', features:['50 questões por dia','IA TigerJus (20/dia)','Simulados completos OAB','Flashcards + resumos rápidos'] },
-  { id:'pro', name:'Tiger Pro', price:'9,99', color:'var(--gold)', badge:'MAIS POPULAR', featured:true, features:['Banco completo de questões','IA TigerJus (40/dia)','Resumos completos + Índice Remissivo','Exportar PDF + flashcards avançados'] },
-  { id:'elite', name:'Tiger Elite', price:'24,99', color:'var(--orange)', badge:'TOP', features:['Tudo do Pro','IA TigerJus (80/dia)','Radar OAB + Lei Seca de memorização','Mini-simulados e flashcards de todas as disciplinas'] },
+  { id:'start', name:'Tiger Start', price:'4,99', color:'var(--success)', features:['50 questões por dia','Simulados completos OAB','Flashcards + resumos rápidos'] },
+  { id:'pro', name:'Tiger Pro', price:'9,99', color:'var(--gold)', badge:'MAIS POPULAR', featured:true, features:['Banco completo de questões','Resumos completos + Índice Remissivo','Exportar PDF + flashcards avançados'] },
+  { id:'elite', name:'Tiger Elite', price:'24,99', color:'var(--orange)', badge:'TOP', features:['Tudo do Pro','IA TigerJus','Radar OAB + Lei Seca de memorização','Mini-simulados e flashcards de todas as disciplinas'] },
 ]
 
 const DISCIPLINES = [
@@ -501,7 +501,7 @@ function DashTicker(){
     '🐯 Pense como um Tigre: foco, disciplina, evolução.',
     '🎯 30 minutos focados hoje valem mais que 3 horas amanhã.',
     '💪 Disciplina é fazer mesmo sem vontade. Bora pra cima!',
-    '📈 O Elite libera 80 perguntas por dia à IA, simulados completos e o Radar OAB.',
+    '📈 O Elite libera a IA TigerJus, simulados completos e o Radar OAB.',
     '⭐ Um dia você vai olhar pra trás e agradecer por não ter desistido.',
     '🚀 A aprovação começa na questão que você faz AGORA.',
   ]
@@ -546,8 +546,8 @@ function DegustacaoCard({ freeQ, freeIA, limites, showUpgrade }: any){
       <span style={{fontSize:9,fontWeight:800,letterSpacing:1.5,textTransform:'uppercase',background:'rgba(232,98,26,0.15)',border:'1px solid rgba(232,98,26,0.3)',color:'var(--orange)',padding:'3px 9px',borderRadius:100}}>Modo Degustação</span>
       <div style={{fontSize:15,fontWeight:800,color:'var(--tj-text)',margin:'10px 0 14px'}}>Você está no plano gratuito do TigerJus</div>
       {limQ!==null && <Bar label="Questões" usado={usadoQ} lim={limQ} emoji="📝"/>}
-      {limIA!==null && <Bar label="Perguntas à IA" usado={usadoIA} lim={limIA} emoji="🤖"/>}
-      <div style={{fontSize:12,color:'var(--text-muted)',margin:'6px 0 14px',lineHeight:1.5}}>Nos planos pagos: <strong style={{color:'var(--gold)'}}>mais questões e de 20 a 80 perguntas por dia à IA</strong>, conforme o plano, simulados completos, Radar OAB e revisão inteligente.</div>
+      {limIA!==null && limIA>0 && <Bar label="Perguntas à IA" usado={usadoIA} lim={limIA} emoji="🤖"/>}
+      <div style={{fontSize:12,color:'var(--text-muted)',margin:'6px 0 14px',lineHeight:1.5}}>Nos planos pagos: <strong style={{color:'var(--gold)'}}>mais questões e simulados completos</strong>; no Elite, a IA TigerJus, o Radar OAB e revisão inteligente.</div>
       <button className="btn-primary" style={{width:'100%',fontSize:14,fontWeight:800,padding:14,animation:'tjPulse 2s ease-in-out infinite'}} onClick={showUpgrade}>🚀 DESBLOQUEAR TUDO</button>
       <style>{`@keyframes tjPulse{0%,100%{box-shadow:0 0 0 0 rgba(232,98,26,0.4)}50%{box-shadow:0 0 0 8px rgba(232,98,26,0)}}`}</style>
     </div>
@@ -778,7 +778,7 @@ function DashHome({ profile, onNav, onMini, showUpgrade, isPago, canAccessPremiu
             {icon:'livro',label:'Estudar questões',sub:'Quiz OAB',key:'quiz',lock:false,grad:'linear-gradient(135deg,rgba(212,168,67,0.16),rgba(232,98,26,0.08))',bd:'rgba(212,168,67,0.3)'},
             {icon:'prancheta',label:'Fazer simulado',sub:'Estilo OAB',key:'simulados',lock:false,grad:'linear-gradient(135deg,rgba(58,143,232,0.14),rgba(212,168,67,0.05))',bd:'rgba(58,143,232,0.28)'},
             {icon:'alvo',label:'Mini-simulado',sub:`${Number.isFinite(limites?.mini_simulado)?limites.mini_simulado:10} questões aleatórias`,key:'simulados',action:'mini',lock:false,grad:'linear-gradient(135deg,rgba(232,98,26,0.14),rgba(212,168,67,0.05))',bd:'rgba(232,98,26,0.28)'},
-            {icon:'robo',label:'Tutor IA',sub:'Tire dúvidas',key:'ia',lock:false,grad:'linear-gradient(135deg,rgba(139,92,246,0.14),rgba(58,143,232,0.05))',bd:'rgba(139,92,246,0.28)'},
+            {icon:'robo',label:'Tutor IA',sub:'Tire dúvidas',key:'ia',lock:!canAccessElite,grad:'linear-gradient(135deg,rgba(139,92,246,0.14),rgba(58,143,232,0.05))',bd:'rgba(139,92,246,0.28)'},
             {icon:'cartas',label:'Revisar',sub:'Flashcards',key:'flashcards',lock:!isPago,grad:'linear-gradient(135deg,rgba(76,175,125,0.14),rgba(212,168,67,0.05))',bd:'rgba(76,175,125,0.28)'},
             {icon:'bussola',label:'Minha trilha',sub:'Onde focar agora',key:'trilhas',lock:!canAccessPremium,grad:'linear-gradient(135deg,rgba(212,168,67,0.16),rgba(58,143,232,0.06))',bd:'rgba(212,168,67,0.32)'},
           ].map(a=>(
@@ -1270,6 +1270,7 @@ function TextoIA({ texto }: { texto: string }) {
 }
 
 function IAPage({ freeIA, setFreeIA, showUpgrade, profile, isPago, iaIlimitada }: any) {
+  const semIANoPlano=!iaIlimitada&&getLimites(profile?.plano).ia===0
   const { settings: iaSettings } = useAppSettings()
   const [msgs,setMsgs]=useState([{role:'assistant',text:iaSettings.ia_welcome_message||'Olá! Sou o TigerJus AI — seu tutor jurídico de alta performance. 🐯⚖️\n\nPosso te ajudar com dúvidas de Direito, explicar artigos, resumir temas e te preparar para a OAB.\n\nO que você quer aprender hoje?'}])
   const [input,setInput]=useState('')
@@ -1328,10 +1329,10 @@ function IAPage({ freeIA, setFreeIA, showUpgrade, profile, isPago, iaIlimitada }
   const chips=['Explique habeas corpus','O que é dolo eventual?','Resumir Constitucional','Cláusula pétrea','Princípio da legalidade penal']
   return(
     <div style={{padding:'24px 20px',flex:1,display:'flex',flexDirection:'column'}}>
-      <PageHero titulo="IA Jurídica" icone3d="robo" arte="tigre" compacto subtitulo={<>Tutor inteligente 24/7. {freeIA>0?<span style={{color:'var(--gold)',fontWeight:700}}>{freeIA} pergunta{freeIA!==1?'s':''} restante{freeIA!==1?'s':''} hoje</span>:<span style={{color:'var(--danger)'}}>🔒 Limite atingido</span>}</>}/>
-      {!iaIlimitada&&freeIA<=0&&(<div style={{background:'rgba(232,66,26,0.08)',border:'1px solid rgba(232,66,26,0.25)',borderRadius:12,padding:'14px 16px',marginBottom:16,fontSize:13,lineHeight:1.6}}><div style={{fontWeight:800,color:'var(--danger)',letterSpacing:'0.3px',marginBottom:profile?.plano==='elite'?0:4}}>🔒 SEU LIMITE DIÁRIO EXCEDEU. RETORNE AMANHÃ.</div>{profile?.plano!=='elite'&&<button onClick={showUpgrade} style={{color:'var(--gold)',background:'none',border:'none',cursor:'pointer',fontSize:13,fontFamily:'var(--font-body)',fontWeight:700,padding:0}}>ou vire Pro pra mais perguntas hoje →</button>}</div>)}
+      <PageHero titulo="IA Jurídica" icone3d="robo" arte="tigre" compacto subtitulo={<>Tutor inteligente 24/7. {freeIA>0?<span style={{color:'var(--gold)',fontWeight:700}}>{freeIA} pergunta{freeIA!==1?'s':''} restante{freeIA!==1?'s':''} hoje</span>:<span style={{color:'var(--danger)'}}>{semIANoPlano?'🔒 Exclusiva do plano Elite':'🔒 Limite atingido'}</span>}</>}/>
+      {!iaIlimitada&&freeIA<=0&&(<div style={{background:'rgba(232,66,26,0.08)',border:'1px solid rgba(232,66,26,0.25)',borderRadius:12,padding:'14px 16px',marginBottom:16,fontSize:13,lineHeight:1.6}}><div style={{fontWeight:800,color:'var(--danger)',letterSpacing:'0.3px',marginBottom:profile?.plano==='elite'?0:4}}>{semIANoPlano?'🔒 A IA TIGERJUS É EXCLUSIVA DO PLANO ELITE.':'🔒 SEU LIMITE DIÁRIO EXCEDEU. RETORNE AMANHÃ.'}</div>{profile?.plano!=='elite'&&<button onClick={showUpgrade} style={{color:'var(--gold)',background:'none',border:'none',cursor:'pointer',fontSize:13,fontFamily:'var(--font-body)',fontWeight:700,padding:0}}>conheça o plano Elite →</button>}</div>)}
       <div className="tj-ia-chips">{chips.map(c=><button key={c} className="tj-ia-chip" onClick={()=>send(c)}>{c}</button>)}</div>
-      {!iaIlimitada&&<div style={{display:'flex',justifyContent:'flex-end',alignItems:'center',gap:6,marginBottom:8,fontSize:12,fontWeight:700}}><span style={{opacity:0.6}}>🐯 IA Tiger:</span>{freeIA>0?<span style={{color:'var(--gold)'}}>{freeIA} pergunta{freeIA!==1?'s':''} restante{freeIA!==1?'s':''} hoje</span>:<span style={{color:'var(--danger)'}}>limite diário atingido</span>}</div>}
+      {!iaIlimitada&&<div style={{display:'flex',justifyContent:'flex-end',alignItems:'center',gap:6,marginBottom:8,fontSize:12,fontWeight:700}}><span style={{opacity:0.6}}>🐯 IA Tiger:</span>{freeIA>0?<span style={{color:'var(--gold)'}}>{freeIA} pergunta{freeIA!==1?'s':''} restante{freeIA!==1?'s':''} hoje</span>:<span style={{color:'var(--danger)'}}>{semIANoPlano?'exclusiva do plano Elite':'limite diário atingido'}</span>}</div>}
       <div className="tj-ia-chat" style={{flex:1,overflow:'hidden',display:'flex',flexDirection:'column',minHeight:350}}>
         <div className="tj-ia-msgs" style={{flex:1,overflowY:'auto',display:'flex',flexDirection:'column'}}>
           {msgs.map((m,i)=>(
@@ -3501,7 +3502,7 @@ export default function TigerJusApp() {
   const limites=getLimites(plano)
   const iaIlimitada=isAdmin(profile?.role)||false // Elite limitado a 500/dia pelo backend (plan_settings)
   const podePDF=!!(isAdmin(profile?.role)||limites.permite_pdf)
-  const NAV_REQ:Record<string,'start'|'pro'|'elite'>={flashcards:'start',resumos:'start',indice:'pro',trilhas:'pro',radar:'elite'}
+  const NAV_REQ:Record<string,'start'|'pro'|'elite'>={ia:'elite',flashcards:'start',resumos:'start',indice:'pro',trilhas:'pro',radar:'elite'}
   const navLocked=(k:string)=>{const r=NAV_REQ[k];return r?!(isAdmin(profile?.role)||canAccess(plano,r)):false}
 
   useEffect(()=>{
@@ -3801,7 +3802,7 @@ export default function TigerJusApp() {
           <div style={{marginTop:'auto',padding:'20px 12px 0'}}>
             <div style={{background:'var(--tj-card-bg,rgba(12,20,40,0.85))',border:'1px solid var(--tj-card-border,rgba(99,130,200,0.18))',borderRadius:12,padding:14,backdropFilter:'blur(8px)'}}>
               <div style={{fontSize:9,fontWeight:700,letterSpacing:2,textTransform:'uppercase',color:'var(--gold)',marginBottom:5}}>{planoDisplay.toUpperCase()}</div>
-              <div style={{fontSize:11,color:'var(--text-muted)',marginBottom:10}}>{limites.questoes===Infinity?'Banco completo de questões':`${freeQ} questões restantes hoje`} · {limites.ia===Infinity?'IA liberada':`${freeIA} de ${limites.ia} perguntas à IA restantes hoje`}</div>
+              <div style={{fontSize:11,color:'var(--text-muted)',marginBottom:10}}>{limites.questoes===Infinity?'Banco completo de questões':`${freeQ} questões restantes hoje`} · {limites.ia===Infinity?'IA liberada':limites.ia===0?'IA TigerJus no plano Elite':`${freeIA} de ${limites.ia} perguntas à IA restantes hoje`}</div>
               {!userIsPago&&<button className="btn-gold-sm" style={{width:'100%',fontSize:11}} onClick={()=>setShowUpgradeModal(true)}>🚀 FAZER UPGRADE</button>}
             </div>
           </div>

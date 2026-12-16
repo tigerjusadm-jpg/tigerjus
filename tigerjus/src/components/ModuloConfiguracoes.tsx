@@ -200,7 +200,7 @@ Você pode encerrar a conta a qualquer momento. Reembolsos seguem a legislação
   { key: 'cta_downgrade_button', value: 'Continuar no plano gratuito',                          type: 'text', description: 'Botão secundário do modal de upgrade' },
   // CTAs e Upgrade
   { key: 'cta_upgrade_title',    value: 'Desbloqueie o TigerJus Premium', type: 'text', description: 'Título do modal de upgrade' },
-  { key: 'cta_upgrade_subtitle', value: 'Mais questões, simulados completos e de 20 a 80 perguntas por dia à IA, conforme o plano.',     type: 'text', description: 'Subtítulo do modal de upgrade' },
+  { key: 'cta_upgrade_subtitle', value: 'Mais questões, simulados completos e, no plano Elite, a IA TigerJus.',     type: 'text', description: 'Subtítulo do modal de upgrade' },
   { key: 'cta_upgrade_button',   value: 'DESBLOQUEAR AGORA',              type: 'text', description: 'Texto do botão de upgrade' },
   // Plano Anual
   { key: 'desconto_anual_ativo',   value: 'false', type: 'boolean', description: 'Ativa desconto promocional no plano anual' },
