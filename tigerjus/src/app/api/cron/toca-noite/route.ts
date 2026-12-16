@@ -4,7 +4,7 @@
 // aluno receba os dois no mesmo dia.
 import { NextRequest, NextResponse } from 'next/server'
 import { cronAutorizado } from '@/lib/cronAuth'
-import { executarAgente } from '@/lib/tocaRun'
+import { enviarResumoAdmin, executarAgente } from '@/lib/tocaRun'
 
 export const dynamic = 'force-dynamic'
 export const maxDuration = 60
@@ -16,12 +16,15 @@ export async function GET(req: NextRequest) {
   for (const agente of ['coruja', 'beija-flor'] as const) {
     try {
       const r = await executarAgente(agente, { ate })
-      resultados.push({ ...r, destinatarios: undefined })
+      resultados.push(r)
     } catch (e) {
       console.error(`[toca] falha no agente ${agente}:`, e)
       resultados.push({ agente, erro: e instanceof Error ? e.message : 'erro' })
     }
   }
-  console.log('[toca] noite', JSON.stringify(resultados))
-  return NextResponse.json({ ok: true, resultados })
+  // Um único resumo ao administrador com tudo o que saiu nesta rodada.
+  await enviarResumoAdmin(resultados, 'Rodada da noite')
+  const limpos = resultados.map(r => ({ ...r, destinatarios: undefined, envios: undefined }))
+  console.log('[toca] noite', JSON.stringify(limpos))
+  return NextResponse.json({ ok: true, resultados: limpos })
 }

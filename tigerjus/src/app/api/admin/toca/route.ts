@@ -8,7 +8,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { exigirAdmin } from '@/lib/adminAuth'
 import { supabaseAdmin } from '@/lib/supabase'
-import { AGENTES_IMPLEMENTADOS, enviarPrevia, executarAgente, type SlugAgente } from '@/lib/tocaRun'
+import { AGENTES_IMPLEMENTADOS, enviarPrevia, enviarResumoAdmin, executarAgente, type SlugAgente } from '@/lib/tocaRun'
 
 export const dynamic = 'force-dynamic'
 export const maxDuration = 60
@@ -48,14 +48,15 @@ export async function POST(req: NextRequest) {
 
   if (acao === 'simular') {
     const r = await executarAgente(slug, { simular: true, forcar: true })
-    return NextResponse.json({ ok: true, ...r })
+    return NextResponse.json({ ok: true, ...r, envios: undefined })
   }
 
   if (acao === 'executar') {
     const { data } = await db.from('toca_agentes').select('ativo').eq('slug', slug).maybeSingle()
     if (!data?.ativo) return NextResponse.json({ error: 'Ligue o agente antes de executar.' }, { status: 400 })
     const r = await executarAgente(slug, { forcar: true })
-    return NextResponse.json({ ok: true, ...r })
+    await enviarResumoAdmin([r], 'Enviar agora')
+    return NextResponse.json({ ok: true, ...r, envios: undefined })
   }
 
   return NextResponse.json({ error: 'Ação inválida.' }, { status: 400 })

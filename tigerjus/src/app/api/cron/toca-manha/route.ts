@@ -3,7 +3,7 @@
 // e Macaco (relatório da IA ao administrador). Agendado em vercel.json.
 import { NextRequest, NextResponse } from 'next/server'
 import { cronAutorizado } from '@/lib/cronAuth'
-import { executarAgente } from '@/lib/tocaRun'
+import { enviarResumoAdmin, executarAgente } from '@/lib/tocaRun'
 
 export const dynamic = 'force-dynamic'
 export const maxDuration = 60
@@ -20,6 +20,9 @@ export async function GET(req: NextRequest) {
       resultados.push({ agente, erro: e instanceof Error ? e.message : 'erro' })
     }
   }
-  console.log('[toca] manhã', JSON.stringify(resultados.map(r => ({ ...r, destinatarios: undefined }))))
-  return NextResponse.json({ ok: true, resultados: resultados.map(r => ({ ...r, destinatarios: undefined })) })
+  // Um único resumo ao administrador com tudo o que saiu nesta rodada.
+  await enviarResumoAdmin(resultados, 'Rodada da manhã')
+  const limpos = resultados.map(r => ({ ...r, destinatarios: undefined, envios: undefined }))
+  console.log('[toca] manhã', JSON.stringify(limpos))
+  return NextResponse.json({ ok: true, resultados: limpos })
 }

@@ -62,6 +62,8 @@ export type ResultadoAgente = {
   erros: number
   destinatarios: string[]
   simulacao: boolean
+  /** E-mails que saíram de fato nesta execução (base do resumo ao administrador). */
+  envios?: { nome: string | null; email: string; assunto: string; conteudo: ConteudoEmail }[]
 }
 
 // ─── utilidades de data ──────────────────────────────────────────────────────
@@ -630,7 +632,7 @@ export async function planejar(agente: SlugAgente, opcoes: { forcar?: boolean } 
 
 export async function executarAgente(agente: SlugAgente, opcoes: { simular?: boolean; forcar?: boolean; ignorarAtivo?: boolean; ate?: number } = {}): Promise<ResultadoAgente> {
   const db = supabaseAdmin()
-  const base: ResultadoAgente = { agente, planejados: 0, enviados: 0, ignorados: 0, erros: 0, destinatarios: [], simulacao: !!opcoes.simular }
+  const base: ResultadoAgente = { agente, planejados: 0, enviados: 0, ignorados: 0, erros: 0, destinatarios: [], simulacao: !!opcoes.simular, envios: [] }
 
   if (!opcoes.ignorarAtivo && !opcoes.simular) {
     const { data } = await db.from('toca_agentes').select('ativo').eq('slug', agente).maybeSingle()
@@ -657,7 +659,7 @@ export async function executarAgente(agente: SlugAgente, opcoes: { simular?: boo
       marketing: !transacional,
       conteudo: { ...p.conteudo, agente: ASSINATURA[agente] },
     })
-    if (r.ok) { base.enviados++; usados++ } else if (r.ignorado) base.ignorados++; else base.erros++
+    if (r.ok) { base.enviados++; usados++; base.envios!.push({ nome: p.aluno.nome, email: p.aluno.email, assunto: p.assunto, conteudo: p.conteudo }) } else if (r.ignorado) base.ignorados++; else base.erros++
     await pausa(PAUSA_MS)
   }
 
@@ -667,6 +669,77 @@ export async function executarAgente(agente: SlugAgente, opcoes: { simular?: boo
   }).eq('slug', agente)
 
   return base
+}
+
+// ─── resumo ao administrador ─────────────────────────────────────────────────
+// Em vez de uma cópia por aluno, o administrador recebe UM e-mail por rodada
+// (cron da manhã, cron da noite ou "Enviar agora") com: para quem foi enviado e
+// o texto de cada mensagem. Mensagens idênticas aparecem uma vez só, com a lista
+// de quem recebeu. O Macaco (relatório da IA) já vai ao admin e fica de fora.
+
+const ADMIN_PADRAO = 'tigerjusadm@gmail.com'
+const MAX_MENSAGENS_NO_RESUMO = 25
+
+export async function enviarResumoAdmin(resultados: Partial<ResultadoAgente>[], origem: string) {
+  const grupos = new Map<string, { agente: SlugAgente; assunto: string; conteudo: ConteudoEmail; para: string[] }>()
+  let total = 0
+  const alunos = new Set<string>()
+  const porAgente: string[] = []
+  let erros = 0
+  for (const r of resultados) {
+    if (!r.agente || r.agente === 'macaco') continue
+    erros += r.erros || 0
+    const envios = r.envios || []
+    if (!envios.length) continue
+    const a = ASSINATURA[r.agente]
+    porAgente.push(`${a.emoji} ${a.nome}: ${envios.length} e-mail${envios.length > 1 ? 's' : ''}`)
+    for (const e of envios) {
+      total++
+      alunos.add(e.email)
+      const chave = r.agente + '|' + e.assunto + '|' + JSON.stringify({ t: e.conteudo.titulo, p: e.conteudo.paragrafos, b: e.conteudo.botao, b2: e.conteudo.botao2 })
+      const g = grupos.get(chave) || { agente: r.agente, assunto: e.assunto, conteudo: e.conteudo, para: [] }
+      g.para.push(e.nome ? `${e.nome.trim()} (${e.email})` : e.email)
+      grupos.set(chave, g)
+    }
+  }
+  if (!total) return
+
+  const quando = new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Porto_Velho', dateStyle: 'short', timeStyle: 'short' }).format(new Date())
+  const paragrafos: string[] = [
+    `${origem} · ${quando}: ${total} e-mail${total > 1 ? 's' : ''} enviado${total > 1 ? 's' : ''} para ${alunos.size} aluno${alunos.size > 1 ? 's' : ''}.`,
+    ...porAgente,
+    ...(erros ? [`⚠️ ${erros} envio${erros > 1 ? 's' : ''} com erro nesta rodada (veja email_envios).`] : []),
+  ]
+  let n = 0
+  for (const g of grupos.values()) {
+    n++
+    if (n > MAX_MENSAGENS_NO_RESUMO) {
+      paragrafos.push(`… e mais ${grupos.size - MAX_MENSAGENS_NO_RESUMO} mensagem(ns) diferentes, não mostradas para o resumo não ficar longo demais.`)
+      break
+    }
+    const a = ASSINATURA[g.agente]
+    paragrafos.push(
+      `━━━━━━━━━━  MENSAGEM ${n} · ${a.emoji} ${a.nome}  ━━━━━━━━━━`,
+      `Enviado para (${g.para.length}): ${g.para.join('; ')}`,
+      `Assunto: ${g.assunto}`,
+      `Título: ${g.conteudo.titulo}`,
+      ...g.conteudo.paragrafos.map(p => `“${p}”`),
+      ...(g.conteudo.botao ? [`Botão: ${g.conteudo.botao.texto} → ${g.conteudo.botao.url}`] : []),
+      ...(g.conteudo.botao2 ? [`Botão: ${g.conteudo.botao2.texto} → ${g.conteudo.botao2.url}`] : []),
+    )
+  }
+
+  const para = (process.env.EMAIL_ADMIN || ADMIN_PADRAO).trim()
+  try {
+    await enviarEmail({
+      para, tipo: 'resumo_admin', marketing: false, userId: null,
+      assunto: `📋 Resumo de envios: ${total} e-mail${total > 1 ? 's' : ''} para ${alunos.size} aluno${alunos.size > 1 ? 's' : ''} (${origem})`,
+      conteudo: { nome: 'Administrador', titulo: 'Resumo dos e-mails enviados', paragrafos,
+        botao: { texto: 'ABRIR A TOCA DO TIGRE', url: urlBase() + '/admin' } },
+    })
+  } catch (e) {
+    console.error('[toca] falha no resumo ao admin:', e)
+  }
 }
 
 /** Prévia: manda ao administrador o e-mail que o agente enviaria, com dados de exemplo. */

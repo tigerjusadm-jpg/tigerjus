@@ -4,7 +4,7 @@
 // Variáveis de ambiente (Vercel):
 //   RESEND_API_KEY  chave da API (secret)
 //   RESEND_FROM     remetente, ex.: TigerJus <tigre@mail.tigerjus.com.br>
-//   EMAIL_ADMIN     reply-to dos alunos, destino dos avisos internos e das cópias
+//   EMAIL_ADMIN     reply-to dos alunos, destino dos avisos internos e do resumo de envios
 //   NEXT_PUBLIC_APP_URL  URL pública do site (links e descadastro)
 //
 // Regras:
@@ -12,9 +12,8 @@
 //   - todo envio é registrado em public.email_envios;
 //   - e-mails de relacionamento (marketing) respeitam o opt-out da LGPD;
 //     avisos transacionais/teste passam `marketing: false`;
-//   - todo e-mail que um agente manda a um aluno vai também, como cópia separada,
-//     ao administrador (decisão do Jomar, 16/12/2026). A cópia é um envio à parte
-//     (não CC/BCC) para não levar o link de descadastro do aluno.
+//   - o administrador recebe UM resumo por rodada de envios (quem recebeu e o
+//     que foi enviado), montado em lib/tocaRun.ts — não uma cópia por aluno.
 
 import { supabaseAdmin } from '@/lib/supabase'
 
@@ -323,45 +322,10 @@ export async function enviarEmail(e: EnvioEmail): Promise<ResultadoEnvio> {
       return { ok: false, erro }
     }
     await registrar({ ...base, status: 'enviado', resend_id: json.id })
-    await copiaAdmin(e, para, { key, from })
     return { ok: true, id: json.id }
   } catch (err) {
     const erro = err instanceof Error ? err.message : 'Falha de rede'
     await registrar({ ...base, status: 'erro', erro })
     return { ok: false, erro }
-  }
-}
-
-const ADMIN_PADRAO = 'tigerjusadm@gmail.com'
-
-/** Cópia ao administrador de todo e-mail que um agente manda a um aluno.
- *  Sai sem link nem cabeçalho de descadastro (não é do aluno) e é registrada
- *  como tipo 'copia_admin', sem user_id nem agente, para não contar nas regras
- *  dos alunos; entra só na contagem diária de envios (limite do Resend). */
-async function copiaAdmin(e: EnvioEmail, para: string, cfg: { key: string; from: string }) {
-  if (!e.agente || e.tipo === 'previa' || e.tipo === 'teste') return
-  const admin = (process.env.EMAIL_ADMIN || ADMIN_PADRAO).trim().toLowerCase()
-  if (!admin || admin === para) return
-  const assunto = `[Cópia] ${e.assunto} → ${para}`.slice(0, 250)
-  const conteudo: ConteudoEmail = {
-    ...e.conteudo,
-    linkDescadastro: undefined,
-    paragrafos: [`Cópia para o administrador: este e-mail foi enviado para ${para}.`, ...e.conteudo.paragrafos],
-  }
-  const { html, text } = montarEmail(conteudo)
-  const base = { destinatario: admin, user_id: null, assunto, tipo: 'copia_admin', agente: null }
-  try {
-    await new Promise(r => setTimeout(r, 550)) // Resend: até 2 requisições por segundo
-    const res = await fetch(RESEND_URL, {
-      method: 'POST',
-      headers: { Authorization: `Bearer ${cfg.key}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ from: cfg.from, to: [admin], subject: assunto, html, text,
-        tags: [{ name: 'tipo', value: 'copia_admin' }, { name: 'agente', value: e.agente.replace(/[^a-zA-Z0-9_-]/g, '_') }] }),
-    })
-    const json = (await res.json().catch(() => ({}))) as { id?: string; message?: string; name?: string }
-    if (!res.ok || !json.id) await registrar({ ...base, status: 'erro', erro: `${res.status} ${json.name || ''} ${json.message || ''}`.trim() })
-    else await registrar({ ...base, status: 'enviado', resend_id: json.id })
-  } catch (err) {
-    await registrar({ ...base, status: 'erro', erro: err instanceof Error ? err.message : 'Falha de rede' })
   }
 }
