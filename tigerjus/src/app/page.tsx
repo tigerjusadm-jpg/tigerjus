@@ -1,18 +1,25 @@
 'use client'
 import Link from 'next/link'
-import { useState, useEffect } from 'react'
+import { useState, useEffect, Fragment } from 'react'
 import { useRouter } from 'next/navigation'
 import { useAppSettings } from '@/contexts/AppSettingsContext'
 import { supabase } from '@/lib/supabase'
 import LandingTopBanner from '@/components/LandingTopBanner'
 import HeroAnimacao from '@/components/tigre/HeroAnimacao'
 import InstalarApp from '@/components/tigre/InstalarApp'
+import RodapePublico, { ComLinkCancelamento } from '@/components/publico/RodapePublico'
+import TemaClaroPublico from '@/components/publico/TemaClaroPublico'
+
+// Textos dos planos (auditoria 15/12/2026): nenhum plano anunciado sem limite; limite diário de IA declarado
+// com os valores reais do sistema (lib/planos.ts e plan_settings): Grátis 0 · Start 20 · Pro 40 · Elite 80.
+// Banner promocional do topo: desligado nesta edição por decisão do Jomar (o componente e as configurações continuam no código/admin).
+const BANNER_PROMOCIONAL_NESTA_EDICAO = false
 
 const PLANS = [
-  { id:'free', name:'Tiger Generosidade', price:'0', period:'Grátis', color:'var(--text-muted)', features:[{ok:true,txt:'15 questões por dia'},{ok:true,txt:'5 perguntas/dia com a IA TigerJus'},{ok:true,txt:'Mini-simulados + pergunta do dia'},{ok:true,txt:'Ranking, pontos e sequência diária'},{ok:false,txt:'Simulados completos'},{ok:false,txt:'Resumos e Índice Remissivo'}] },
-  { id:'start', name:'Tiger Start', price:'4,99', period:'/mês', color:'var(--success)', features:[{ok:true,txt:'50 questões por dia'},{ok:true,txt:'20 perguntas/dia com a IA TigerJus'},{ok:true,txt:'Simulados completos no estilo OAB'},{ok:true,txt:'Flashcards de revisão'},{ok:true,txt:'Resumos rápidos (prévia da Lei Seca)'},{ok:false,txt:'Índice, PDF e Radar'}] },
-  { id:'pro', name:'Tiger Pro', price:'9,99', period:'/mês', badge:'MAIS POPULAR', featured:true, color:'var(--gold)', features:[{ok:true,txt:'Questões ilimitadas — todos os modos'},{ok:true,txt:'40 perguntas/dia com a IA TigerJus'},{ok:true,txt:'Resumos completos por disciplina'},{ok:true,txt:'Índice Remissivo — ache temas em segundos'},{ok:true,txt:'Exportar PDF + flashcards avançados'},{ok:false,txt:'Radar TigerJus'}] },
-  { id:'elite', name:'Tiger Elite', price:'24,99', period:'/mês', badge:'TOP', elite:true, color:'var(--orange)', features:[{ok:true,txt:'Tudo do Pro, sem limites'},{ok:true,txt:'80 perguntas/dia com a IA (o dobro do Pro)'},{ok:true,txt:'Radar TigerJus — temas que mais caem'},{ok:true,txt:'Lei Seca de memorização (exclusivo)'},{ok:true,txt:'Resumos completos + Índice + PDF'},{ok:true,txt:'Mini-simulados e flashcards ilimitados'}] },
+  { id:'free', name:'Tiger Generosidade', price:'0', period:'Grátis', color:'var(--text-muted)', features:[{ok:true,txt:'15 questões por dia'},{ok:true,txt:'Mini-simulados + pergunta do dia'},{ok:true,txt:'Ranking, pontos e sequência diária'},{ok:false,txt:'Perguntas à IA (a partir do Start)'},{ok:false,txt:'Simulados completos'},{ok:false,txt:'Resumos e Índice Remissivo'}] },
+  { id:'start', name:'Tiger Start', price:'4,99', period:'/mês', color:'var(--success)', features:[{ok:true,txt:'50 questões por dia'},{ok:true,txt:'20 perguntas à IA por dia'},{ok:true,txt:'Simulados completos no estilo OAB'},{ok:true,txt:'Flashcards de revisão'},{ok:true,txt:'Resumos rápidos (prévia da Lei Seca)'},{ok:false,txt:'Índice, PDF e Radar'}] },
+  { id:'pro', name:'Tiger Pro', price:'9,99', period:'/mês', badge:'MAIS POPULAR', featured:true, color:'var(--gold)', features:[{ok:true,txt:'Banco completo de questões — todos os modos'},{ok:true,txt:'40 perguntas à IA por dia'},{ok:true,txt:'Resumos completos por disciplina'},{ok:true,txt:'Índice Remissivo — ache temas em segundos'},{ok:true,txt:'Exportar PDF + flashcards avançados'},{ok:false,txt:'Radar TigerJus'}] },
+  { id:'elite', name:'Tiger Elite', price:'24,99', period:'/mês', badge:'TOP', elite:true, lema:'Para quem estuda pesado todos os dias', color:'var(--orange)', features:[{ok:true,txt:'Tudo do Pro'},{ok:true,txt:'80 perguntas à IA por dia — o maior limite do TigerJus'},{ok:true,txt:'Radar TigerJus — temas que mais caíram nas provas recentes'},{ok:true,txt:'Lei Seca de memorização (exclusivo)'},{ok:true,txt:'Resumos completos + Índice + PDF'},{ok:true,txt:'Mini-simulados e flashcards de todas as disciplinas'}] },
 ]
 
 const FEATURES = [
@@ -21,7 +28,7 @@ const FEATURES = [
   {img:'/landing/card-gamificacao-v1.webp',title:'Gamificação Total',desc:'XP, níveis, streak, medalhas e ranking nacional para manter você motivado todos os dias.'},
   {img:'/landing/card-dashboard-v1.webp',title:'Dashboard Analítico',desc:'Gráficos de evolução, taxa de acerto, estimativa de aprovação e identificação de pontos fracos.'},
   {img:'/landing/card-revisao-v1.webp',title:'Revisão Inteligente',desc:'Flashcards adaptativos e resumos otimizados para máxima retenção em menos tempo.'},
-  {img:'/landing/card-radar-tigerjus-v1.webp',title:'Radar TigerJus',desc:'Saiba quais temas têm maior probabilidade de cair na próxima prova da OAB.'},
+  {img:'/landing/card-radar-tigerjus-v1.webp',title:'Radar TigerJus',desc:'Veja os temas que mais caíram nas provas recentes da OAB, com base na incidência histórica.'},
 ]
 
 // Rótulos de seção da landing: só texto (sem emojis), no padrão do skin.
@@ -32,13 +39,34 @@ function rotulo(s?: string | null) { return String(s || '').replace(RE_EMOJI, ''
 function HeadlineLinhas({ text }: { text: string }) {
   const partes = String(text).split(/\*\*(.+?)\*\*/g).map(t => t.trim()).filter(Boolean)
   const douradas = new Set(String(text).match(/\*\*(.+?)\*\*/g)?.map(t => t.slice(2, -2).trim()) || [])
-  return <>{partes.map((t, i) => <span key={i} className={douradas.has(t) ? 'lp-ouro' : undefined}>{t}</span>)}</>
+  return <>{partes.map((t, i) => <Fragment key={i}>{i > 0 && ' '}<span className={douradas.has(t) ? 'lp-ouro' : undefined}>{t}</span></Fragment>)}</>
 }
 
-// Decide ANTES do primeiro paint se a abertura vai tocar (1ª visita, sem movimento reduzido, sem economia de dados/2G).
-// Assim a capa preta cobre a página desde o início e a landing nunca pisca antes do vídeo.
-// (Injeta um <style> no <head> em vez de mexer em atributos do HTML — evita conflito de hidratação.)
-const SCRIPT_CAPA = `(function(){try{if(localStorage.getItem('tigerjus-hero-anim-v1'))return;if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;var c=navigator.connection;if(c&&(c.saveData||/2g/.test(c.effectiveType||'')))return;var s=document.createElement('style');s.id='lp-anim-on';s.textContent='.lp-capa{display:block;animation:lpCapaFim .3s 3.9s ease forwards}.lp-banner{display:none}';document.head.appendChild(s)}catch(e){}})()`
+// Abertura v2 (5,5 s) — decidida ANTES do primeiro paint: 1ª visita (chave v2) e sem movimento reduzido.
+// Injeta um <style> no <head> (não mexe em atributos do HTML → sem conflito de hidratação) com a capa
+// (escura ou marfim, conforme o tema salvo) e a coreografia do próprio hero. Sem JS, tudo termina sozinho.
+const CSS_ABERTURA = [
+  '.lp-capa{display:block;animation:lpCapaFim .3s 5.2s ease forwards}',
+  '.lp-banner{display:none}',
+  '.lp-hero{z-index:95}',
+  '.lp-hero .lp-hero-arte{animation:lpAbArte 1s .2s cubic-bezier(.2,.8,.2,1) both}',
+  '.lp-hero .lp-hero-arte::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(105deg,transparent 35%,rgba(255,214,110,.38) 50%,transparent 65%);transform:translateX(-120%);animation:lpAbBrilho 1.1s .9s ease forwards}',
+  '.lp-hero-txt>.lp-pill{animation:lpAbSobe .45s .7s ease both}',
+  '.lp-pill-arte{animation:lpAbFade .45s .7s ease both}',
+  '.lp-h1>span:nth-of-type(1){animation:lpAbLinha .45s .9s ease both}',
+  '.lp-h1>span:nth-of-type(2){animation:lpAbLinha .45s 1.1s ease both}',
+  '.lp-h1>span:nth-of-type(3){animation:lpAbLinha .45s 1.3s ease both}',
+  '.lp-h1>span:nth-of-type(4){animation:lpAbLinha .45s 1.5s ease both}',
+  '.lp-sub{animation:lpAbSobe .45s 1.75s ease both}',
+  '.lp-ctas{animation:lpAbSobe .45s 1.95s ease both}',
+  '.lp-hero .lp-stats{animation:lpAbSobe .45s 1.95s ease both}',
+  '@keyframes lpAbArte{from{opacity:0;transform:scale(1.04)}to{opacity:1;transform:none}}',
+  '@keyframes lpAbBrilho{to{transform:translateX(120%)}}',
+  '@keyframes lpAbSobe{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}',
+  '@keyframes lpAbLinha{from{opacity:0;transform:translateY(18px);filter:blur(4px)}to{opacity:1;transform:none;filter:none}}',
+  '@keyframes lpAbFade{from{opacity:0}to{opacity:1}}',
+].join('')
+const SCRIPT_CAPA = `(function(){try{if(localStorage.getItem('tigerjus-hero-anim-v2'))return;if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;var claro=(localStorage.getItem('tj-user-theme')||'').trim()==='claro';var capa=claro?'.lp-capa{background:radial-gradient(circle at 20% 30%,rgba(201,147,10,.18) 0 2px,transparent 3px),radial-gradient(circle at 70% 60%,rgba(201,147,10,.14) 0 2px,transparent 3px),radial-gradient(ellipse 60% 45% at 50% 35%,rgba(201,147,10,.12),transparent 70%),#FAF6EE!important}':'';var s=document.createElement('style');s.id='lp-anim-on';s.textContent=${JSON.stringify(CSS_ABERTURA)}+capa;document.head.appendChild(s)}catch(e){}})()`
 
 
 // Converte "4,99" → preço anual com desconto opcional. Ex.: ("4,99", 20) → "47,90"
@@ -118,7 +146,6 @@ export default function HomePage() {
   const [showUpgrade, setShowUpgrade] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
   const [ciclo, setCiclo] = useState<'mensal'|'anual'>('mensal')
-  const [depoAprovados, setDepoAprovados] = useState<{ nome: string; papel: string; texto: string }[]>([])
 
   // Aberto pelo ícone da tela inicial (app instalado): quem já está logado vai direto
   // para a plataforma; quem não está, direto para o login. No navegador comum nada muda.
@@ -131,21 +158,7 @@ export default function HomePage() {
     }).catch(() => {})
   }, [router])
 
-  useEffect(() => {
-    let vivo = true
-    ;(async () => {
-      try {
-        const { data } = await supabase
-          .from('depoimentos')
-          .select('nome,papel,texto')
-          .eq('status', 'aprovado')
-          .order('created_at', { ascending: false })
-          .limit(12)
-        if (vivo && data) setDepoAprovados(data)
-      } catch { /* tabela ainda pode não existir — usa os do CMS */ }
-    })()
-    return () => { vivo = false }
-  }, [])
+  // (depoimentos retirados da página pública na auditoria de 15/12/2026 — sem busca na tabela)
   const ehAnual = ciclo === 'anual'
   const descPct = settings.desconto_anual_ativo ? (settings.desconto_anual_percent || 0) : 0
 
@@ -167,6 +180,7 @@ export default function HomePage() {
 
   return (
     <div className="lp">
+      <TemaClaroPublico />
       <script dangerouslySetInnerHTML={{ __html: SCRIPT_CAPA }} />
       <div className="lp-capa" aria-hidden="true" />
       {showUpgrade && <UpgradeModal onClose={() => setShowUpgrade(false)} />}
@@ -209,7 +223,7 @@ export default function HomePage() {
 
       {/* BANNER DO TOPO — desligado nesta edição. Quando for ligado, fica oculto durante a abertura
           (html[data-hero-anim="1"]) e entra com fade depois que ela termina ou é pulada. */}
-      <div className="lp-banner"><LandingTopBanner /></div>
+      {BANNER_PROMOCIONAL_NESTA_EDICAO && <div className="lp-banner"><LandingTopBanner /></div>}
 
       {/* HERO — mesmo enquadramento do frame final da animação */}
       <section className="lp-hero">
@@ -228,13 +242,8 @@ export default function HomePage() {
             <img src="/landing/tigre-hero-v1.webp" alt="Tigre dourado do TigerJus em escudo hexagonal" width={960} height={960} loading="eager" fetchPriority="high" decoding="async" />
             <div className="lp-pill lp-pill-arte"><i />{rotulo(settings.hero_badge) || '1ª FASE DA OAB • IA + GAMIFICAÇÃO'}</div>
           </div>
-        <ul className="lp-stats">
-          {[
-            [settings.stat_1_num || '12.400+', settings.stat_1_label || 'Estudantes Ativos'],
-            [settings.stat_2_num || '97%', settings.stat_2_label || 'Satisfação'],
-            [settings.stat_3_num || '3.200+', settings.stat_3_label || 'Aprovados OAB'],
-            [settings.stat_4_num || '17', settings.stat_4_label || 'Disciplinas'],
-          ].map(([n, l], i) => <li key={i}><b>{n}</b><span>{l}</span></li>)}
+        <ul className="lp-stats lp-stats-3">
+          {['Feito para quem estuda para a OAB', 'Estudo com método e constância', 'Rumo à aprovação, um dia de cada vez'].map((t, i) => <li key={i}><b>{t}</b></li>)}
         </ul>
         </div>
       </section>
@@ -299,6 +308,7 @@ export default function HomePage() {
                 <div key={plan.id} className={`lp-plano${destaque ? ' destaque' : ''}`}>
                   {(plan as any).badge && <div className="lp-plano-selo">{(plan as any).badge}</div>}
                   <div className="lp-plano-nome">{plan.name}</div>
+                  {(plan as any).lema && <div className="lp-plano-lema">{(plan as any).lema}</div>}
                   <div className="lp-plano-preco"><small>R$</small>{plan.id === 'free' ? plan.price : (ehAnual ? precoAnual(plan.price, descPct) : plan.price)}</div>
                   <div className="lp-plano-per">{plan.id === 'free' ? plan.period : (ehAnual ? '/ano' : plan.period)}</div>
                   {ehAnual && plan.id !== 'free' && <div className="lp-plano-anual">{descPct > 0 ? `−${descPct}% OFF · pagamento único · 12 meses` : 'Pagamento único · 12 meses'}</div>}
@@ -312,28 +322,27 @@ export default function HomePage() {
               )
             })}
           </div>
-          <p className="lp-planos-nota">PIX instantâneo · Acesso liberado automaticamente · Cancele quando quiser</p>
+          <p className="lp-planos-nota">Pagamento via Pix · Acesso liberado após a confirmação do pagamento · <Link href="/assinatura" className="lp-link">Cancele quando quiser</Link></p>
+          <p className="lp-planos-nota lp-planos-limite">Os limites de perguntas à IA são diários e renovam às 21h (horário de Brasília). Ao atingir o limite do dia, o assistente volta após a renovação, sem cobrança adicional.</p>
         </div>
       </section>
 
-      {/* DEPOIMENTOS */}
+      {/* COMO O TIGERJUS AJUDA (substitui os depoimentos até haver depoimentos reais, autorizados e verificáveis) */}
       <section className="lp-sec">
         <div className="lp-in">
-          <div className="lp-tag"><i />{rotulo(settings.depoimentos_tag) || 'DEPOIMENTOS'}</div>
-          <h2 className="lp-h2"><Hl text={settings.depoimentos_title || 'Tigres que já **foram aprovados.**'} /></h2>
-          <div className="lp-depos">
-            {(depoAprovados.length > 0
-              ? depoAprovados.map(d => ({ n: d.nome, r: d.papel, t: d.texto }))
-              : [
-              {n:settings.depo_1_nome||'Fernanda O.',r:settings.depo_1_papel||'Aprovada OAB 1ª Fase',t:settings.depo_1_texto||'A IA jurídica me salvou nas dúvidas de madrugada. Estudei 3 meses e fui aprovada. O TigerJus é diferente de tudo que usei.'},
-              {n:settings.depo_2_nome||'Gabriel M.',r:settings.depo_2_papel||'Aprovado OAB',t:settings.depo_2_texto||'O sistema de ranking me fez estudar mais do que qualquer cursinho. A competição saudável com outros alunos é viciante.'},
-              {n:settings.depo_3_nome||'Isabela R.',r:settings.depo_3_papel||'Estudante 5º ano',t:settings.depo_3_texto||'Os simulados são idênticos à OAB real. Minha taxa de acerto foi de 52% para 78% em apenas 6 semanas de uso.'},
-            ]).map((t, i) => (
-              <figure key={i} className="lp-depo">
-                <div className="lp-estrelas" aria-label="5 estrelas">★★★★★</div>
-                <blockquote>“{t.t}”</blockquote>
-                <figcaption><span className="lp-depo-ini" aria-hidden="true">{(t.n || '?').trim().charAt(0).toUpperCase()}</span><span><b>{t.n}</b><small>{t.r}</small></span></figcaption>
-              </figure>
+          <div className="lp-tag"><i />COMO O TIGERJUS AJUDA</div>
+          <h2 className="lp-h2">Como o TigerJus ajuda você <span className="lp-ouro-in">a estudar.</span></h2>
+          <div className="lp-ajuda">
+            {[
+              { img: '/icones3d/livro.webp', t: 'Questões comentadas', d: 'Questões de provas anteriores da OAB com o gabarito oficial e comentário que aponta o fundamento na lei.' },
+              { img: '/landing/card-simulados-v1.webp', t: 'Simulados no estilo da prova', d: 'Simulados cronometrados no formato da 1ª fase, com correção na hora e desempenho por disciplina.' },
+              { img: '/landing/card-ia-juridica-v1.webp', t: 'IA com fonte oficial', d: 'O Tutor IA consulta a Lei Seca e o acervo do TigerJus e indica o dispositivo citado. Conteúdo educativo: confira sempre o texto oficial.' },
+            ].map(b => (
+              <article key={b.t} className="lp-card lp-ajuda-card">
+                <img src={b.img} alt="" aria-hidden="true" width={72} height={72} loading="lazy" className="lp-card-ico" />
+                <h3>{b.t}</h3>
+                <p>{b.d}</p>
+              </article>
             ))}
           </div>
         </div>
@@ -345,9 +354,9 @@ export default function HomePage() {
           <div className="lp-final">
             <div className="lp-final-txt">
               <h2 className="lp-h2"><Hl text={settings.final_cta_title || 'Pronto para pensar como um **Tigre?**'} /></h2>
-              <p className="lp-lead"><Hl text={settings.final_cta_subtitle || 'Mais de 12.400 estudantes já estão evoluindo. Comece grátis e sinta a diferença.'} /></p>
+              <p className="lp-lead"><Hl text={settings.final_cta_subtitle || 'Junte-se aos estudantes que utilizam o TigerJus'} /></p>
               <Link href="/login?modo=cadastro" className="lp-btn lp-btn-ouro">{settings.final_cta_button || 'COMEÇAR AGORA'}</Link>
-              <small>{settings.final_cta_footer || 'Sem cartão de crédito · Acesso imediato · 3 dias grátis'}</small>
+              <small><ComLinkCancelamento texto={settings.final_cta_footer || 'Sem cartão de crédito · Pagamento via Pix · Cancele quando quiser'} /></small>
             </div>
             <div className="lp-final-arte"><img src="/landing/tigre-hero-v1.webp" alt="" aria-hidden="true" width={960} height={960} loading="lazy" /></div>
           </div>
@@ -359,33 +368,27 @@ export default function HomePage() {
         <div className="lp-in"><InstalarApp variante="card" /></div>
       </section>
 
-      {/* RODAPÉ */}
-      <footer className="lp-rodape">
-        <div className="lp-in lp-rodape-in">
-          <div className="lp-rodape-marca">
-            <span className="lp-rodape-nome">{settings.site_name || 'TIGERJUS'}</span>
-            <span className="lp-rodape-frase">“{settings.hero_quote || 'Não basta estudar Direito. É preciso pensar como um Tigre.'}”</span>
-          </div>
-          {sociais.length > 0 && (
-            <div className="lp-sociais">
-              {sociais.map(s => (
-                <a key={s.label} href={s.url} target="_blank" rel="noopener noreferrer" title={s.label} aria-label={s.label}>
-                  {s.iconUrl ? <img src={s.iconUrl} alt="" width={22} height={22} /> : <span>{s.label.charAt(0)}</span>}
-                </a>
-              ))}
+      {/* RODAPÉ — identificação legal e links das páginas públicas */}
+      <RodapePublico
+        topo={
+          <div className="lp-rodape-topo">
+            <div className="lp-rodape-marca">
+              <span className="lp-rodape-nome">{settings.site_name || 'TIGERJUS'}</span>
+              <span className="lp-rodape-frase">“{settings.hero_quote || 'Não basta estudar Direito. É preciso pensar como um Tigre.'}”</span>
             </div>
-          )}
-          <div className="lp-rodape-links">
-            <span>{settings.footer_copyright || '© 2025 TigerJus'}</span>
-            <Link href="/privacidade">Privacidade</Link>
-            <Link href="/termos">Termos</Link>
+            {sociais.length > 0 && (
+              <div className="lp-sociais">
+                {sociais.map(s => (
+                  <a key={s.label} href={s.url} target="_blank" rel="noopener noreferrer" title={s.label} aria-label={s.label}>
+                    {s.iconUrl ? <img src={s.iconUrl} alt="" width={22} height={22} /> : <span>{s.label.charAt(0)}</span>}
+                  </a>
+                ))}
+              </div>
+            )}
             <Link href="/app" className="lp-rodape-app">Instalar o app</Link>
-            {settings.email_suporte
-              ? <a href={`mailto:${settings.email_suporte}`}>{settings.email_suporte}</a>
-              : <a href="mailto:contato@tigerjus.com.br">contato@tigerjus.com.br</a>}
           </div>
-        </div>
-      </footer>
+        }
+      />
     </div>
   )
 }

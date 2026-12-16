@@ -1,5 +1,7 @@
 'use client'
 import InstalarApp from '@/components/tigre/InstalarApp'
+import RodapePublico from '@/components/publico/RodapePublico'
+import TemaClaroPublico from '@/components/publico/TemaClaroPublico'
 import { useState, useEffect, Suspense } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { supabase } from '@/lib/supabase'
@@ -196,7 +198,8 @@ function LoginForm() {
   }
 
   return (
-    <div className="tj-auth" style={{minHeight:'100vh',background:'var(--deep-black)',display:'flex',alignItems:'center',justifyContent:'center',padding:24,position:'relative'}}>
+    <div className="tj-auth" style={{minHeight:'100vh',background:'var(--deep-black)',display:'flex',flexDirection:'column',alignItems:'center',justifyContent:'center',padding:24,position:'relative'}}>
+      <TemaClaroPublico />
       <div style={{position:'absolute',inset:0,background:'radial-gradient(ellipse 60% 50% at 50% 30%, rgba(212,168,67,0.06), transparent)',pointerEvents:'none'}} />
       <div style={{width:'100%',maxWidth:440,position:'relative'}}>
         <div style={{textAlign:'center',marginBottom:40}}>
@@ -227,7 +230,7 @@ function LoginForm() {
             {mode === 'login' ? 'Bem-vindo de volta' : mode === 'cadastro' ? 'Criar conta grátis' : 'Recuperar senha'}
           </h1>
           <p style={{fontSize:14,color:'var(--text-muted)',marginBottom:32,textAlign:'center'}}>
-            {mode === 'login' ? 'Continue sua jornada jurídica.' : mode === 'cadastro' ? '3 dias grátis. Sem cartão.' : resetEtapa === 'email' ? 'Enviaremos um código para seu email.' : 'Digite o código que enviamos e crie sua nova senha.'}
+            {mode === 'login' ? 'Continue sua jornada jurídica.' : mode === 'cadastro' ? 'Comece no plano gratuito. Sem cartão.' : resetEtapa === 'email' ? 'Enviaremos um código para seu email.' : 'Digite o código que enviamos e crie sua nova senha.'}
           </p>
 
           {erro && (
@@ -411,6 +414,7 @@ function LoginForm() {
         </div>
       </div>
       <div className="grain-overlay" />
+      <RodapePublico compacto />
     </div>
   )
 }

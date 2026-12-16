@@ -1,71 +1,43 @@
 'use client'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect } from 'react'
 
-// Abertura da landing (3,2 s) — só na 1ª visita, sem bloquear clique/rolagem.
-// Abaixo de 768 px usa a versão vertical (720×1280); a partir daí, a horizontal (1280×720).
-// Só UM dos vídeos é baixado: as <source> são montadas apenas para a variante escolhida.
-// Banner promocional da landing (quando for habilitado): fica OCULTO enquanto a animação toca
-// e entra com fade depois que ela termina ou é pulada (html[data-hero-anim] no globals.css).
-const CHAVE = 'tigerjus-hero-anim-v1'
-const VARIANTES = {
-  // poster = 1º frame do próprio vídeo (preto com partículas): nada pisca antes de o vídeo começar
-  mobile: { base: '/animacao/animacao-landing-mobile', poster: '/animacao/inicio-landing-mobile-v1.jpg' },
-  desktop: { base: '/animacao/animacao-landing-hero', poster: '/animacao/inicio-landing-desktop-v1.jpg' },
-}
+// Abertura da landing — v2 (auditoria 15/12/2026): 5,5 s, montada no PRÓPRIO hero publicado.
+//  0,2–1,0 s  tigre entra no card + faixa de luz
+//  0,8 s      selo "1ª FASE DA OAB • IA + GAMIFICAÇÃO"
+//  1,0–2,25 s headline surge linha a linha (4 linhas)
+//  1,95–2,6 s subtexto, botões e fileira de estatísticas
+//  2,6–5,2 s  quadro final parado e legível (≈3 s)
+//  5,2–5,5 s  fade da capa → página completa
+// Como a animação É o hero publicado, o quadro final é idêntico ao hero: nenhum texto ou layout troca.
+// O CSS da animação é injetado ANTES do primeiro paint (script em app/page.tsx), então não há "flash" da
+// página antes da abertura. Este componente só cuida de: marcar a visita, pular (rolar/tocar/tecla) e encerrar.
+// Só na 1ª visita (chave v2 → quem viu a abertura antiga vê a nova uma vez). Sem bloquear clique nem rolagem.
+// Movimento reduzido: não anima.
+export const CHAVE_ABERTURA = 'tigerjus-hero-anim-v2'
 
 export default function HeroAnimacao() {
-  const [fase, setFase] = useState<'off' | 'on' | 'saindo'>('off')
-  const [variante, setVariante] = useState<'mobile' | 'desktop'>('desktop')
-  const ref = useRef<HTMLVideoElement>(null)
-
   useEffect(() => {
     const html = document.documentElement
-    const naoToca = () => { if (document.getElementById('lp-anim-on')) html.dataset.heroAnim = 'fim' }
-    try {
-      if (localStorage.getItem(CHAVE)) return naoToca()
-      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return naoToca()
-      const c = (navigator as any).connection
-      if (c && (c.saveData || /2g/.test(c.effectiveType || ''))) return naoToca()
-      localStorage.setItem(CHAVE, '1')
-    } catch { return naoToca() }
-    setVariante(window.innerWidth < 768 ? 'mobile' : 'desktop')
-    document.documentElement.dataset.heroAnim = '1'
-    setFase('on')
-  }, [])
-
-  useEffect(() => {
-    if (fase !== 'on') return
+    if (!document.getElementById('lp-anim-on')) return
+    try { localStorage.setItem(CHAVE_ABERTURA, '1') } catch {}
     let feito = false
     const encerrar = () => {
       if (feito) return; feito = true
-      setFase('saindo'); setTimeout(() => setFase('off'), 300)
-      document.documentElement.dataset.heroAnim = 'fim'
+      html.dataset.heroAnim = 'fim'
+      limpar()
     }
-    const v = ref.current
-    v?.play().catch(encerrar)
-    v?.addEventListener('ended', encerrar)
-    v?.addEventListener('error', encerrar)
     const opts = { passive: true, capture: true } as AddEventListenerOptions
-    const evs = ['wheel', 'scroll', 'touchmove', 'pointerdown', 'keydown']
+    const evs = ['wheel', 'touchmove', 'pointerdown', 'keydown', 'scroll']
     evs.forEach(e => window.addEventListener(e, encerrar, opts))
     const foco = (e: FocusEvent) => { if ((e.target as HTMLElement)?.closest?.('a,button')) encerrar() }
     window.addEventListener('focusin', foco)
-    const t = setTimeout(encerrar, 3600)
-    return () => {
-      clearTimeout(t); evs.forEach(e => window.removeEventListener(e, encerrar, opts))
+    const t = setTimeout(encerrar, 5500)
+    function limpar() {
+      clearTimeout(t)
+      evs.forEach(e => window.removeEventListener(e, encerrar, opts))
       window.removeEventListener('focusin', foco)
-      v?.removeEventListener('ended', encerrar); v?.removeEventListener('error', encerrar)
     }
-  }, [fase])
-
-  if (fase === 'off') return null
-  const v = VARIANTES[variante]
-  return (
-    <div className={`tj-hero-anim${fase === 'saindo' ? ' saindo' : ''}`} aria-hidden="true">
-      <video key={variante} ref={ref} muted playsInline autoPlay preload="none" poster={v.poster} disablePictureInPicture>
-        <source src={`${v.base}.webm`} type="video/webm" />
-        <source src={`${v.base}.mp4`} type="video/mp4" />
-      </video>
-    </div>
-  )
+    return limpar
+  }, [])
+  return null
 }
