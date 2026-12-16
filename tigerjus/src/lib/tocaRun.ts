@@ -17,8 +17,8 @@ import { supabaseAdmin } from '@/lib/supabase'
 import { enviarEmail, urlBase, type ConteudoEmail } from '@/lib/email'
 import { getNivelByXp, getNextNivel, normalizePlano } from '@/lib/planos'
 
-export type SlugAgente = 'arara' | 'onca' | 'coruja' | 'elefante' | 'aguia' | 'beija-flor' | 'tucano' | 'jacare' | 'macaco' | 'lobo-guara'
-export const AGENTES_IMPLEMENTADOS: SlugAgente[] = ['arara', 'onca', 'coruja', 'elefante', 'aguia', 'beija-flor', 'tucano', 'jacare', 'macaco', 'lobo-guara']
+export type SlugAgente = 'arara' | 'onca' | 'coruja' | 'elefante' | 'aguia' | 'beija-flor' | 'tucano' | 'jacare' | 'macaco' | 'lobo-guara' | 'comunicado'
+export const AGENTES_IMPLEMENTADOS: SlugAgente[] = ['arara', 'onca', 'coruja', 'elefante', 'aguia', 'beija-flor', 'tucano', 'jacare', 'macaco', 'lobo-guara', 'comunicado']
 
 const ASSINATURA: Record<SlugAgente, { emoji: string; nome: string }> = {
   arara: { emoji: '🦜', nome: 'Arara' },
@@ -31,6 +31,7 @@ const ASSINATURA: Record<SlugAgente, { emoji: string; nome: string }> = {
   jacare: { emoji: '🐊', nome: 'Jacaré' },
   macaco: { emoji: '🐒', nome: 'Macaco' },
   'lobo-guara': { emoji: '🐺', nome: 'Lobo-guará' },
+  comunicado: { emoji: '🐯', nome: 'Tigre' },
 }
 
 /** Avisos de serviço: não respeitam a regra das 20 h nem o opt-out de marketing. */
@@ -577,6 +578,30 @@ async function planoLoboGuara(lista: Aluno[]): Promise<EnvioPlanejado[]> {
   return out
 }
 
+// Tigre — comunicado único para todos os alunos cadastrados. Só roda quando o admin
+// clica em "Enviar agora" (não está em nenhum cron). Cada comunicado vai uma vez por aluno.
+// Para um comunicado novo, troque o ID e o texto abaixo.
+const COMUNICADO_ID = 'novidades_dez2026'
+async function planoComunicado(lista: Aluno[]): Promise<EnvioPlanejado[]> {
+  const tipo = `comunicado_${COMUNICADO_ID}`
+  const ja = await tiposJaEnviados(lista.map(a => a.id), tipo)
+  const url = urlBase() + '/dashboard'
+  return lista.filter(a => !ja.has(`${a.id}|${tipo}`)).map(a => {
+    const elite = normalizePlano(a.plano) === 'elite'
+    return { aluno: a, tipo, assunto: '🐯 Novidades no TigerJus: visual novo e a prova do 47º Exame', conteudo: {
+      nome: a.nome, titulo: 'O TigerJus está de cara nova',
+      paragrafos: [
+        'Preparamos uma plataforma nova para você: visual renovado, mais rápida e mais bonita, no computador e no celular.',
+        elite
+          ? 'E a prova da 1ª fase do 47º Exame de Ordem já está liberada para você: as 80 questões, com o gabarito oficial da FGV. Faça a prova e veja como você se sairia.'
+          : 'E a prova da 1ª fase do 47º Exame de Ordem já está na plataforma: as 80 questões, com o gabarito oficial da FGV, no plano Elite.',
+        'Seu XP, seu nível e seu histórico continuam lá, esperando você.',
+      ],
+      botao: { texto: 'CONHECER O NOVO TIGERJUS', url },
+    } }
+  })
+}
+
 export async function planejar(agente: SlugAgente, opcoes: { forcar?: boolean } = {}): Promise<EnvioPlanejado[]> {
   if (agente === 'macaco') return planoMacaco()
   const lista = await alunos()
@@ -588,6 +613,7 @@ export async function planejar(agente: SlugAgente, opcoes: { forcar?: boolean } 
   if (agente === 'tucano') return planoTucano(lista)
   if (agente === 'jacare') return planoJacare(lista, opcoes.forcar)
   if (agente === 'lobo-guara') return planoLoboGuara(lista)
+  if (agente === 'comunicado') return planoComunicado(lista)
   return planoElefante(lista, opcoes.forcar)
 }
 
@@ -604,7 +630,7 @@ export async function executarAgente(agente: SlugAgente, opcoes: { simular?: boo
 
   const plano = await planejar(agente, { forcar: opcoes.forcar })
   const transacional = TRANSACIONAIS.includes(agente)
-  const recentes = transacional ? new Set<string>() : await recebeuRecentemente()
+  const recentes = (transacional || agente === 'comunicado') ? new Set<string>() : await recebeuRecentemente()
   const filtrado = plano.filter(p => !recentes.has(p.aluno.id))
   base.planejados = filtrado.length
   base.ignorados = plano.length - filtrado.length
@@ -616,7 +642,7 @@ export async function executarAgente(agente: SlugAgente, opcoes: { simular?: boo
   for (const p of filtrado) {
     // Prazo da execução (o cron tem 60 s): o que sobrar sai na próxima rodada.
     if (opcoes.ate && Date.now() > opcoes.ate) { base.ignorados++; continue }
-    if (usados >= TETO_DIARIO && !transacional) { base.ignorados++; continue }
+    if (usados >= TETO_DIARIO && !transacional && agente !== 'comunicado') { base.ignorados++; continue }
     const r = await enviarEmail({
       para: p.aluno.email, assunto: p.assunto, tipo: p.tipo, agente, userId: p.aluno.id || undefined,
       marketing: !transacional,
@@ -646,6 +672,7 @@ export async function enviarPrevia(agente: SlugAgente, para: string, adminId: st
   if (agente === 'coruja') plano = await planoCoruja([exemplo])
   if (agente === 'onca') plano = await planoOnca([{ ...exemplo, ultimo_acesso: new Date(Date.now() - 3 * 86_400_000).toISOString().slice(0, 10) }])
   if (agente === 'beija-flor') plano = await planoBeijaFlor([{ ...exemplo, id: '00000000-0000-0000-0000-000000000000', streak: 0, xp: 4200 }])
+  if (agente === 'comunicado') plano = await planoComunicado([{ ...exemplo, id: '00000000-0000-0000-0000-000000000000', plano: 'pro' }])
   if (agente === 'lobo-guara') plano = await planoLoboGuara([{ ...exemplo, id: '00000000-0000-0000-0000-000000000000', plano: 'pro', created_at: new Date(Date.now() - 30 * 86_400_000).toISOString() }])
   if (agente === 'tucano') plano = await planoTucano([{ ...exemplo, id: '00000000-0000-0000-0000-000000000000', referral_code: 'EXEMPLO1', created_at: new Date(Date.now() - 30 * 86_400_000).toISOString() }])
   if (agente === 'jacare') plano = await planoJacare([
