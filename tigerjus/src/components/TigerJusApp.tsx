@@ -544,7 +544,7 @@ function DegustacaoCard({ freeQ, freeIA, limites, showUpgrade }: any){
     <div style={{background:'linear-gradient(135deg,rgba(232,98,26,0.1),rgba(212,168,67,0.06))',border:'1px solid rgba(232,98,26,0.28)',borderRadius:18,padding:20,marginBottom:20,position:'relative',overflow:'hidden'}}>
       <div style={{position:'absolute',right:-10,top:-10,fontSize:80,opacity:0.05,pointerEvents:'none'}}>🔓</div>
       <span style={{fontSize:9,fontWeight:800,letterSpacing:1.5,textTransform:'uppercase',background:'rgba(232,98,26,0.15)',border:'1px solid rgba(232,98,26,0.3)',color:'var(--orange)',padding:'3px 9px',borderRadius:100}}>Modo Degustação</span>
-      <div style={{fontSize:15,fontWeight:800,color:'var(--tj-text)',margin:'10px 0 14px'}}>Você está testando o TigerJus grátis</div>
+      <div style={{fontSize:15,fontWeight:800,color:'var(--tj-text)',margin:'10px 0 14px'}}>Você está no plano gratuito do TigerJus</div>
       {limQ!==null && <Bar label="Questões" usado={usadoQ} lim={limQ} emoji="📝"/>}
       {limIA!==null && <Bar label="Perguntas à IA" usado={usadoIA} lim={limIA} emoji="🤖"/>}
       <div style={{fontSize:12,color:'var(--text-muted)',margin:'6px 0 14px',lineHeight:1.5}}>Nos planos pagos: <strong style={{color:'var(--gold)'}}>mais questões e de 20 a 80 perguntas por dia à IA</strong>, conforme o plano, simulados completos, Radar OAB e revisão inteligente.</div>
