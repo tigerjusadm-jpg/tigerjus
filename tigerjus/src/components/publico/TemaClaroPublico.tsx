@@ -93,14 +93,20 @@ ${P} .tj-auth .grain-overlay{display:none}
 ${P} .tj-auth [style*="#F5D78E"]{background:linear-gradient(135deg,#A36A00,#7A4E00)!important;-webkit-background-clip:text!important;background-clip:text!important}
 `
 
+// Decisão do Jomar (16/12/2026): as páginas públicas ficam SEMPRE no escuro.
+// O CSS do claro público fica guardado aqui, mas não é mais aplicado.
 export default function TemaClaroPublico() {
+  return null
+}
+
+export function TemaClaroPublicoDesativado() {
   // Se a preferência deixou de ser 'claro' (trocou de tema e voltou por navegação interna), remove o estilo antecipado.
   useEffect(() => {
-    try { if ((localStorage.getItem('tj-user-theme') || '').trim() !== 'claro') document.getElementById('tj-claro-pre')?.remove() } catch {}
+    try { if ((localStorage.getItem('tj-tema-v2') || '').trim() !== 'claro') document.getElementById('tj-claro-pre')?.remove() } catch {}
   }, [])
   const depois = CSS('html[data-user-theme="claro"]')
   const antes = JSON.stringify(CSS('html'))
-  const script = `(function(){try{if((localStorage.getItem('tj-user-theme')||'').trim()!=='claro')return;var s=document.createElement('style');s.id='tj-claro-pre';s.textContent=${antes};document.head.appendChild(s)}catch(e){}})()`
+  const script = `(function(){try{if((localStorage.getItem('tj-tema-v2')||'').trim()!=='claro')return;var s=document.createElement('style');s.id='tj-claro-pre';s.textContent=${antes};document.head.appendChild(s)}catch(e){}})()`
   return (
     <>
       <script dangerouslySetInnerHTML={{ __html: script }} />
