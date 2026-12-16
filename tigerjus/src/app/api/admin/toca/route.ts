@@ -55,7 +55,7 @@ export async function POST(req: NextRequest) {
     const { data } = await db.from('toca_agentes').select('ativo').eq('slug', slug).maybeSingle()
     if (!data?.ativo) return NextResponse.json({ error: 'Ligue o agente antes de executar.' }, { status: 400 })
     const r = await executarAgente(slug, { forcar: true })
-    return NextResponse.json({ ok: true, ...r, destinatarios: undefined })
+    return NextResponse.json({ ok: true, ...r })
   }
 
   return NextResponse.json({ error: 'Ação inválida.' }, { status: 400 })

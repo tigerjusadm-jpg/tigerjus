@@ -81,7 +81,9 @@ export default function ModuloTocaDoTigre() {
       else if (acao === 'simular') txt = d.planejados
         ? `Hoje receberiam ${d.planejados}: ${(d.destinatarios || []).join(', ')}` + (d.ignorados ? ` (${d.ignorados} pulados pela regra de 1 e-mail por dia)` : '')
         : 'Hoje ninguém se encaixa nesse agente.'
-      else if (acao === 'executar') txt = `Enviados: ${d.enviados} · pulados: ${d.ignorados} · erros: ${d.erros}`
+      else if (acao === 'executar') txt = !d.planejados
+        ? 'Rodou agora: ninguém se encaixa na regra deste agente hoje, então nenhum e-mail saiu.'
+        : `Enviados: ${d.enviados} · pulados: ${d.ignorados} · erros: ${d.erros}` + ((d.destinatarios || []).length ? ` — para: ${(d.destinatarios || []).join(', ')}` : '') + '. Detalhes em "Últimos envios", no fim da página.'
       setAvisoAgente(v => ({ ...v, [slug]: { ok: res.ok, txt } }))
     } catch {
       setAvisoAgente(v => ({ ...v, [slug]: { ok: false, txt: 'Erro de conexão.' } }))
