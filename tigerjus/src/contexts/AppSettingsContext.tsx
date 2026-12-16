@@ -347,13 +347,17 @@ export function AppSettingsProvider({ children }: { children: ReactNode }) {
         // ── CORREÇÃO: background_color agora afeta o fundo real do site (--tj-bg) ──
         // O ThemeProvider tem prioridade quando background_type !== 'preset'.
         // Mantemos --deep-black também para compatibilidade com componentes legados.
-        if (merged.background_color) {
-          root.style.setProperty('--deep-black', merged.background_color)
-          // Só aplicamos em --tj-bg se o usuário escolheu 'color' como tipo,
-          // senão deixamos o ThemeProvider/getTheme decidir.
-          if (merged.background_type === 'color') {
-            root.style.setProperty('--tj-bg', merged.background_color)
-          }
+        // CORREÇÃO 16/12: o valor salvo no admin pode não ser uma cor válida (ex.: um pedaço de
+        // gradiente "135deg, #1e0a3c 0%, ..."). Uma cor inválida em --deep-black deixava o fundo
+        // TRANSPARENTE (= branco) no checkout, login e outras telas. Agora só aplicamos quando
+        // o tipo de fundo é 'color' E o valor é uma cor válida; senão o fundo preto padrão fica.
+        const corFundo = String(merged.background_color || '').trim()
+        const corValida = !!corFundo && typeof CSS !== 'undefined' && CSS.supports('color', corFundo)
+        if (merged.background_type === 'color' && corValida) {
+          root.style.setProperty('--deep-black', corFundo)
+          root.style.setProperty('--tj-bg', corFundo)
+        } else {
+          root.style.removeProperty('--deep-black')
         }
       }
     } catch (err) {
