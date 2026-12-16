@@ -4,6 +4,8 @@ import { useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { supabase } from '@/lib/supabase'
 import InstalarApp from '@/components/tigre/InstalarApp'
+import RodapePublico from '@/components/publico/RodapePublico'
+import TemaClaroPublico from '@/components/publico/TemaClaroPublico'
 
 // Link do app para compartilhar: tigerjus.com.br/app — mostra como colocar o TigerJus na tela do celular.
 export default function PaginaApp() {
@@ -17,6 +19,7 @@ export default function PaginaApp() {
 
   return (
     <div className="tj-app-pagina">
+      <TemaClaroPublico />
       <main>
         <img src="/app-icon?s=512" alt="Ícone do app TigerJus" width={112} height={112} className="tj-app-logo" />
         <h1>O TigerJus na <span>tela do seu celular</span></h1>
@@ -24,6 +27,7 @@ export default function PaginaApp() {
         <InstalarApp variante="card" />
         <Link href="/login" className="tj-app-entrar">Entrar na plataforma →</Link>
       </main>
+      <RodapePublico compacto />
     </div>
   )
 }

@@ -1,4 +1,5 @@
 'use client'
+import { ComLinkCancelamento } from '@/components/publico/RodapePublico'
 import { useState, useEffect, Suspense } from 'react'
 import { useSearchParams, useRouter } from 'next/navigation'
 import Link from 'next/link'
@@ -6,9 +7,9 @@ import { supabase } from '@/lib/supabase'
 import { useAppSettings } from '@/contexts/AppSettingsContext'
 
 const PLANS: Record<string, any> = {
-  start: { name:'Tiger Start', price:'4,99', amount:4.99, color:'var(--success)', features:['50 questões por dia','IA TigerJus (20/dia)','Simulados completos no estilo OAB','Flashcards + resumos rápidos'] },
-  pro:   { name:'Tiger Pro',   price:'9,99', amount:9.99, color:'var(--gold)',    features:['Questões ilimitadas — todos os modos','IA TigerJus (40/dia)','Resumos completos + Índice Remissivo','Exportar PDF + flashcards avançados'] },
-  elite: { name:'Tiger Elite', price:'24,99',amount:24.99,color:'var(--orange)', features:['Tudo do Pro, sem limites','IA TigerJus (80/dia)','Radar OAB + Lei Seca de memorização','Mini-simulados e flashcards ilimitados'] },
+  start: { name:'Tiger Start', price:'4,99', amount:4.99, color:'var(--success)', features:['50 questões por dia','20 perguntas à IA por dia','Simulados completos no estilo OAB','Flashcards + resumos rápidos'] },
+  pro:   { name:'Tiger Pro',   price:'9,99', amount:9.99, color:'var(--gold)',    features:['Banco completo de questões — todos os modos','40 perguntas à IA por dia','Resumos completos + Índice Remissivo','Exportar PDF + flashcards avançados'] },
+  elite: { name:'Tiger Elite', price:'24,99',amount:24.99,color:'var(--orange)', features:['Tudo do Pro','80 perguntas à IA por dia — o maior limite do TigerJus','Radar OAB + Lei Seca de memorização','Mini-simulados e flashcards de todas as disciplinas'] },
 }
 
 function CheckoutContent() {
@@ -237,7 +238,7 @@ function CheckoutContent() {
               </div>
             )}
             {ehAnual && <p style={{fontSize:12,color:'var(--success)',marginBottom:6}}>Pagamento único · 12 meses de acesso</p>}
-            <p style={{fontSize:13,color:'var(--text-muted)',marginBottom:20}}>{labelCiclo}</p>
+            <p style={{fontSize:13,color:'var(--text-muted)',marginBottom:20}}><ComLinkCancelamento texto={labelCiclo} /></p>
             <ul style={{listStyle:'none',display:'flex',flexDirection:'column',gap:10}}>
               {plan.features.map((f: string) => (
                 <li key={f} style={{display:'flex',alignItems:'center',gap:10,fontSize:14}}>
