@@ -19,7 +19,7 @@ export default function BemVindoPage() {
           {[
             {icon:'📝',label:'15 questões por dia'},
             {icon:'🤖',label:'5 perguntas por dia à IA Jurídica'},
-            {icon:'📋',label:'1 mini simulado completo'},
+            {icon:'📋',label:'Mini-simulados de 5 questões aleatórias'},
             {icon:'🏆',label:'Acesso ao ranking geral'},
             {icon:'📚',label:'Resumos introdutórios de cada disciplina'},
           ].map(i => (
