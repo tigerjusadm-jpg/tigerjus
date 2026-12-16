@@ -3482,13 +3482,13 @@ export default function TigerJusApp() {
   // Guarda a escolha em localStorage; o ThemeProvider lê essa chave e aplica.
   // O evento 'tj-theme-toggle' faz o tema virar na hora, sem recarregar a página.
   const [claroOn,setClaroOn]=useState(false)
-  useEffect(()=>{ if(typeof window!=='undefined') setClaroOn(window.localStorage.getItem('tj-user-theme')==='claro') },[])
+  useEffect(()=>{ if(typeof window!=='undefined') setClaroOn(window.localStorage.getItem('tj-tema-v2')==='claro') },[])
   const toggleClaro=()=>{
     const next=!claroOn
     setClaroOn(next)
     try{
-      if(next) window.localStorage.setItem('tj-user-theme','claro')
-      else window.localStorage.removeItem('tj-user-theme')
+      if(next) window.localStorage.setItem('tj-tema-v2','claro')
+      else window.localStorage.removeItem('tj-tema-v2')
       window.dispatchEvent(new Event('tj-theme-toggle'))
     }catch(e){}
   }

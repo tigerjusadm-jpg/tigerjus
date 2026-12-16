@@ -1,13 +1,17 @@
 'use client'
 import { useEffect, useState } from 'react'
+import { usePathname } from 'next/navigation'
 import { useAppSettings } from '@/contexts/AppSettingsContext'
 import { getTheme } from '@/lib/theme'
 
+export const CHAVE_TEMA = 'tj-tema-v2'
+
 export default function ThemeProvider({ children }: { children: React.ReactNode }) {
   const { settings, loaded } = useAppSettings()
+  const pathname = usePathname() || '/'
 
   // ── Tema claro por usuário (botão ☀️/🌙 no topo do app) ───────────────────
-  // O botão grava 'tj-user-theme' no localStorage e dispara 'tj-theme-toggle'.
+  // O botão grava CHAVE_TEMA no localStorage e dispara 'tj-theme-toggle'.
   // Este tick força o efeito a re-aplicar o tema na hora, sem recarregar a página.
   const [themeTick, setThemeTick] = useState(0)
   useEffect(() => {
@@ -22,10 +26,15 @@ export default function ThemeProvider({ children }: { children: React.ReactNode 
     const root = document.documentElement
 
     // ── 0) Escolha do usuário (opt-in) tem prioridade sobre o tema do admin ──
+    // Decisão do Jomar (16/12): o TigerJus abre SEMPRE no escuro. O claro é opcional,
+    // só dentro da plataforma (/dashboard, /plataforma) e só se o aluno clicar no ☀️.
+    // Landing, login, checkout, páginas legais e admin ficam sempre escuros.
+    // A chave mudou de 'tj-user-theme' para 'tj-tema-v2': quem tinha o claro salvo volta ao escuro.
     const userOverride = (typeof window !== 'undefined')
-      ? (window.localStorage.getItem('tj-user-theme') || '').trim()
+      ? (window.localStorage.getItem(CHAVE_TEMA) || '').trim()
       : ''
-    const claroAtivo = userOverride === 'claro'
+    const rotaInterna = /^\/(dashboard|plataforma)(\/|$)/.test(pathname)
+    const claroAtivo = rotaInterna && userOverride === 'claro'
 
     // ── 1) Aplica tokens do tema preset (comportamento atual preservado) ──
     // Se o usuário ativou o Claro, usa 'claro'; senão, usa o tema do admin.
@@ -127,6 +136,7 @@ export default function ThemeProvider({ children }: { children: React.ReactNode 
   }, [
     loaded,
     themeTick,
+    pathname,
     settings.background_style,
     settings.primary_color,
     settings.secondary_color,
