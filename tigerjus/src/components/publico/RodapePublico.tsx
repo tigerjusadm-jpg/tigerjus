@@ -3,7 +3,7 @@ import { Fragment, type ReactNode } from 'react'
 
 // Rodapé das páginas públicas (landing, páginas legais, /app, login) — auditoria 15/12/2026.
 // Identificação do fornecedor, links das três páginas legais e aviso de ausência de vínculo com OAB/FGV.
-// E-mail confirmado pelo Jomar em 16/12 (atendimento online, sem horário fixo). Endereço: aguardando confirmação.
+// Identificação confirmada pelo Jomar em 16/12: empresa + CNPJ + e-mail (atendimento online, sem horário fixo). Sem endereço, por decisão dele.
 export const EMPRESA = 'FOCO Consultoria e Marketing - E. da Rocha'
 export const CNPJ = '01.631.077/0001-22'
 export const EMAIL_ATENDIMENTO = 'tigerjusadm@gmail.com'

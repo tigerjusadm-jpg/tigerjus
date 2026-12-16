@@ -35,7 +35,7 @@ export const AGENTES_TOCA: AgenteToca[] = [
   { slug: 'elefante', nome: 'Elefante', emoji: '🐘', imagem: '/toca/elefante.webp', status: 'desligado', implementado: true,
     missao: 'Relatório semanal: acertos, pontos fracos e evolução.', quando: 'Segunda-feira, às 8h' },
   { slug: 'tucano', nome: 'Tucano', emoji: '🪶', imagem: '/toca/tucano.webp', status: 'desligado', implementado: true,
-    missao: 'Indicação: manda o link de indicação e explica os créditos e selos de Embaixador.', quando: 'Alunos ativos com conta há 7+ dias, 1 vez a cada 30 dias, às 8h' },
+    missao: 'Indicação: manda o link de indicação e explica os créditos e selos de Embaixador.', quando: 'Alunos ativos com conta há 7+ dias, 1 vez a cada 15 dias, às 8h' },
   { slug: 'jacare', nome: 'Jacaré', emoji: '🐊', imagem: '/toca/jacare.webp', status: 'desligado', implementado: true,
     missao: 'Desafio de Mestre: posição no ranking e desafio da semana para quem já é Mestre TigerJus.', quando: 'Quarta-feira, às 8h' },
   { slug: 'macaco', nome: 'Macaco', emoji: '🐒', imagem: '/toca/macaco.webp', status: 'desligado', implementado: true,

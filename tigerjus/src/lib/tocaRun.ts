@@ -402,7 +402,7 @@ async function planoBeijaFlor(lista: Aluno[]): Promise<EnvioPlanejado[]> {
 }
 
 // Tucano — programa de indicação: lembra alunos engajados de indicar colegas.
-// Quem acessou nos últimos 7 dias e tem conta há 7+ dias; no máximo 1 a cada 30 dias.
+// Quem acessou nos últimos 7 dias e tem conta há 7+ dias; no máximo 1 a cada 15 dias.
 async function planoTucano(lista: Aluno[]): Promise<EnvioPlanejado[]> {
   const hoje = hojeUTC()
   const alvo = lista.filter(a => a.referral_code && a.ultimo_acesso
@@ -410,7 +410,7 @@ async function planoTucano(lista: Aluno[]): Promise<EnvioPlanejado[]> {
   if (!alvo.length) return []
   const { data } = await supabaseAdmin().from('email_envios').select('user_id')
     .in('user_id', alvo.map(a => a.id)).eq('status', 'enviado').like('tipo', 'indicacao_%')
-    .gte('created_at', new Date(Date.now() - 30 * 86_400_000).toISOString())
+    .gte('created_at', new Date(Date.now() - 15 * 86_400_000).toISOString())
   const recentes = new Set((data || []).map(r => String(r.user_id)))
   const out: EnvioPlanejado[] = []
   for (const a of alvo) {
