@@ -777,7 +777,7 @@ function DashHome({ profile, onNav, onMini, showUpgrade, isPago, canAccessPremiu
           {[
             {icon:'livro',label:'Estudar questões',sub:'Quiz OAB',key:'quiz',lock:false,grad:'linear-gradient(135deg,rgba(212,168,67,0.16),rgba(232,98,26,0.08))',bd:'rgba(212,168,67,0.3)'},
             {icon:'prancheta',label:'Fazer simulado',sub:'Estilo OAB',key:'simulados',lock:false,grad:'linear-gradient(135deg,rgba(58,143,232,0.14),rgba(212,168,67,0.05))',bd:'rgba(58,143,232,0.28)'},
-            {icon:'alvo',label:'Mini-simulado',sub:'10 questões aleatórias',key:'simulados',action:'mini',lock:false,grad:'linear-gradient(135deg,rgba(232,98,26,0.14),rgba(212,168,67,0.05))',bd:'rgba(232,98,26,0.28)'},
+            {icon:'alvo',label:'Mini-simulado',sub:`${Number.isFinite(limites?.mini_simulado)?limites.mini_simulado:10} questões aleatórias`,key:'simulados',action:'mini',lock:false,grad:'linear-gradient(135deg,rgba(232,98,26,0.14),rgba(212,168,67,0.05))',bd:'rgba(232,98,26,0.28)'},
             {icon:'robo',label:'Tutor IA',sub:'Tire dúvidas',key:'ia',lock:false,grad:'linear-gradient(135deg,rgba(139,92,246,0.14),rgba(58,143,232,0.05))',bd:'rgba(139,92,246,0.28)'},
             {icon:'cartas',label:'Revisar',sub:'Flashcards',key:'flashcards',lock:!isPago,grad:'linear-gradient(135deg,rgba(76,175,125,0.14),rgba(212,168,67,0.05))',bd:'rgba(76,175,125,0.28)'},
             {icon:'bussola',label:'Minha trilha',sub:'Onde focar agora',key:'trilhas',lock:!canAccessPremium,grad:'linear-gradient(135deg,rgba(212,168,67,0.16),rgba(58,143,232,0.06))',bd:'rgba(212,168,67,0.32)'},
@@ -1294,6 +1294,7 @@ function IAPage({ freeIA, setFreeIA, showUpgrade, profile, isPago, iaIlimitada }
         let payload:any={}
         try{payload=await res.json()}catch{}
         if(payload?.error==='LIMIT_REACHED'){showUpgrade();return}
+        if(!iaIlimitada)setFreeIA((p:number)=>p+1) // tentativa recusada antes de responder: não conta
         setMsgs(p=>[...p,{role:'assistant',text:payload?.text||'Erro ao conectar com a IA.'}])
         return
       }
@@ -1319,6 +1320,7 @@ function IAPage({ freeIA, setFreeIA, showUpgrade, profile, isPago, iaIlimitada }
       if(!iniciou){
         setMsgs(p=>[...p,{role:'assistant',text:'Não recebi resposta da IA. Tente novamente.'}])
       }
+      if(!iaIlimitada&&/não contou no seu limite/.test(acumulado))setFreeIA((p:number)=>p+1) // o servidor devolveu a cota
     }catch{setMsgs(p=>[...p,{role:'assistant',text:'Erro ao conectar com a IA.'}])}
     finally{setLoading(false)}
   }

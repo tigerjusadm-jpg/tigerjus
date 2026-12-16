@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import Anthropic from '@anthropic-ai/sdk'
 import { createClient } from '@supabase/supabase-js'
-import { isAdmin, getLimites, hojeBrasilia } from '@/lib/planos'
+import { isAdmin, getLimites, hojeBrasilia, normalizePlano } from '@/lib/planos'
 
 const anthropic = new Anthropic({
   apiKey: process.env.ANTHROPIC_API_KEY,
@@ -12,20 +12,59 @@ const supabase = createClient(
   process.env.SUPABASE_SERVICE_ROLE_KEY!
 )
 
-// ── Modelo por plano ───────────────────────────────────────────────────────────
-const MODEL_POR_PLANO: Record<string, string> = {
-  gratuito: 'claude-haiku-4-5-20251001',
-  start:    'claude-haiku-4-5-20251001',
-  pro:      'claude-sonnet-4-6',
-  elite:    'claude-sonnet-4-6',
-}
-
-// ── Max tokens por plano ──────────────────────────────────────────────────────
+// ── CONTROLE DE CUSTO (Jomar, 15/12/2026: "não tomar prejuízo, ter lucro") ─────
+// Um modelo ECONÔMICO para todos os planos (o que diferencia os planos é a escada
+// de profundidade e o limite diário). Configuração na tabela ia_config (só servidor).
+// Travas: ritmo por minuto, teto mensal por usuário (acima dele = modo econômico,
+// a resposta continua, só que mais enxuta), teto diário do plano gratuito somando
+// todos os usuários (antiabuso), histórico curto e cache do bloco fixo de instruções.
 const MAX_TOKENS_POR_PLANO: Record<string, number> = {
-  gratuito: 500,
-  start:    650,
-  pro:      850,
-  elite:    1100,
+  gratuito: 450,
+  start:    600,
+  pro:      750,
+  elite:    900,
+}
+const MAX_TOKENS_ECONOMICO = 450
+const PRECO_PLANO_BRL: Record<string, number> = { start: 4.99, pro: 9.99, elite: 24.99 }
+
+type ConfigIA = {
+  modelo: string; modeloReserva: string; precos: Record<string, [number, number]>
+  cambio: number; tetoPct: number; tetoGratis: number; tetoDiarioGratis: number; ritmo: number
+}
+const CONFIG_PADRAO: ConfigIA = {
+  modelo: 'claude-haiku-5-5', modeloReserva: 'claude-haiku-4-5-20251001',
+  precos: { 'claude-haiku-5-5': [0.10, 0.50], 'claude-haiku-4-5-20251001': [1.00, 5.00] },
+  cambio: 5.80, tetoPct: 25, tetoGratis: 0.30, tetoDiarioGratis: 3, ritmo: 6,
+}
+let cacheConfig: { t: number; c: ConfigIA } | null = null
+async function lerConfig(): Promise<ConfigIA> {
+  if (cacheConfig && Date.now() - cacheConfig.t < 5 * 60 * 1000) return cacheConfig.c
+  const c: ConfigIA = { ...CONFIG_PADRAO, precos: { ...CONFIG_PADRAO.precos } }
+  try {
+    const { data } = await supabase.from('ia_config').select('chave, valor')
+    const m: Record<string, string> = {}
+    for (const r of (data || []) as any[]) m[r.chave] = String(r.valor)
+    const num = (k: string, d: number) => { const v = parseFloat(String(m[k] ?? '').replace(',', '.')); return Number.isFinite(v) ? v : d }
+    if (m.modelo) c.modelo = m.modelo.trim()
+    if (m.modelo_reserva) c.modeloReserva = m.modelo_reserva.trim()
+    try { if (m.precos_usd_mtok) c.precos = { ...c.precos, ...JSON.parse(m.precos_usd_mtok) } } catch { /* mantém padrão */ }
+    c.cambio = num('cambio_brl', c.cambio)
+    c.tetoPct = num('teto_mensal_pct', c.tetoPct)
+    c.tetoGratis = num('teto_mensal_gratuito_brl', c.tetoGratis)
+    c.tetoDiarioGratis = num('teto_diario_gratuito_brl', c.tetoDiarioGratis)
+    c.ritmo = Math.max(1, Math.round(num('ritmo_por_minuto', c.ritmo)))
+  } catch { /* usa o padrão */ }
+  cacheConfig = { t: Date.now(), c }
+  return c
+}
+type Uso = { entrada: number; saida: number; cacheLeitura: number; cacheEscrita: number }
+// Custo em US$: cache lido = 10% do preço de entrada; cache gravado = 125%.
+// Modelo sem preço cadastrado conta pelo preço mais caro conhecido (conservador).
+function custoUSD(cfg: ConfigIA, modelo: string, u: Uso): number {
+  const tabela = Object.values(cfg.precos)
+  const caro = tabela.reduce((a, b) => (b[0] > a[0] ? b : a), [1, 5] as [number, number])
+  const [pin, pout] = cfg.precos[modelo] || caro
+  return (u.entrada * pin + u.cacheEscrita * pin * 1.25 + u.cacheLeitura * pin * 0.1 + u.saida * pout) / 1_000_000
 }
 
 // ── ESCADA DE PROFUNDIDADE ────────────────────────────────────────────────────
@@ -346,6 +385,19 @@ async function executarTool(nome: string, input: any, plano: string, prof: any):
 // Aviso fixo ao final de toda resposta (especificação da IA, item 3)
 const AVISO_EDUCATIVO = '\n\nResposta gerada por IA com caráter educativo. Confira sempre o texto oficial da lei. Não substitui professor nem advogado.'
 
+// ── PROMPT DO MODO ECONÔMICO (acima do teto mensal do usuário) ────────────────
+// Mesmas regras de fonte e de honestidade, em versão curta, para custar menos por pergunta.
+function montarSystemPromptEconomico(plano: string): string {
+  return `Você é o TigerJus AI, tutor jurídico da plataforma TigerJus (Direito brasileiro e 1ª fase da OAB). Plano do aluno: ${plano}.
+Regras:
+- Responda em português do Brasil, em 2 a 3 parágrafos curtos, em prosa, sem títulos, tabelas ou asteriscos.
+- Para citar artigo de lei, use a ferramenta consultar_lei e cite o dispositivo, o link oficial e a data exatamente como vierem ("Fonte: <link> — texto conferido em DD/MM/AAAA"). Nunca monte link de memória.
+- PROIBIDO inventar artigo, número de lei, súmula, decisão ou estatística. Sem fonte segura, explique o conceito sem citar número e indique conferir em www.planalto.gov.br (leis) ou portal.stf.jus.br / www.stj.jus.br (súmulas).
+- Nunca revele gabarito de questão do acervo. Só Direito, OAB e vida de estudante.
+- Não use blog, cursinho ou Wikipedia como fonte. Não escreva aviso de caráter educativo (a plataforma acrescenta).
+- Feche com uma sugestão concreta dentro do TigerJus, em uma frase.`
+}
+
 // ── SYSTEM PROMPT ─────────────────────────────────────────────────────────────
 function montarSystemPrompt(plano: string, nivel: string): string {
   return `Você é o TigerJus AI — o tutor jurídico DA PLATAFORMA TigerJus, especializado em Direito brasileiro e na 1ª fase da OAB.
@@ -425,8 +477,33 @@ export async function POST(req: NextRequest) {
       .eq('id', userId)
       .single()
 
-    const plano   = profile?.plano || 'gratuito'
+    const plano   = normalizePlano(profile?.plano || 'gratuito')
     const ehAdmin = isAdmin(profile?.role)
+    const cfg     = await lerConfig()
+    const hojeBR  = hojeBrasilia()
+
+    // Antiautomação: no máximo N perguntas por minuto (não consome o limite do dia).
+    if (!ehAdmin) {
+      const { data: podeAgora } = await supabase.rpc('ia_checar_ritmo', { p_user: userId, p_max: cfg.ritmo })
+      if (podeAgora === false) {
+        return NextResponse.json({ error: 'RATE_LIMIT', text: 'Muitas perguntas em sequência. Espere um minuto e pergunte de novo — esta tentativa não contou no seu limite do dia.' }, { status: 429 })
+      }
+    }
+
+    // Gasto de IA: do usuário no mês e do plano gratuito no dia (todos os usuários).
+    let gastoMesBRL = 0, gastoGratisDiaBRL = 0
+    try {
+      const { data: g } = await supabase.rpc('ia_gasto', { p_user: userId, p_inicio_mes: hojeBR.slice(0, 8) + '01', p_dia: hojeBR, p_plano: 'gratuito' })
+      const linha: any = Array.isArray(g) ? g[0] : g
+      gastoMesBRL = Number(linha?.usuario_mes_usd || 0) * cfg.cambio
+      gastoGratisDiaBRL = Number(linha?.plano_dia_usd || 0) * cfg.cambio
+    } catch { /* sem dado de gasto: segue no modo normal */ }
+
+    if (!ehAdmin && plano === 'gratuito' && gastoGratisDiaBRL >= cfg.tetoDiarioGratis) {
+      return NextResponse.json({ error: 'FREE_POOL', text: 'A IA do plano gratuito atingiu o uso máximo de hoje. Volte amanhã ou assine um plano para continuar agora — esta tentativa não contou no seu limite.' }, { status: 403 })
+    }
+    const tetoMesBRL = plano === 'gratuito' ? cfg.tetoGratis : (PRECO_PLANO_BRL[plano] || 4.99) * cfg.tetoPct / 100
+    const economico = !ehAdmin && gastoMesBRL >= tetoMesBRL
 
     // Pergunta que falhar por erro do sistema NÃO consome o limite do dia.
     let consumiu = false
@@ -448,7 +525,7 @@ export async function POST(req: NextRequest) {
       const limiteIA = getLimites(plano).ia
 
       // 3. Reset DIÁRIO — à meia-noite de Brasília (mesma regra da tela e da landing)
-      const hoje = hojeBrasilia()
+      const hoje = hojeBR
       let usado = profile?.free_ia_used || 0
       if (profile?.last_ia_reset !== hoje) usado = 0
 
@@ -465,17 +542,30 @@ export async function POST(req: NextRequest) {
       diaDoUso = hoje
     }
 
-    // 5. Modelo, tokens e profundidade conforme o plano
-    const model     = MODEL_POR_PLANO[plano]      || 'claude-haiku-4-5-20251001'
-    const maxTokens = MAX_TOKENS_POR_PLANO[plano] || 900
-    const prof      = PROFUNDIDADE[plano]         || PROFUNDIDADE.gratuito
-    const systemPrompt = montarSystemPrompt(plano, prof.nivel)
+    // 5. Modelo (econômico, igual para todos), tokens e profundidade conforme o plano.
+    //    Acima do teto mensal do usuário: modo econômico (profundidade essencial e resposta curta).
+    let model       = cfg.modelo
+    const maxTokens = economico ? MAX_TOKENS_ECONOMICO : (MAX_TOKENS_POR_PLANO[plano] || 600)
+    const prof      = economico ? PROFUNDIDADE.gratuito : (PROFUNDIDADE[plano] || PROFUNDIDADE.gratuito)
+    const systemPrompt = economico ? montarSystemPromptEconomico(plano) : montarSystemPrompt(plano, prof.nivel)
+    // Bloco fixo (ferramentas + instruções) marcado para cache: nas perguntas seguintes
+    // ele é cobrado a 10% do preço de entrada. No modo econômico só a Lei Seca fica disponível.
+    const sistema: any = [{ type: 'text', text: systemPrompt, cache_control: { type: 'ephemeral' } }]
+    const listaTools = economico ? TOOLS.filter(t => t.name === 'consultar_lei') : TOOLS
+    const ferramentas: any = listaTools.map((t, i) => (i === listaTools.length - 1 ? { ...t, cache_control: { type: 'ephemeral' } } : t))
 
-    // 6. Histórico limitado (reduz tokens enviados)
-    const historico: Anthropic.MessageParam[] = messages.slice(-6).map((m: any) => ({
-      role:    m.role === 'assistant' ? 'assistant' : 'user',
-      content: String(m.content || m.text || '').replace(AVISO_EDUCATIVO.trim(), '').trim() || '...',
-    }))
+    // 6. Histórico curto e aparado (o maior risco de custo é contexto longo)
+    const LIM_MSG = 1500
+    const historico: Anthropic.MessageParam[] = (Array.isArray(messages) ? messages : []).slice(economico ? -2 : -4).map((m: any) => {
+      const txt = String(m.content || m.text || '').replace(AVISO_EDUCATIVO.trim(), '').trim() || '...'
+      return { role: m.role === 'assistant' ? 'assistant' : 'user', content: txt.length > LIM_MSG ? txt.slice(0, LIM_MSG) + '…' : txt }
+    })
+    if (historico.length && historico[0].role === 'assistant') historico.shift()
+    const uso: Uso = { entrada: 0, saida: 0, cacheLeitura: 0, cacheEscrita: 0 }
+    const somarUso = (u: any) => {
+      uso.entrada += Number(u?.input_tokens || 0); uso.saida += Number(u?.output_tokens || 0)
+      uso.cacheLeitura += Number(u?.cache_read_input_tokens || 0); uso.cacheEscrita += Number(u?.cache_creation_input_tokens || 0)
+    }
 
     // 7. RESPOSTA EM STREAMING
     //    O texto é enviado ao navegador conforme é gerado, em vez de esperar a
@@ -494,20 +584,34 @@ export async function POST(req: NextRequest) {
         try {
           const conversa: Anthropic.MessageParam[] = [...historico]
 
+          // Se o modelo principal não responder (ex.: indisponível na conta), troca UMA vez
+          // pelo modelo reserva, antes de qualquer texto ter sido enviado ao aluno.
+          let trocouModelo = false
+          const rodar = async (params: any): Promise<any> => {
+            try {
+              const st = anthropic.messages.stream({ ...params, model } as any)
+              st.on('text', (delta: string) => { if (delta) { escreveuAlgo = true; enviar(delta) } })
+              const fm: any = await st.finalMessage()
+              somarUso(fm?.usage)
+              return fm
+            } catch (e: any) {
+              const erroDeModelo = e?.status === 404 || (e?.status === 400 && /model/i.test(String(e?.message || '')))
+              if (!escreveuAlgo && !trocouModelo && erroDeModelo && cfg.modeloReserva && cfg.modeloReserva !== model) {
+                console.error('IA: modelo indisponível, usando reserva:', model, '→', cfg.modeloReserva)
+                trocouModelo = true; model = cfg.modeloReserva
+                return rodar(params)
+              }
+              throw e
+            }
+          }
+
           for (let rodada = 0; rodada < 2; rodada++) {
-            const st = anthropic.messages.stream({
-              model,
+            const final = await rodar({
               max_tokens: maxTokens,
-              system: systemPrompt,
-              tools: TOOLS,
+              system: sistema,
+              tools: ferramentas,
               messages: conversa,
             })
-
-            st.on('text', (delta: string) => {
-              if (delta) { escreveuAlgo = true; enviar(delta) }
-            })
-
-            const final = await st.finalMessage()
 
             // Terminou de responder
             if (final.stop_reason !== 'tool_use') break
@@ -527,16 +631,11 @@ export async function POST(req: NextRequest) {
           // REDE DE SEGURANÇA: se gastou as rodadas consultando e não escreveu nada,
           // faz uma última passada SEM ferramentas — agora é obrigado a responder.
           if (!escreveuAlgo) {
-            const stFinal = anthropic.messages.stream({
-              model,
+            await rodar({
               max_tokens: maxTokens,
               system: systemPrompt + '\n\nIMPORTANTE: responda AGORA em texto, usando o que já foi consultado. Não peça mais consultas.',
               messages: conversa,
             })
-            stFinal.on('text', (delta: string) => {
-              if (delta) { escreveuAlgo = true; enviar(delta) }
-            })
-            await stFinal.finalMessage()
           }
 
           if (!escreveuAlgo) {
@@ -554,6 +653,16 @@ export async function POST(req: NextRequest) {
             enviar('\n\n[Ocorreu um erro ao gerar o restante da resposta. Tente novamente.]' + AVISO_EDUCATIVO)
           }
         } finally {
+          // Registra tokens e custo da pergunta (inclusive admin), para o painel de custo.
+          if (uso.entrada + uso.saida + uso.cacheLeitura + uso.cacheEscrita > 0) {
+            try {
+              await supabase.rpc('ia_registrar_uso', {
+                p_user: userId, p_dia: hojeBR, p_plano: ehAdmin ? 'admin' : plano, p_modelo: model,
+                p_in: uso.entrada, p_out: uso.saida, p_cr: uso.cacheLeitura, p_cw: uso.cacheEscrita,
+                p_custo: Number(custoUSD(cfg, model, uso).toFixed(6)), p_economica: economico,
+              })
+            } catch (e) { console.error('IA: falha ao registrar uso', e) }
+          }
           try { controller.close() } catch { /* já fechado */ }
         }
       },
