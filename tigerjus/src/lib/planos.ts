@@ -134,13 +134,14 @@ export function canAccess(
 // LIMITES POR PLANO (fallback local)
 // Fonte definitiva: tabela plan_settings no banco
 // Elite: IA limitada a 80/dia (fonte: LIMITES_FALLBACK, alinhado com plan_settings e /api/ia)
-// GRATUITO: SEM IA (0) — IA é benefício a partir do Start.
+// GRATUITO: 5 perguntas à IA por dia (decisão do Jomar, 15/12/2026). Start 20 · Pro 40 · Elite 80.
+// O contador de IA renova à meia-noite de Brasília (ver hojeBrasilia()).
 // mini_simulado = nº de questões do mini-simulado (curto p/ grátis, moderado p/ start)
 // ───────────────────────────────────────────────────────────────────
 
 const LIMITES_FALLBACK: Record<Plano, Limites> = {
   gratuito: {
-    questoes: 15,        ia: 0,   flashcards: 0,        mini_simulado: 5,
+    questoes: 15,        ia: 5,   flashcards: 0,        mini_simulado: 5,
     permite_pdf: false,  permite_simulado_completo: false, permite_radar: false,
   },
   start: {
@@ -155,6 +156,12 @@ const LIMITES_FALLBACK: Record<Plano, Limites> = {
     questoes: Infinity,  ia: 80,  flashcards: Infinity, mini_simulado: 20,
     permite_pdf: true,   permite_simulado_completo: true,  permite_radar: true,
   },
+}
+
+// Data de hoje no fuso de Brasília (AAAA-MM-DD). Base do contador diário de IA:
+// o limite de perguntas renova à meia-noite de Brasília, no servidor e na tela.
+export function hojeBrasilia(d: Date = new Date()): string {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo', year: 'numeric', month: '2-digit', day: '2-digit' }).format(d)
 }
 
 export function getLimites(

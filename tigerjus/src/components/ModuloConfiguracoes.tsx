@@ -174,9 +174,9 @@ Você pode encerrar a conta a qualquer momento. Reembolsos seguem a legislação
   { key: 'hero_quote',         value: 'Não basta estudar Direito. É preciso pensar como um Tigre.',   type: 'text', description: 'Frase em itálico abaixo do subtítulo' },
   { key: 'hero_cta_primary',   value: '🐯 COMEÇAR GRÁTIS',                                            type: 'text', description: 'Texto do botão CTA principal do hero' },
   { key: 'final_cta_title',    value: 'Pronto para pensar como um Tigre?',                            type: 'text', description: 'Título da seção CTA final' },
-  { key: 'final_cta_subtitle', value: 'Mais de 12.400 estudantes já estão evoluindo. Comece grátis e sinta a diferença.', type: 'text', description: 'Subtítulo da seção CTA final' },
+  { key: 'final_cta_subtitle', value: 'Junte-se aos estudantes que utilizam o TigerJus', type: 'text', description: 'Subtítulo da seção CTA final' },
   { key: 'final_cta_button',   value: 'COMEÇAR AGORA',                                                type: 'text', description: 'Texto do botão CTA final' },
-  { key: 'final_cta_footer',   value: 'Sem cartão de crédito · Acesso imediato · 3 dias grátis',      type: 'text', description: 'Texto abaixo do botão CTA final' },
+  { key: 'final_cta_footer',   value: 'SEM CARTÃO DE CRÉDITO · PAGAMENTO VIA PIX · Cancele quando quiser',      type: 'text', description: 'Texto abaixo do botão CTA final' },
   { key: 'footer_copyright',   value: '© 2025 TigerJus',                                              type: 'text', description: 'Texto de copyright no footer' },
   // Hero Media
   { key: 'hero_media_enabled',   value: 'false', type: 'boolean', description: 'Ativa mídia no hero da landing' },
@@ -200,7 +200,7 @@ Você pode encerrar a conta a qualquer momento. Reembolsos seguem a legislação
   { key: 'cta_downgrade_button', value: 'Continuar no plano gratuito',                          type: 'text', description: 'Botão secundário do modal de upgrade' },
   // CTAs e Upgrade
   { key: 'cta_upgrade_title',    value: 'Desbloqueie o TigerJus Premium', type: 'text', description: 'Título do modal de upgrade' },
-  { key: 'cta_upgrade_subtitle', value: 'Acesse conteúdo ilimitado.',     type: 'text', description: 'Subtítulo do modal de upgrade' },
+  { key: 'cta_upgrade_subtitle', value: 'Mais questões, simulados completos e de 20 a 80 perguntas por dia à IA, conforme o plano.',     type: 'text', description: 'Subtítulo do modal de upgrade' },
   { key: 'cta_upgrade_button',   value: 'DESBLOQUEAR AGORA',              type: 'text', description: 'Texto do botão de upgrade' },
   // Plano Anual
   { key: 'desconto_anual_ativo',   value: 'false', type: 'boolean', description: 'Ativa desconto promocional no plano anual' },

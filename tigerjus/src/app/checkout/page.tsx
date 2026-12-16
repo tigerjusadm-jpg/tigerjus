@@ -38,7 +38,8 @@ function CheckoutContent() {
     : plan?.price
   const precoCheioStr = valorAnualCheio.toFixed(2).replace('.', ',')
   const sufixoCiclo = ehAnual ? '/ano' : '/mês'
-  const labelCiclo = ehAnual ? 'Plano anual · 12 meses de acesso' : 'Renovação automática mensal · Cancele quando quiser'
+  // Opção A (Jomar, 15/12/2026): sem renovação automática — vale pelo período pago.
+  const labelCiclo = ehAnual ? 'Plano anual · 12 meses de acesso · Sem renovação automática · Cancele quando quiser' : 'Plano mensal · 30 dias de acesso · Sem renovação automática · Cancele quando quiser'
 
   const [tab, setTab] = useState<'pix'|'card'>('pix')
   const [pixData, setPixData] = useState<any>(null)
