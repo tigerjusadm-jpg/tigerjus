@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from 'next'
 import { Playfair_Display, DM_Sans, DM_Mono } from 'next/font/google'
 import './globals.css'
 import ClientProviders from '@/components/ClientProviders'
+import { Analytics } from '@vercel/analytics/next'
 
 const playfair = Playfair_Display({
   subsets: ['latin'],
@@ -54,6 +55,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <ClientProviders>
           {children}
         </ClientProviders>
+        {/* Vercel Web Analytics: visitantes, páginas, origem e aparelho (sem cookies, sem dados pessoais) */}
+        <Analytics />
       </body>
     </html>
   )
