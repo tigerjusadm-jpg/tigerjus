@@ -1,5 +1,6 @@
 'use client'
 import InstalarApp from '@/components/tigre/InstalarApp'
+import { rastrear } from '@/lib/jornada'
 import RodapePublico from '@/components/publico/RodapePublico'
 import TemaClaroPublico from '@/components/publico/TemaClaroPublico'
 import { useState, useEffect, Suspense } from 'react'
@@ -80,6 +81,7 @@ function LoginForm() {
         setErro('Erro ao entrar. Tente novamente.')
       }
     } else {
+      await rastrear('login_ok', { metodo: 'senha' })
       router.push(redirect || '/plataforma')
     }
     setLoading(false)
@@ -121,6 +123,7 @@ function LoginForm() {
       return
     }
 
+    rastrear('cadastro_enviado')
     if (data?.user) {
       if (data.user.identities && data.user.identities.length === 0) {
         setErro('Este email já está cadastrado. Verifique sua caixa de entrada para confirmar.')
@@ -177,6 +180,7 @@ function LoginForm() {
   const handleGoogle = async () => {
     setLoading(true); setErro('')
     const nextPath = redirect || '/plataforma'
+    await rastrear('login_google')
     const { error } = await supabase.auth.signInWithOAuth({
       provider: 'google',
       options: {

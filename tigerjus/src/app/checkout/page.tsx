@@ -1,5 +1,6 @@
 'use client'
 import { ComLinkCancelamento } from '@/components/publico/RodapePublico'
+import { rastrear } from '@/lib/jornada'
 import { useState, useEffect, Suspense } from 'react'
 import { useSearchParams, useRouter } from 'next/navigation'
 import Link from 'next/link'
@@ -114,6 +115,7 @@ function CheckoutContent() {
   const copiarPix = async () => {
     const codigo = pixData?.copy_paste || ''
     if (!codigo) return
+    rastrear('pix_copiado')
     let ok = false
     try {
       if (navigator.clipboard && window.isSecureContext) {
@@ -159,7 +161,7 @@ function CheckoutContent() {
       })
       const data = await res.json()
       if (!res.ok && data?.error) { alert(data.error); return }
-      if (data.pix) setPixData(data.pix)
+      if (data.pix) { setPixData(data.pix); rastrear('pix_gerado', { plano: planId, ciclo }) }
 
       const paymentId = String(data.payment_id || '')
       if (paymentId) {
