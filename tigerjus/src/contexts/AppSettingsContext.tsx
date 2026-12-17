@@ -4,6 +4,7 @@ import {
   useCallback, type ReactNode,
 } from 'react'
 import { supabasePublic } from '@/lib/supabase'
+import { PRECO_TEXTO } from '@/lib/precos'
 
 // ─── TIPOS ────────────────────────────────────────────────────────────────────
 
@@ -154,7 +155,7 @@ const FALLBACKS: AppSettings = {
   welcome_message:      '🔥 Bem-vindo de volta! Continue sua jornada jurídica.',
   dashboard_subtitle:   'Comece seus estudos hoje.',
   ia_welcome_message:   'Olá! Sou o TigerJus AI — seu tutor jurídico de alta performance. 🐯⚖️\n\nO que você quer aprender hoje?',
-  upgrade_footer_text:  'A partir de R$1,99/mês · Cancele quando quiser',
+  upgrade_footer_text:  `A partir de R$ ${PRECO_TEXTO.start}/mês · Cancele quando quiser`,
   cta_downgrade_button: 'Continuar no plano gratuito',
   cta_upgrade_title:    'Desbloqueie o TigerJus Premium',
   cta_upgrade_subtitle: 'Mais questões, simulados completos e, no plano Elite, a IA TigerJus.',

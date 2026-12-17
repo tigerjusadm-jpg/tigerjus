@@ -16,6 +16,7 @@
 import { supabaseAdmin } from '@/lib/supabase'
 import { enviarEmail, urlBase, type ConteudoEmail } from '@/lib/email'
 import { getNivelByXp, getNextNivel, normalizePlano } from '@/lib/planos'
+import { PRECO_MENSAL, PRECO_TEXTO } from '@/lib/precos'
 
 export type SlugAgente = 'arara' | 'onca' | 'coruja' | 'elefante' | 'aguia' | 'beija-flor' | 'tucano' | 'jacare' | 'macaco' | 'lobo-guara' | 'comunicado'
 export const AGENTES_IMPLEMENTADOS: SlugAgente[] = ['arara', 'onca', 'coruja', 'elefante', 'aguia', 'beija-flor', 'tucano', 'jacare', 'macaco', 'lobo-guara', 'comunicado']
@@ -88,7 +89,7 @@ function somaDias(dataIso: string, n: number): string {
 const fmtData = (iso: string) => new Date(iso).toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo' })
 const brl = (v: number) => 'R$ ' + v.toFixed(2).replace('.', ',')
 const nomePlano = (p?: string | null) => ({ start: 'Start', plus: 'Pro', pro: 'Pro', elite: 'Elite' } as Record<string, string>)[String(p || '').toLowerCase()] || 'pago'
-const PRECO_PLANO: Record<string, number> = { start: 4.99, plus: 9.99, pro: 9.99, elite: 24.99 }
+const PRECO_PLANO: Record<string, number> = { ...PRECO_MENSAL, plus: PRECO_MENSAL.pro }
 
 // ─── dados ───────────────────────────────────────────────────────────────────
 
@@ -569,7 +570,7 @@ async function planoLoboGuara(lista: Aluno[]): Promise<EnvioPlanejado[]> {
       fraca
         ? `No último mês você acertou ${pct(fraca.acertos, fraca.total)}% em ${fraca.disciplina}. É aí que a IA TIGER faz diferença: pergunte por que a alternativa está errada e veja o artigo da lei na hora.`
         : 'Na reta da OAB, entender o porquê de cada erro vale mais do que responder mais questões. É isso que a IA TIGER faz por você.',
-      'Elite: R$ 24,99 por mês, via Pix, sem renovação automática.' + (comPeriodoPago.has(a.id)
+      `Elite: R$ ${PRECO_TEXTO.elite} por mês, via Pix, sem renovação automática.` + (comPeriodoPago.has(a.id)
         ? ` Os dias que ainda faltam no seu plano ${nome} viram dias a mais no Elite.`
         : ''),
     ]

@@ -1,6 +1,7 @@
 'use client'
 import { useState, useEffect, useCallback } from 'react'
 import { supabase } from '@/lib/supabase'
+import { PRECO_MENSAL } from '@/lib/precos'
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 interface Profile {
@@ -29,9 +30,9 @@ interface PlanSetting {
 // ── Constants ─────────────────────────────────────────────────────────────────
 const PLANOS = [
   { key:'gratuito', label:'Gratuito', cor:'#6B7280', preco:0      },
-  { key:'start',    label:'Start',    cor:'#3B82F6', preco:4.99   },
-  { key:'pro',      label:'Pro',      cor:'#EC4899', preco:9.99   },
-  { key:'elite',    label:'Elite',    cor:'#D4A843', preco:24.99  },
+  { key:'start',    label:'Start',    cor:'#3B82F6', preco:PRECO_MENSAL.start },
+  { key:'pro',      label:'Pro',      cor:'#EC4899', preco:PRECO_MENSAL.pro   },
+  { key:'elite',    label:'Elite',    cor:'#D4A843', preco:PRECO_MENSAL.elite },
 ]
 
 const getPlanCor = (plano: string | null) =>

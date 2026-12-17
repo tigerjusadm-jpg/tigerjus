@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import Anthropic from '@anthropic-ai/sdk'
 import { createClient } from '@supabase/supabase-js'
 import { isAdmin, getLimites, hojeBrasilia, normalizePlano } from '@/lib/planos'
+import { PRECO_MENSAL } from '@/lib/precos'
 
 const anthropic = new Anthropic({
   apiKey: process.env.ANTHROPIC_API_KEY,
@@ -25,7 +26,7 @@ const MAX_TOKENS_POR_PLANO: Record<string, number> = {
   elite:    900,
 }
 const MAX_TOKENS_ECONOMICO = 450
-const PRECO_PLANO_BRL: Record<string, number> = { start: 4.99, pro: 9.99, elite: 24.99 }
+const PRECO_PLANO_BRL: Record<string, number> = { ...PRECO_MENSAL }
 
 type ConfigIA = {
   modelo: string; modeloReserva: string; precos: Record<string, [number, number]>
@@ -502,7 +503,7 @@ export async function POST(req: NextRequest) {
     if (!ehAdmin && plano === 'gratuito' && gastoGratisDiaBRL >= cfg.tetoDiarioGratis) {
       return NextResponse.json({ error: 'FREE_POOL', text: 'A IA do plano gratuito atingiu o uso máximo de hoje. Volte amanhã ou assine um plano para continuar agora — esta tentativa não contou no seu limite.' }, { status: 403 })
     }
-    const tetoMesBRL = plano === 'gratuito' ? cfg.tetoGratis : (PRECO_PLANO_BRL[plano] || 4.99) * cfg.tetoPct / 100
+    const tetoMesBRL = plano === 'gratuito' ? cfg.tetoGratis : (PRECO_PLANO_BRL[plano] || PRECO_MENSAL.start) * cfg.tetoPct / 100
     const economico = !ehAdmin && gastoMesBRL >= tetoMesBRL
 
     // Pergunta que falhar por erro do sistema NÃO consome o limite do dia.

@@ -40,6 +40,7 @@ import LeiSecaPage from '@/components/LeiSecaPage'
 import ComentarioComLei from '@/components/ComentarioComLei'
 import CronometroSimulado from '@/components/CronometroSimulado'
 import { canAccess, isAdmin, getLimites, hojeBrasilia, isPago, getQuizModes, getResumoTier, planoMinimoExame, getNivelByXp, getNextNivel, type Plano } from '@/lib/planos'
+import { PRECO_MENSAL, PRECO_TEXTO } from '@/lib/precos'
 
 interface Profile {
   id: string; nome: string; email: string; plano: string
@@ -59,9 +60,9 @@ interface Profile {
 // Níveis calculados dinamicamente via getNivelByXp() de planos.ts
 
 const PLANS_UPGRADE = [
-  { id:'start', name:'Tiger Start', price:'4,99', color:'var(--success)', features:['50 questões por dia','Simulados completos OAB','Flashcards + resumos rápidos'] },
-  { id:'pro', name:'Tiger Pro', price:'9,99', color:'var(--gold)', badge:'MAIS POPULAR', featured:true, features:['Banco completo de questões','Resumos completos + Índice Remissivo','Exportar PDF + flashcards avançados'] },
-  { id:'elite', name:'Tiger Elite', price:'24,99', color:'var(--orange)', badge:'TOP', features:['Tudo do Pro','IA TIGER exclusiva','Radar OAB + Lei Seca de memorização','Mini-simulados e flashcards de todas as disciplinas'] },
+  { id:'start', name:'Tiger Start', price:PRECO_TEXTO.start, color:'var(--success)', features:['50 questões por dia','Simulados completos OAB','Flashcards + resumos rápidos'] },
+  { id:'pro', name:'Tiger Pro', price:PRECO_TEXTO.pro, color:'var(--gold)', badge:'MAIS POPULAR', featured:true, features:['Banco completo de questões','Resumos completos + Índice Remissivo','Exportar PDF + flashcards avançados'] },
+  { id:'elite', name:'Tiger Elite', price:PRECO_TEXTO.elite, color:'var(--orange)', badge:'TOP', features:['Tudo do Pro','IA TIGER exclusiva','Radar OAB + Lei Seca de memorização','Mini-simulados e flashcards de todas as disciplinas'] },
 ]
 
 const DISCIPLINES = [
@@ -409,7 +410,7 @@ function PremiumGate({ onClose, onUpgrade }: { onClose:()=>void; onUpgrade:()=>v
         </div>
         <button className="btn-primary" style={{width:'100%',marginBottom:12,fontSize:15,padding:16}} onClick={onUpgrade}>🚀 {settings.cta_upgrade_button||'VER PLANOS'}</button>
         <button className="btn-secondary" style={{width:'100%',fontSize:12}} onClick={onClose}>{settings.cta_downgrade_button||'Continuar no plano gratuito'}</button>
-        <div style={{marginTop:16,fontSize:11,color:'var(--text-dim)'}}>{settings.upgrade_footer_text||'A partir de R$1,99/mês · Cancele quando quiser'}</div>
+        <div style={{marginTop:16,fontSize:11,color:'var(--text-dim)'}}>{settings.upgrade_footer_text||`A partir de R$ ${PRECO_TEXTO.start}/mês · Cancele quando quiser`}</div>
       </div>
     </div>
   )
@@ -3258,7 +3259,7 @@ function ReferralPage({profile,showUpgrade,isPago}:any){
 
   const pctAtual = ativos>=10?10:ativos>=5?7:ativos>=2?5:3
   const TIERS=[{pct:3,label:'1 indicado ativo'},{pct:5,label:'2 a 4 ativos'},{pct:7,label:'5 a 9 ativos'},{pct:10,label:'10+ ativos'}]
-  const PRECOS:Record<string,number>={start:4.99,pro:9.99,elite:24.99}
+  const PRECOS:Record<string,number>={...PRECO_MENSAL}
   const precoUso = uCiclo==='anual' ? Math.round(PRECOS[uPlano]*12*100)/100 : PRECOS[uPlano]
 
   const carregar=async()=>{

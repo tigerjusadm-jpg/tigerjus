@@ -5,11 +5,12 @@ import { useSearchParams, useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { supabase } from '@/lib/supabase'
 import { useAppSettings } from '@/contexts/AppSettingsContext'
+import { PRECO_MENSAL, PRECO_TEXTO } from '@/lib/precos'
 
 const PLANS: Record<string, any> = {
-  start: { name:'Tiger Start', price:'4,99', amount:4.99, color:'var(--success)', features:['50 questões por dia','Simulados completos no estilo OAB','Flashcards + resumos rápidos'] },
-  pro:   { name:'Tiger Pro',   price:'9,99', amount:9.99, color:'var(--gold)',    features:['Banco completo de questões — todos os modos','Resumos completos + Índice Remissivo','Exportar PDF + flashcards avançados'] },
-  elite: { name:'Tiger Elite', price:'24,99',amount:24.99,color:'var(--orange)', features:['Tudo do Pro','IA TIGER exclusiva','Radar OAB + Lei Seca de memorização','Mini-simulados e flashcards de todas as disciplinas'] },
+  start: { name:'Tiger Start', price:PRECO_TEXTO.start, amount:PRECO_MENSAL.start, color:'var(--success)', features:['50 questões por dia','Simulados completos no estilo OAB','Flashcards + resumos rápidos'] },
+  pro:   { name:'Tiger Pro',   price:PRECO_TEXTO.pro, amount:PRECO_MENSAL.pro, color:'var(--gold)',    features:['Banco completo de questões — todos os modos','Resumos completos + Índice Remissivo','Exportar PDF + flashcards avançados'] },
+  elite: { name:'Tiger Elite', price:PRECO_TEXTO.elite, amount:PRECO_MENSAL.elite,color:'var(--orange)', features:['Tudo do Pro','IA TIGER exclusiva','Radar OAB + Lei Seca de memorização','Mini-simulados e flashcards de todas as disciplinas'] },
 }
 
 function CheckoutContent() {

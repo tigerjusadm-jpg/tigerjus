@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 import { rank } from '@/lib/trocaPlano'
+import { PRECO_MENSAL } from '@/lib/precos'
 
 const supabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -8,10 +9,10 @@ const supabase = createClient(
 )
 
 const PLAN_PRICES: Record<string, number> = {
-  start: 4.99,
-  plus: 9.99, // legado → cobra como Pro
-  pro: 9.99,
-  elite: 24.99,
+  start: PRECO_MENSAL.start,
+  plus: PRECO_MENSAL.pro, // legado → cobra como Pro
+  pro: PRECO_MENSAL.pro,
+  elite: PRECO_MENSAL.elite,
 }
 
 export async function POST(req: NextRequest) {

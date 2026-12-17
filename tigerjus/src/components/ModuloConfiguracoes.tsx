@@ -3,6 +3,7 @@ import { useState, useEffect, useCallback, useRef } from 'react'
 import { supabase } from '@/lib/supabase'
 import ModuloCentralBanners from '@/components/ModuloCentralBanners'
 import { uploadAsset } from '@/lib/storage'
+import { PRECO_TEXTO } from '@/lib/precos'
 
 // ─── TIPOS ────────────────────────────────────────────────────────────────────
 
@@ -196,7 +197,7 @@ Você pode encerrar a conta a qualquer momento. Reembolsos seguem a legislação
   { key: 'welcome_message',      value: '🔥 Bem-vindo de volta! Continue sua jornada jurídica.', type: 'text', description: 'Notificação de boas-vindas no dashboard' },
   { key: 'dashboard_subtitle',   value: 'Comece seus estudos hoje.',                             type: 'text', description: 'Subtítulo abaixo do "Olá, [Nome]!"' },
   { key: 'ia_welcome_message',   value: 'Olá! Sou o TigerJus AI — seu tutor jurídico de alta performance. 🐯⚖️\n\nPosso te ajudar com dúvidas de Direito, explicar artigos, resumir temas e te preparar para a OAB.\n\nO que você quer aprender hoje?', type: 'text', description: 'Mensagem inicial da IA Jurídica' },
-  { key: 'upgrade_footer_text',  value: 'A partir de R$1,99/mês · Cancele quando quiser',        type: 'text', description: 'Rodapé do modal de upgrade' },
+  { key: 'upgrade_footer_text',  value: `A partir de R$ ${PRECO_TEXTO.start}/mês · Cancele quando quiser`,        type: 'text', description: 'Rodapé do modal de upgrade' },
   { key: 'cta_downgrade_button', value: 'Continuar no plano gratuito',                          type: 'text', description: 'Botão secundário do modal de upgrade' },
   // CTAs e Upgrade
   { key: 'cta_upgrade_title',    value: 'Desbloqueie o TigerJus Premium', type: 'text', description: 'Título do modal de upgrade' },

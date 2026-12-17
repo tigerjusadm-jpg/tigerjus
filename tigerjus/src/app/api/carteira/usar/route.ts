@@ -1,13 +1,14 @@
 import { NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 import { calcularPeriodo, rank } from '@/lib/trocaPlano'
+import { PRECO_MENSAL } from '@/lib/precos'
 
 const supabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
   process.env.SUPABASE_SERVICE_ROLE_KEY!
 )
 
-const PLAN_PRICES: Record<string, number> = { start: 4.99, pro: 9.99, elite: 24.99 }
+const PLAN_PRICES: Record<string, number> = { ...PRECO_MENSAL }
 
 export async function POST(req: Request) {
   try {
