@@ -626,7 +626,11 @@ export async function POST(req: NextRequest) {
               resultados.push({ type: 'tool_result', tool_use_id: pd.id, content: saida })
             }
 
-            conversa.push({ role: 'assistant', content: final.content })
+            // Devolve o turno do modelo como veio (com o raciocínio "thinking" e sua assinatura,
+            // exigidos pela API no meio do uso de ferramentas). Bloco de raciocínio sem assinatura
+            // é descartado, para nunca mais derrubar a resposta com erro 400.
+            const turnoModelo = (final.content || []).filter((b: any) => !((b.type === 'thinking' || b.type === 'redacted_thinking') && !b.signature && !b.data))
+            conversa.push({ role: 'assistant', content: turnoModelo })
             conversa.push({ role: 'user', content: resultados })
           }
 
