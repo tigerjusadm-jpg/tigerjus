@@ -96,6 +96,64 @@ async function copiar(txt: string) {
   try { await navigator.clipboard.writeText(txt) } catch { /* ignora */ }
 }
 
+// ── Agora: alunos online (últimos 2 min) + ativos hoje + atalho para visitantes do site ──
+const VERCEL_ANALYTICS_URL = 'https://vercel.com/tiger-jus-projects/tigerjus/analytics'
+
+function PainelAgora() {
+  const [d, setD] = useState<{ online: number; ativosHoje: number; alunosOnline: { nome: string; plano: string | null; aba: string | null }[]; atualizadoEm: string } | null>(null)
+  const [erro, setErro] = useState('')
+  useEffect(() => {
+    let vivo = true
+    const carregar = async () => {
+      try {
+        const { data: { session } } = await supabase.auth.getSession()
+        const r = await fetch('/api/admin/online', { headers: { Authorization: `Bearer ${session?.access_token ?? ''}` }, cache: 'no-store' })
+        const j = await r.json()
+        if (!vivo) return
+        if (!r.ok) { setErro(j.error || 'Falha ao carregar'); return }
+        setErro(''); setD(j)
+      } catch { if (vivo) setErro('Falha ao carregar') }
+    }
+    carregar()
+    const iv = setInterval(carregar, 30000)
+    return () => { vivo = false; clearInterval(iv) }
+  }, [])
+  const hora = d ? new Date(d.atualizadoEm).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', timeZone: 'America/Porto_Velho' }) : '—'
+  return (
+    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(240px,1fr))', gap: 12 }}>
+      <style>{`@keyframes tjPulso{0%{box-shadow:0 0 0 0 rgba(52,211,153,.6)}70%{box-shadow:0 0 0 9px rgba(52,211,153,0)}100%{box-shadow:0 0 0 0 rgba(52,211,153,0)}}`}</style>
+      <div style={{ ...C.card, borderColor: 'rgba(52,211,153,0.25)' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 11, fontWeight: 800, letterSpacing: 1, textTransform: 'uppercase', color: '#ddd' }}>
+          <span style={{ width: 9, height: 9, borderRadius: '50%', background: C.green, animation: d?.online ? 'tjPulso 1.6s infinite' : undefined, opacity: d?.online ? 1 : 0.35 }} />
+          Online agora
+        </div>
+        <div style={{ fontSize: 34, fontWeight: 900, color: C.green, margin: '6px 0 2px' }}>{d ? d.online : '…'}</div>
+        <div style={{ fontSize: 11, color: C.muted, marginBottom: d?.alunosOnline?.length ? 10 : 0 }}>alunos com o app aberto · atualizado às {hora}</div>
+        {(d?.alunosOnline || []).slice(0, 8).map((a, i) => (
+          <div key={i} style={{ display: 'flex', justifyContent: 'space-between', gap: 8, fontSize: 12, padding: '5px 0', borderTop: '1px solid rgba(255,255,255,0.05)' }}>
+            <span style={{ color: '#ddd', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{a.nome}</span>
+            <span style={{ color: C.muted, whiteSpace: 'nowrap' }}>{a.aba ? labelAba(a.aba) : '—'} · {String(a.plano || 'gratuito')}</span>
+          </div>
+        ))}
+        {erro && <div style={{ fontSize: 11, color: C.red, marginTop: 6 }}>{erro}</div>}
+      </div>
+      <div style={C.card}>
+        <div style={{ fontSize: 11, fontWeight: 800, letterSpacing: 1, textTransform: 'uppercase', color: '#ddd' }}>Alunos ativos hoje</div>
+        <div style={{ fontSize: 34, fontWeight: 900, color: C.blue, margin: '6px 0 2px' }}>{d ? d.ativosHoje : '…'}</div>
+        <div style={{ fontSize: 11, color: C.muted }}>abriram a plataforma desde 0h (horário de Rondônia)</div>
+      </div>
+      <div style={{ ...C.card, borderColor: 'rgba(212,168,67,0.25)' }}>
+        <div style={{ fontSize: 11, fontWeight: 800, letterSpacing: 1, textTransform: 'uppercase', color: '#ddd' }}>Visitantes do site (sem login)</div>
+        <div style={{ fontSize: 12, color: '#aaa', lineHeight: 1.5, margin: '8px 0 12px' }}>Visitas, páginas mais vistas, origem (Instagram, Google, WhatsApp), cidade e aparelho ficam no painel da Vercel.</div>
+        <a href={VERCEL_ANALYTICS_URL} target="_blank" rel="noopener noreferrer"
+          style={{ display: 'inline-block', fontSize: 12, fontWeight: 800, padding: '8px 14px', borderRadius: 8, background: C.gold, color: '#111', textDecoration: 'none' }}>
+          Abrir visitantes do site ↗
+        </a>
+      </div>
+    </div>
+  )
+}
+
 export default function AdminAnalytics() {
   const [tab, setTab] = useState<Tab>('geral')
   const [dias, setDias] = useState(30)
@@ -379,6 +437,7 @@ export default function AdminAnalytics() {
         <>
           {tab === 'geral' && (
             <>
+              <PainelAgora />
               <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
                 {kpi('Acessos', fmt(totalAcessos), 'telas abertas', C.gold)}
                 {kpi('Ativos', fmt(ativos), `de ${fmt(cadastrados)} cadastrados`, C.blue)}
