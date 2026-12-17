@@ -3,7 +3,6 @@ import { useState, useEffect, useCallback, useRef } from 'react'
 import { supabase } from '@/lib/supabase'
 import ModuloCentralBanners from '@/components/ModuloCentralBanners'
 import { uploadAsset } from '@/lib/storage'
-import { PRECO_TEXTO } from '@/lib/precos'
 
 // ─── TIPOS ────────────────────────────────────────────────────────────────────
 
@@ -42,8 +41,9 @@ const GRUPOS: { key: string; label: string; icon: string; desc: string; keys: st
            'depo_1_nome', 'depo_1_papel', 'depo_1_texto',
            'depo_2_nome', 'depo_2_papel', 'depo_2_texto',
            'depo_3_nome', 'depo_3_papel', 'depo_3_texto'] },
-  { key: 'planos',  label: 'Planos & Limites',     icon: '💳', desc: 'Desconto anual e limites do modo degustação.',
-    keys: ['max_free_days', 'max_free_questions', 'max_free_ia', 'desconto_anual_ativo', 'desconto_anual_percent'] },
+  { key: 'planos',  label: 'Planos & Limites',     icon: '💳', desc: 'Preços (normal e de lançamento), desconto anual e limites do modo degustação. Com o lançamento ligado, o site mostra o normal riscado e COBRA o de lançamento; desligado, mostra e cobra o normal.',
+    keys: ['preco_lancamento_ativo', 'preco_start_normal', 'preco_start_lancamento', 'preco_pro_normal', 'preco_pro_lancamento', 'preco_elite_normal', 'preco_elite_lancamento',
+           'max_free_days', 'max_free_questions', 'max_free_ia', 'desconto_anual_ativo', 'desconto_anual_percent'] },
   { key: 'ia',      label: 'IA Jurídica',          icon: '🤖', desc: 'Liga/desliga, saudação e instruções do tutor.',
     keys: ['ia_enabled', 'ia_welcome_message', 'ia_system_prompt'] },
   { key: 'juridico', label: 'Jurídico / LGPD',    icon: '⚖️', desc: 'Política de Privacidade, Termos de Uso e e-mail de contato.',
@@ -90,6 +90,10 @@ const LABELS: Record<string, string> = {
   cta_downgrade_button: 'Botão "continuar grátis"',
   max_free_days: 'Dias grátis', max_free_questions: 'Questões grátis por dia', max_free_ia: 'Perguntas de IA grátis',
   desconto_anual_ativo: 'Desconto anual ativo', desconto_anual_percent: 'Desconto anual (%)',
+  preco_lancamento_ativo: 'Preço de lançamento ligado (cobra o de lançamento)',
+  preco_start_normal: 'Start — preço normal (R$/mês, riscado)', preco_start_lancamento: 'Start — preço de lançamento (R$/mês, cobrado)',
+  preco_pro_normal: 'Pro — preço normal (R$/mês, riscado)', preco_pro_lancamento: 'Pro — preço de lançamento (R$/mês, cobrado)',
+  preco_elite_normal: 'Elite — preço normal (R$/mês, riscado)', preco_elite_lancamento: 'Elite — preço de lançamento (R$/mês, cobrado)',
   ia_enabled: 'IA ligada', ia_welcome_message: 'Saudação do tutor IA', ia_system_prompt: 'Instruções do tutor (avançado)',
   maintenance_mode: 'Modo manutenção', maintenance_message: 'Mensagem de manutenção',
   features_tag: 'Plataforma — selo', features_title: 'Plataforma — título', features_subtitle: 'Plataforma — subtítulo',
@@ -197,7 +201,7 @@ Você pode encerrar a conta a qualquer momento. Reembolsos seguem a legislação
   { key: 'welcome_message',      value: '🔥 Bem-vindo de volta! Continue sua jornada jurídica.', type: 'text', description: 'Notificação de boas-vindas no dashboard' },
   { key: 'dashboard_subtitle',   value: 'Comece seus estudos hoje.',                             type: 'text', description: 'Subtítulo abaixo do "Olá, [Nome]!"' },
   { key: 'ia_welcome_message',   value: 'Olá! Sou o TigerJus AI — seu tutor jurídico de alta performance. 🐯⚖️\n\nPosso te ajudar com dúvidas de Direito, explicar artigos, resumir temas e te preparar para a OAB.\n\nO que você quer aprender hoje?', type: 'text', description: 'Mensagem inicial da IA Jurídica' },
-  { key: 'upgrade_footer_text',  value: `A partir de R$ ${PRECO_TEXTO.start}/mês · Cancele quando quiser`,        type: 'text', description: 'Rodapé do modal de upgrade' },
+  { key: 'upgrade_footer_text',  value: 'A partir de R$ {start}/mês · Cancele quando quiser',        type: 'text', description: 'Rodapé do modal de upgrade' },
   { key: 'cta_downgrade_button', value: 'Continuar no plano gratuito',                          type: 'text', description: 'Botão secundário do modal de upgrade' },
   // CTAs e Upgrade
   { key: 'cta_upgrade_title',    value: 'Desbloqueie o TigerJus Premium', type: 'text', description: 'Título do modal de upgrade' },
@@ -206,6 +210,13 @@ Você pode encerrar a conta a qualquer momento. Reembolsos seguem a legislação
   // Plano Anual
   { key: 'desconto_anual_ativo',   value: 'false', type: 'boolean', description: 'Ativa desconto promocional no plano anual' },
   { key: 'desconto_anual_percent', value: '0',     type: 'number',  description: 'Percentual de desconto do anual (0 a 50). Aplicado só no anual.' },
+  { key: 'preco_lancamento_ativo', value: 'true',  type: 'boolean', description: 'Liga o preço de lançamento: mostra o normal riscado e cobra o de lançamento.' },
+  { key: 'preco_start_normal',     value: '19.99', type: 'number',  description: 'Start: preço normal mensal (R$).' },
+  { key: 'preco_start_lancamento', value: '9.99',  type: 'number',  description: 'Start: preço de lançamento mensal (R$).' },
+  { key: 'preco_pro_normal',       value: '29.99', type: 'number',  description: 'Pro: preço normal mensal (R$).' },
+  { key: 'preco_pro_lancamento',   value: '14.99', type: 'number',  description: 'Pro: preço de lançamento mensal (R$).' },
+  { key: 'preco_elite_normal',     value: '89.90', type: 'number',  description: 'Elite: preço normal mensal (R$).' },
+  { key: 'preco_elite_lancamento', value: '39.99', type: 'number',  description: 'Elite: preço de lançamento mensal (R$).' },
   // Social e Suporte
   { key: 'whatsapp_url',       value: '', type: 'text', description: 'Link do WhatsApp (ex: https://wa.me/5511999999999)' },
   { key: 'instagram_url',      value: '', type: 'text', description: 'Link do Instagram (ex: https://instagram.com/tigerjus)' },

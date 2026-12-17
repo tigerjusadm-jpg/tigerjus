@@ -9,7 +9,8 @@ import HeroAnimacao from '@/components/tigre/HeroAnimacao'
 import InstalarApp from '@/components/tigre/InstalarApp'
 import RodapePublico, { ComLinkCancelamento } from '@/components/publico/RodapePublico'
 import TemaClaroPublico from '@/components/publico/TemaClaroPublico'
-import { PRECO_TEXTO } from '@/lib/precos'
+import { emLancamento, tabelaDeMapa } from '@/lib/precos'
+import PrecoLancamento, { SeloLancamento } from '@/components/PrecoLancamento'
 
 // Textos dos planos (auditoria 15/12/2026): nenhum plano anunciado sem limite; limite diário de IA declarado
 // com os valores reais do sistema (lib/planos.ts e plan_settings): Grátis 0 · Start 20 · Pro 40 · Elite 80.
@@ -18,9 +19,9 @@ const BANNER_PROMOCIONAL_NESTA_EDICAO = false
 
 const PLANS = [
   { id:'free', name:'Tiger Generosidade', price:'0', period:'Grátis', color:'var(--text-muted)', features:[{ok:true,txt:'15 questões por dia'},{ok:true,txt:'Mini-simulados + pergunta do dia'},{ok:false,txt:'IA TIGER (exclusiva do Elite)'},{ok:true,txt:'Ranking, pontos e sequência diária'},{ok:false,txt:'Simulados completos'},{ok:false,txt:'Resumos e Índice Remissivo'}] },
-  { id:'start', name:'Tiger Start', price:PRECO_TEXTO.start, period:'/mês', color:'var(--success)', features:[{ok:true,txt:'50 questões por dia'},{ok:false,txt:'IA TIGER (exclusiva do Elite)'},{ok:true,txt:'Simulados completos no estilo OAB'},{ok:true,txt:'Flashcards de revisão'},{ok:true,txt:'Resumos rápidos (prévia da Lei Seca)'},{ok:false,txt:'Índice, PDF e Radar'}] },
-  { id:'pro', name:'Tiger Pro', price:PRECO_TEXTO.pro, period:'/mês', badge:'MAIS POPULAR', featured:true, color:'var(--gold)', features:[{ok:true,txt:'Banco completo de questões — todos os modos'},{ok:false,txt:'IA TIGER (exclusiva do Elite)'},{ok:true,txt:'Resumos completos por disciplina'},{ok:true,txt:'Índice Remissivo — ache temas em segundos'},{ok:true,txt:'Exportar PDF + flashcards avançados'},{ok:false,txt:'Radar TigerJus'}] },
-  { id:'elite', name:'Tiger Elite', price:PRECO_TEXTO.elite, period:'/mês', badge:'TOP', elite:true, lema:'Para quem estuda pesado todos os dias', color:'var(--orange)', features:[{ok:true,txt:'Tudo do Pro'},{ok:true,txt:'IA TIGER exclusiva'},{ok:true,txt:'Radar TigerJus — temas que mais caíram nas provas recentes'},{ok:true,txt:'Lei Seca de memorização (exclusivo)'},{ok:true,txt:'Resumos completos + Índice + PDF'},{ok:true,txt:'Mini-simulados e flashcards de todas as disciplinas'}] },
+  { id:'start', name:'Tiger Start', price:'', period:'/mês', color:'var(--success)', features:[{ok:true,txt:'50 questões por dia'},{ok:false,txt:'IA TIGER (exclusiva do Elite)'},{ok:true,txt:'Simulados completos no estilo OAB'},{ok:true,txt:'Flashcards de revisão'},{ok:true,txt:'Resumos rápidos (prévia da Lei Seca)'},{ok:false,txt:'Índice, PDF e Radar'}] },
+  { id:'pro', name:'Tiger Pro', price:'', period:'/mês', badge:'MAIS POPULAR', featured:true, color:'var(--gold)', features:[{ok:true,txt:'Banco completo de questões — todos os modos'},{ok:false,txt:'IA TIGER (exclusiva do Elite)'},{ok:true,txt:'Resumos completos por disciplina'},{ok:true,txt:'Índice Remissivo — ache temas em segundos'},{ok:true,txt:'Exportar PDF + flashcards avançados'},{ok:false,txt:'Radar TigerJus'}] },
+  { id:'elite', name:'Tiger Elite', price:'', period:'/mês', badge:'TOP', elite:true, lema:'Para quem estuda pesado todos os dias', color:'var(--orange)', features:[{ok:true,txt:'Tudo do Pro'},{ok:true,txt:'IA TIGER exclusiva'},{ok:true,txt:'Radar TigerJus — temas que mais caíram nas provas recentes'},{ok:true,txt:'Lei Seca de memorização (exclusivo)'},{ok:true,txt:'Resumos completos + Índice + PDF'},{ok:true,txt:'Mini-simulados e flashcards de todas as disciplinas'}] },
 ]
 
 const FEATURES = [
@@ -70,15 +71,6 @@ const CSS_ABERTURA = [
 const SCRIPT_CAPA = `(function(){try{if(localStorage.getItem('tigerjus-hero-anim-v2'))return;if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;var claro=(localStorage.getItem('tj-user-theme')||'').trim()==='claro';var capa=claro?'.lp-capa{background:radial-gradient(circle at 20% 30%,rgba(201,147,10,.18) 0 2px,transparent 3px),radial-gradient(circle at 70% 60%,rgba(201,147,10,.14) 0 2px,transparent 3px),radial-gradient(ellipse 60% 45% at 50% 35%,rgba(201,147,10,.12),transparent 70%),#FAF6EE!important}':'';var s=document.createElement('style');s.id='lp-anim-on';s.textContent=${JSON.stringify(CSS_ABERTURA)}+capa;document.head.appendChild(s)}catch(e){}})()`
 
 
-// Converte o preço mensal ("9,99") no anual com desconto opcional. Ex.: ("9,99", 20) → "95,90"
-function precoAnual(priceStr: string, descontoPct: number = 0): string {
-  const num = parseFloat(priceStr.replace(',', '.'))
-  if (isNaN(num)) return priceStr
-  const cheio = num * 12
-  const final = cheio * (1 - (descontoPct || 0) / 100)
-  return (Math.round(final * 100) / 100).toFixed(2).replace('.', ',')
-}
-
 // Destaque por marcação: tudo entre **asteriscos** ganha o gradiente dourado premium.
 // Ex.: "Tigres que já **foram aprovados.**" → "foram aprovados." em destaque.
 function Hl({ text }: { text?: string | null }) {
@@ -94,6 +86,7 @@ function UpgradeModal({ onClose }: { onClose: () => void }) {
   const [ciclo, setCiclo] = useState<'mensal'|'anual'>('mensal')
   const ehAnual = ciclo === 'anual'
   const descPct = settings.desconto_anual_ativo ? (settings.desconto_anual_percent || 0) : 0
+  const tabela = tabelaDeMapa(settings as unknown as Record<string, unknown>)
 
   return (
     <div style={{position:'fixed',inset:0,zIndex:300,background:'rgba(0,0,0,0.95)',backdropFilter:'blur(10px)',display:'flex',alignItems:'center',justifyContent:'center',padding:20,overflowY:'auto'}}>
@@ -113,12 +106,11 @@ function UpgradeModal({ onClose }: { onClose: () => void }) {
           {PLANS.filter(p => p.id !== 'free').map(plan=>(
             <div key={plan.id} style={{background:(plan as any).featured?'linear-gradient(160deg,rgba(212,168,67,0.1),var(--gray))':'var(--gray)',border:(plan as any).featured?'1px solid var(--gold)':'1px solid rgba(255,255,255,0.08)',borderRadius:16,padding:24,position:'relative'}}>
               {(plan as any).badge&&<div style={{position:'absolute',top:16,right:16,background:'linear-gradient(135deg,var(--gold),var(--orange))',color:'var(--deep-black)',fontSize:9,fontWeight:900,letterSpacing:'1.5px',padding:'4px 10px',borderRadius:100}}>{(plan as any).badge}</div>}
+              {emLancamento(tabela, plan.id) && <SeloLancamento largura={170} />}
               <div style={{fontSize:10,fontWeight:700,letterSpacing:'2.5px',textTransform:'uppercase',color:'var(--text-muted)',marginBottom:8}}>{plan.name}</div>
-              <div style={{fontFamily:'var(--font-display)',fontSize:40,fontWeight:900,color:plan.color,marginBottom:4}}>
-                <sup style={{fontSize:16,color:'var(--text-muted)',verticalAlign:'super'}}>R$</sup>
-                {ehAnual ? precoAnual(plan.price, descPct) : plan.price}
+              <div style={{marginBottom: ehAnual ? 4 : 20}}>
+                <PrecoLancamento plano={plan.id} tabela={tabela} anual={ehAnual} descontoPct={descPct} cor={plan.color} tamanho={38} />
               </div>
-              <div style={{fontSize:12,color:'var(--text-muted)',marginBottom: ehAnual ? 4 : 20}}>{ehAnual ? '/ano' : plan.period}</div>
               {ehAnual && <div style={{fontSize:11,color:'var(--success)',marginBottom:16}}>{descPct>0 ? `−${descPct}% OFF · pagamento único` : 'Pagamento único · 12 meses'}</div>}
               <ul style={{listStyle:'none',display:'flex',flexDirection:'column',gap:8,marginBottom:20}}>
                 {plan.features.map((f,i)=>(
@@ -162,6 +154,7 @@ export default function HomePage() {
   // (depoimentos retirados da página pública na auditoria de 15/12/2026 — sem busca na tabela)
   const ehAnual = ciclo === 'anual'
   const descPct = settings.desconto_anual_ativo ? (settings.desconto_anual_percent || 0) : 0
+  const tabela = tabelaDeMapa(settings as unknown as Record<string, unknown>)
 
 
   const navItems = [
@@ -308,10 +301,12 @@ export default function HomePage() {
               return (
                 <div key={plan.id} className={`lp-plano${destaque ? ' destaque' : ''}`}>
                   {(plan as any).badge && <div className="lp-plano-selo">{(plan as any).badge}</div>}
+                  {emLancamento(tabela, plan.id) && <SeloLancamento largura={176} style={{ margin: '6px auto 10px' }} />}
                   <div className="lp-plano-nome">{plan.name}</div>
                   {(plan as any).lema && <div className="lp-plano-lema">{(plan as any).lema}</div>}
-                  <div className="lp-plano-preco"><small>R$</small>{plan.id === 'free' ? plan.price : (ehAnual ? precoAnual(plan.price, descPct) : plan.price)}</div>
-                  <div className="lp-plano-per">{plan.id === 'free' ? plan.period : (ehAnual ? '/ano' : plan.period)}</div>
+                  {plan.id === 'free'
+                    ? <><div className="lp-plano-preco"><small>R$</small>{plan.price}</div><div className="lp-plano-per">{plan.period}</div></>
+                    : <div className="lp-plano-preco-lanc"><PrecoLancamento plano={plan.id} tabela={tabela} anual={ehAnual} descontoPct={descPct} cor="var(--lp-creme)" tamanho={38} /></div>}
                   {ehAnual && plan.id !== 'free' && <div className="lp-plano-anual">{descPct > 0 ? `−${descPct}% OFF · pagamento único · 12 meses` : 'Pagamento único · 12 meses'}</div>}
                   <ul>
                     {plan.features.map((f, i) => <li key={i} className={f.ok ? '' : 'nao'}><span aria-hidden="true">{f.ok ? '✓' : '✕'}</span>{f.txt}</li>)}

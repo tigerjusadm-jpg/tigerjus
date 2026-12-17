@@ -1,7 +1,6 @@
 'use client'
 import { useState, useEffect, useCallback } from 'react'
 import { supabase } from '@/lib/supabase'
-import { PRECO_MENSAL } from '@/lib/precos'
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 interface Profile {
@@ -29,10 +28,10 @@ interface PlanSetting {
 
 // ── Constants ─────────────────────────────────────────────────────────────────
 const PLANOS = [
-  { key:'gratuito', label:'Gratuito', cor:'#6B7280', preco:0      },
-  { key:'start',    label:'Start',    cor:'#3B82F6', preco:PRECO_MENSAL.start },
-  { key:'pro',      label:'Pro',      cor:'#EC4899', preco:PRECO_MENSAL.pro   },
-  { key:'elite',    label:'Elite',    cor:'#D4A843', preco:PRECO_MENSAL.elite },
+  { key:'gratuito', label:'Gratuito', cor:'#6B7280', pago:false },
+  { key:'start',    label:'Start',    cor:'#3B82F6', pago:true  },
+  { key:'pro',      label:'Pro',      cor:'#EC4899', pago:true  },
+  { key:'elite',    label:'Elite',    cor:'#D4A843', pago:true  },
 ]
 
 const getPlanCor = (plano: string | null) =>
@@ -349,7 +348,7 @@ export default function ModuloPlanos({ adminId }:{ adminId?:string }) {
           <div style={{ background:'#1a1a1a',border:'1px solid rgba(212,168,67,0.12)',borderRadius:14,padding:20,marginBottom:20 }}>
             <div style={{ fontSize:10,fontWeight:700,letterSpacing:2,color:'#D4A843',marginBottom:16 }}>💰 MRR POR PLANO (assinaturas ativas)</div>
             <div style={{ display:'flex',flexDirection:'column',gap:10 }}>
-              {PLANOS.filter(p=>p.preco>0).map(p => {
+              {PLANOS.filter(p=>p.pago).map(p => {
                 const ativos = assinaturas.filter(a => a.status==='ativo' && a.plano===p.key && a.user_id && a.valor)
                 const mrrP   = ativos.reduce((s,a)=>s+(a.valor||0),0)
                 return (

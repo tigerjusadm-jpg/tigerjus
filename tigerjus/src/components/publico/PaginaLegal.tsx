@@ -6,8 +6,12 @@ import TemaClaroPublico from './TemaClaroPublico'
 
 // Página legal pública: renderiza o texto (markdown simples: #, ##, listas, tabelas, **negrito**, ---).
 function inline(t: string): ReactNode {
-  return t.split(/(\*\*[^*]+\*\*)/g).map((p, i) => p.startsWith('**') && p.endsWith('**')
-    ? <strong key={i}>{p.slice(2, -2)}</strong> : <Fragment key={i}>{p}</Fragment>)
+  // **negrito** e ~~riscado~~ (preço normal riscado em vermelho)
+  return t.split(/(\*\*[^*]+\*\*|~~[^~]+~~)/g).map((p, i) => p.startsWith('**') && p.endsWith('**')
+    ? <strong key={i}>{p.slice(2, -2)}</strong>
+    : p.startsWith('~~') && p.endsWith('~~')
+      ? <s key={i} style={{ textDecorationColor: '#ef4444', textDecorationThickness: 2 }}>{p.slice(2, -2)}</s>
+      : <Fragment key={i}>{p}</Fragment>)
 }
 
 function Documento({ md }: { md: string }) {

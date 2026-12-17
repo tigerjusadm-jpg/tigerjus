@@ -4,7 +4,7 @@ import {
   useCallback, type ReactNode,
 } from 'react'
 import { supabasePublic } from '@/lib/supabase'
-import { PRECO_TEXTO } from '@/lib/precos'
+import { PRECOS_PADRAO } from '@/lib/precos'
 
 // ─── TIPOS ────────────────────────────────────────────────────────────────────
 
@@ -104,6 +104,14 @@ export interface AppSettings {
   // ── desconto promocional do plano anual (lido pela landing) ──
   desconto_anual_ativo:   boolean
   desconto_anual_percent: number
+  // ── preços dos planos (normal riscado + lançamento cobrado) — ver lib/precos.ts ──
+  preco_lancamento_ativo: boolean
+  preco_start_normal: number
+  preco_start_lancamento: number
+  preco_pro_normal: number
+  preco_pro_lancamento: number
+  preco_elite_normal: number
+  preco_elite_lancamento: number
   // ── textos editáveis das seções da landing ──
   features_tag:        string
   features_title:      string
@@ -155,7 +163,7 @@ const FALLBACKS: AppSettings = {
   welcome_message:      '🔥 Bem-vindo de volta! Continue sua jornada jurídica.',
   dashboard_subtitle:   'Comece seus estudos hoje.',
   ia_welcome_message:   'Olá! Sou o TigerJus AI — seu tutor jurídico de alta performance. 🐯⚖️\n\nO que você quer aprender hoje?',
-  upgrade_footer_text:  `A partir de R$ ${PRECO_TEXTO.start}/mês · Cancele quando quiser`,
+  upgrade_footer_text:  'A partir de R$ {start}/mês · Cancele quando quiser',
   cta_downgrade_button: 'Continuar no plano gratuito',
   cta_upgrade_title:    'Desbloqueie o TigerJus Premium',
   cta_upgrade_subtitle: 'Mais questões, simulados completos e, no plano Elite, a IA TigerJus.',
@@ -235,6 +243,10 @@ const FALLBACKS: AppSettings = {
   maintenance_message:  'Voltamos em breve.',
   desconto_anual_ativo:   false,
   desconto_anual_percent: 0,
+  preco_lancamento_ativo: PRECOS_PADRAO.lancamentoAtivo,
+  preco_start_normal: PRECOS_PADRAO.normal.start, preco_start_lancamento: PRECOS_PADRAO.lancamento.start,
+  preco_pro_normal: PRECOS_PADRAO.normal.pro, preco_pro_lancamento: PRECOS_PADRAO.lancamento.pro,
+  preco_elite_normal: PRECOS_PADRAO.normal.elite, preco_elite_lancamento: PRECOS_PADRAO.lancamento.elite,
   features_tag:        '🐯 A PLATAFORMA',
   features_title:      'Tudo que você precisa para **ser aprovado.**',
   features_subtitle:   'Uma experiência completa que combina tecnologia, disciplina e performance jurídica.',

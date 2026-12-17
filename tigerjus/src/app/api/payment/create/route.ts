@@ -1,25 +1,20 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 import { rank } from '@/lib/trocaPlano'
-import { PRECO_MENSAL } from '@/lib/precos'
+import { carregarPrecos, precoVigente } from '@/lib/precos'
 
 const supabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
   process.env.SUPABASE_SERVICE_ROLE_KEY!
 )
 
-const PLAN_PRICES: Record<string, number> = {
-  start: PRECO_MENSAL.start,
-  plus: PRECO_MENSAL.pro, // legado → cobra como Pro
-  pro: PRECO_MENSAL.pro,
-  elite: PRECO_MENSAL.elite,
-}
 
 export async function POST(req: NextRequest) {
   try {
     const { plan, method, userId, email, name, card, ciclo } = await req.json()
 
-    const precoMensal = PLAN_PRICES[plan]
+    // Preço vigente lido do banco (lançamento ligado → cobra o de lançamento). Nunca vem do cliente.
+    const precoMensal = precoVigente(await carregarPrecos(supabase), plan)
     if (!precoMensal) return NextResponse.json({ error: 'Plano inválido' }, { status: 400 })
 
     // Ciclo: 'mensal' (padrão) ou 'anual' (12x o mensal, pagamento único via PIX).

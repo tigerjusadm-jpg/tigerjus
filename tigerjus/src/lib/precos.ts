@@ -1,19 +1,99 @@
-// Preços oficiais do TigerJus — FONTE ÚNICA (definidos pelo Jomar).
-// Landing, página de planos, checkout, telas internas, cobrança no Mercado Pago,
-// carteira de créditos, IA, e-mails e painel admin leem daqui.
-// Anual = 12x o mensal, com o desconto de app_settings (desconto_anual_*), calculado
-// no servidor na hora da cobrança. Quem já pagou mantém o valor contratado: o período
-// pago fica gravado em assinaturas.valor e não depende destes números.
+// Preços do TigerJus — FONTE ÚNICA (definidos pelo Jomar).
+//
+// Cada plano pago tem dois preços mensais, editáveis no painel (Configurações →
+// Planos & Limites), sem mexer no código:
+//   • preço normal          → aparece riscado em vermelho durante o lançamento
+//   • preço de lançamento   → aparece grande e é o valor COBRADO enquanto o
+//                             lançamento estiver ligado (preco_lancamento_ativo)
+// Desligando o lançamento, o site mostra e cobra só o preço normal, sem selo.
+//
+// Os valores ficam em public.app_settings (leitura pública, escrita só admin).
+// Os números abaixo são só o padrão de segurança, usado se o banco não responder.
+// Anual = 12x o preço vigente, com o desconto de app_settings (desconto_anual_*).
+// Quem já pagou mantém o valor contratado (assinaturas.valor); nada aqui muda isso.
 
-export const PRECO_MENSAL = { start: 9.99, pro: 14.99, elite: 39.99 } as const
+export type PlanoPago = 'start' | 'pro' | 'elite'
+export const PLANOS_PAGOS: PlanoPago[] = ['start', 'pro', 'elite']
 
-export type PlanoPago = keyof typeof PRECO_MENSAL
+export type TabelaPrecos = {
+  lancamentoAtivo: boolean
+  normal: Record<PlanoPago, number>
+  lancamento: Record<PlanoPago, number>
+}
 
-/** Preço mensal do plano (plano legado 'plus' cobra como Pro). */
-export function precoMensalDe(plano: string | null | undefined): number | undefined {
+export const PRECOS_PADRAO: TabelaPrecos = {
+  lancamentoAtivo: true,
+  normal: { start: 19.99, pro: 29.99, elite: 89.90 },
+  lancamento: { start: 9.99, pro: 14.99, elite: 39.99 },
+}
+
+/** Chaves em app_settings. */
+export const CHAVES_PRECO = [
+  'preco_lancamento_ativo',
+  'preco_start_normal', 'preco_start_lancamento',
+  'preco_pro_normal', 'preco_pro_lancamento',
+  'preco_elite_normal', 'preco_elite_lancamento',
+] as const
+
+function num(v: unknown, padrao: number): number {
+  const n = typeof v === 'number' ? v : parseFloat(String(v ?? '').replace(/\s/g, '').replace(',', '.'))
+  return Number.isFinite(n) && n > 0 ? Math.round(n * 100) / 100 : padrao
+}
+function bool(v: unknown, padrao: boolean): boolean {
+  if (typeof v === 'boolean') return v
+  const s = String(v ?? '').trim().toLowerCase()
+  if (s === 'true' || s === '1') return true
+  if (s === 'false' || s === '0') return false
+  return padrao
+}
+
+/** Monta a tabela a partir de um mapa chave → valor (app_settings ou settings do app). */
+export function tabelaDeMapa(m: Record<string, unknown>): TabelaPrecos {
+  const P = PRECOS_PADRAO
+  return {
+    lancamentoAtivo: bool(m['preco_lancamento_ativo'], P.lancamentoAtivo),
+    normal: {
+      start: num(m['preco_start_normal'], P.normal.start),
+      pro: num(m['preco_pro_normal'], P.normal.pro),
+      elite: num(m['preco_elite_normal'], P.normal.elite),
+    },
+    lancamento: {
+      start: num(m['preco_start_lancamento'], P.lancamento.start),
+      pro: num(m['preco_pro_lancamento'], P.lancamento.pro),
+      elite: num(m['preco_elite_lancamento'], P.lancamento.elite),
+    },
+  }
+}
+
+function chave(plano: string | null | undefined): PlanoPago | null {
   const p = String(plano || '').toLowerCase()
-  if (p === 'plus') return PRECO_MENSAL.pro
-  return (PRECO_MENSAL as Record<string, number>)[p]
+  if (p === 'plus') return 'pro' // legado: cobra como Pro
+  return (PLANOS_PAGOS as string[]).includes(p) ? (p as PlanoPago) : null
+}
+
+/** Mostra "de/por" só quando o lançamento está ligado E é mesmo mais barato que o normal. */
+export function emLancamento(t: TabelaPrecos, plano: string | null | undefined): boolean {
+  const k = chave(plano)
+  return !!k && t.lancamentoAtivo && t.lancamento[k] < t.normal[k]
+}
+
+/** Preço mensal vigente = o valor cobrado. */
+export function precoVigente(t: TabelaPrecos, plano: string | null | undefined): number | undefined {
+  const k = chave(plano)
+  if (!k) return undefined
+  return emLancamento(t, k) ? t.lancamento[k] : t.normal[k]
+}
+
+/** Preço normal (o "de", riscado). */
+export function precoNormal(t: TabelaPrecos, plano: string | null | undefined): number | undefined {
+  const k = chave(plano)
+  return k ? t.normal[k] : undefined
+}
+
+/** Anual = 12x o mensal, com o desconto anual (0–50%). */
+export function precoAnual(mensal: number, descontoPct = 0): number {
+  const d = Math.min(50, Math.max(0, Number(descontoPct) || 0))
+  return Math.round(Math.round(mensal * 12 * 100) / 100 * (1 - d / 100) * 100) / 100
 }
 
 /** 9.99 → "9,99" */
@@ -21,8 +101,15 @@ export function brl(valor: number): string {
   return (Math.round(valor * 100) / 100).toFixed(2).replace('.', ',')
 }
 
-export const PRECO_TEXTO: Record<PlanoPago, string> = {
-  start: brl(PRECO_MENSAL.start),
-  pro: brl(PRECO_MENSAL.pro),
-  elite: brl(PRECO_MENSAL.elite),
+/** Servidor: lê a tabela de preços em app_settings (cai no padrão se falhar). */
+export async function carregarPrecos(db: { from: (t: string) => any }): Promise<TabelaPrecos> {
+  try {
+    const { data, error } = await db.from('app_settings').select('key, value, ativo').in('key', CHAVES_PRECO as unknown as string[])
+    if (error || !data) return PRECOS_PADRAO
+    const m: Record<string, unknown> = {}
+    for (const r of data as { key: string; value: string; ativo: boolean | null }[]) if (r.ativo !== false) m[r.key] = r.value
+    return tabelaDeMapa(m)
+  } catch {
+    return PRECOS_PADRAO
+  }
 }

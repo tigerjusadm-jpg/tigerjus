@@ -16,7 +16,7 @@
 import { supabaseAdmin } from '@/lib/supabase'
 import { enviarEmail, urlBase, type ConteudoEmail } from '@/lib/email'
 import { getNivelByXp, getNextNivel, normalizePlano } from '@/lib/planos'
-import { PRECO_MENSAL, PRECO_TEXTO } from '@/lib/precos'
+import { brl as valorBR, carregarPrecos, emLancamento, precoNormal, precoVigente } from '@/lib/precos'
 
 export type SlugAgente = 'arara' | 'onca' | 'coruja' | 'elefante' | 'aguia' | 'beija-flor' | 'tucano' | 'jacare' | 'macaco' | 'lobo-guara' | 'comunicado'
 export const AGENTES_IMPLEMENTADOS: SlugAgente[] = ['arara', 'onca', 'coruja', 'elefante', 'aguia', 'beija-flor', 'tucano', 'jacare', 'macaco', 'lobo-guara', 'comunicado']
@@ -89,7 +89,6 @@ function somaDias(dataIso: string, n: number): string {
 const fmtData = (iso: string) => new Date(iso).toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo' })
 const brl = (v: number) => 'R$ ' + v.toFixed(2).replace('.', ',')
 const nomePlano = (p?: string | null) => ({ start: 'Start', plus: 'Pro', pro: 'Pro', elite: 'Elite' } as Record<string, string>)[String(p || '').toLowerCase()] || 'pago'
-const PRECO_PLANO: Record<string, number> = { ...PRECO_MENSAL, plus: PRECO_MENSAL.pro }
 
 // ─── dados ───────────────────────────────────────────────────────────────────
 
@@ -478,6 +477,7 @@ async function planoJacare(lista: Aluno[], forcar = false): Promise<EnvioPlaneja
 // Macaco — vigia da IA: relatório diário para o administrador (não vai para alunos).
 // Mostra perguntas e custo de ontem, gasto do mês e quem está perto do teto.
 async function planoMacaco(): Promise<EnvioPlanejado[]> {
+  const tabelaPrecos = await carregarPrecos(supabaseAdmin())
   const para = process.env.EMAIL_ADMIN
   if (!para) return []
   const db = supabaseAdmin()
@@ -514,7 +514,7 @@ async function planoMacaco(): Promise<EnvioPlanejado[]> {
 
   const alertas: string[] = []
   for (const [id, u] of Array.from(porUser.entries())) {
-    const preco = PRECO_PLANO[String(u.plano).toLowerCase()]
+    const preco = precoVigente(tabelaPrecos, u.plano)
     if (!preco) continue
     const teto = preco * tetoPct / 100
     if (u.custo >= teto * 0.8) alertas.push(`${quem.get(id) || id}: ${brl(u.custo)} no mês, ${Math.round((u.custo / teto) * 100)}% do teto do plano ${nomePlano(u.plano)} (${brl(teto)}).`)
@@ -541,6 +541,11 @@ async function planoMacaco(): Promise<EnvioPlanejado[]> {
 // Lobo-guará — convite para migrar ao Elite (Gratuito, Start e Pro).
 // Alunos ativos (acessaram nos últimos 14 dias), conta com 3+ dias; no máximo 1 a cada 15 dias.
 async function planoLoboGuara(lista: Aluno[]): Promise<EnvioPlanejado[]> {
+  const tabelaPrecos = await carregarPrecos(supabaseAdmin())
+  const eliteVig = precoVigente(tabelaPrecos, 'elite')!
+  const precoElite = emLancamento(tabelaPrecos, 'elite')
+    ? `Elite no preço especial de lançamento: de R$ ${valorBR(precoNormal(tabelaPrecos, 'elite')!)} por R$ ${valorBR(eliteVig)} por mês`
+    : `Elite: R$ ${valorBR(eliteVig)} por mês`
   const hoje = hojeUTC()
   const alvo = lista.filter(a => normalizePlano(a.plano) !== 'elite' && a.ultimo_acesso
     && diasEntre(a.ultimo_acesso, hoje) <= 14 && diasEntre(a.created_at.slice(0, 10), hoje) >= 3)
@@ -570,7 +575,7 @@ async function planoLoboGuara(lista: Aluno[]): Promise<EnvioPlanejado[]> {
       fraca
         ? `No último mês você acertou ${pct(fraca.acertos, fraca.total)}% em ${fraca.disciplina}. É aí que a IA TIGER faz diferença: pergunte por que a alternativa está errada e veja o artigo da lei na hora.`
         : 'Na reta da OAB, entender o porquê de cada erro vale mais do que responder mais questões. É isso que a IA TIGER faz por você.',
-      `Elite: R$ ${PRECO_TEXTO.elite} por mês, via Pix, sem renovação automática.` + (comPeriodoPago.has(a.id)
+      `${precoElite}, via Pix, sem renovação automática.` + (comPeriodoPago.has(a.id)
         ? ` Os dias que ainda faltam no seu plano ${nome} viram dias a mais no Elite.`
         : ''),
     ]

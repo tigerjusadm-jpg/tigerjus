@@ -40,7 +40,8 @@ import LeiSecaPage from '@/components/LeiSecaPage'
 import ComentarioComLei from '@/components/ComentarioComLei'
 import CronometroSimulado from '@/components/CronometroSimulado'
 import { canAccess, isAdmin, getLimites, hojeBrasilia, isPago, getQuizModes, getResumoTier, planoMinimoExame, getNivelByXp, getNextNivel, type Plano } from '@/lib/planos'
-import { PRECO_MENSAL, PRECO_TEXTO } from '@/lib/precos'
+import { brl, emLancamento, precoAnual, precoVigente, tabelaDeMapa } from '@/lib/precos'
+import PrecoLancamento, { SeloLancamento } from '@/components/PrecoLancamento'
 
 interface Profile {
   id: string; nome: string; email: string; plano: string
@@ -60,9 +61,9 @@ interface Profile {
 // Níveis calculados dinamicamente via getNivelByXp() de planos.ts
 
 const PLANS_UPGRADE = [
-  { id:'start', name:'Tiger Start', price:PRECO_TEXTO.start, color:'var(--success)', features:['50 questões por dia','Simulados completos OAB','Flashcards + resumos rápidos'] },
-  { id:'pro', name:'Tiger Pro', price:PRECO_TEXTO.pro, color:'var(--gold)', badge:'MAIS POPULAR', featured:true, features:['Banco completo de questões','Resumos completos + Índice Remissivo','Exportar PDF + flashcards avançados'] },
-  { id:'elite', name:'Tiger Elite', price:PRECO_TEXTO.elite, color:'var(--orange)', badge:'TOP', features:['Tudo do Pro','IA TIGER exclusiva','Radar OAB + Lei Seca de memorização','Mini-simulados e flashcards de todas as disciplinas'] },
+  { id:'start', name:'Tiger Start', color:'var(--success)', features:['50 questões por dia','Simulados completos OAB','Flashcards + resumos rápidos'] },
+  { id:'pro', name:'Tiger Pro', color:'var(--gold)', badge:'MAIS POPULAR', featured:true, features:['Banco completo de questões','Resumos completos + Índice Remissivo','Exportar PDF + flashcards avançados'] },
+  { id:'elite', name:'Tiger Elite', color:'var(--orange)', badge:'TOP', features:['Tudo do Pro','IA TIGER exclusiva','Radar OAB + Lei Seca de memorização','Mini-simulados e flashcards de todas as disciplinas'] },
 ]
 
 const DISCIPLINES = [
@@ -313,6 +314,9 @@ function RadarModal({ onClose, onEstudar, podePDF, freeQ, setFreeQ, showUpgrade,
 function UpgradeModal({ onClose, onSelect, planoAtual, ehAdmin }: { onClose: () => void; onSelect: (plan: string, ciclo: 'mensal'|'anual') => void; planoAtual?: string; ehAdmin?: boolean }) {
   const [ciclo, setCiclo] = useState<'mensal'|'anual'>('mensal')
   const ehAnual = ciclo === 'anual'
+  const { settings } = useAppSettings()
+  const tabela = tabelaDeMapa(settings as unknown as Record<string, unknown>)
+  const descPct = settings.desconto_anual_ativo ? (settings.desconto_anual_percent || 0) : 0
   return (
     <div style={{position:'fixed',inset:0,zIndex:300,background:'rgba(0,0,0,0.95)',backdropFilter:'blur(10px)',display:'flex',alignItems:'flex-start',justifyContent:'center',padding:'40px 20px',overflowY:'auto'}}>
       <div style={{width:'100%',maxWidth:900,position:'relative',padding:'20px 0'}}>
@@ -338,9 +342,10 @@ function UpgradeModal({ onClose, onSelect, planoAtual, ehAdmin }: { onClose: () 
               {jaPossui
                 ?<div style={{position:'absolute',top:16,right:16,background:'rgba(76,175,125,0.18)',border:'1px solid rgba(76,175,125,0.4)',color:'var(--success)',fontSize:9,fontWeight:900,letterSpacing:'1.5px',padding:'4px 10px',borderRadius:100}}>✓ SEU PLANO</div>
                 :(plan as any).badge&&<div style={{position:'absolute',top:16,right:16,background:'linear-gradient(135deg,var(--gold),var(--orange))',color:'#000',fontSize:9,fontWeight:900,letterSpacing:'1.5px',padding:'4px 10px',borderRadius:100}}>{(plan as any).badge}</div>}
+              {emLancamento(tabela, plan.id) && <SeloLancamento largura={160} style={{ margin: '18px auto 12px' }} />}
               <div style={{fontSize:10,fontWeight:700,letterSpacing:'2.5px',textTransform:'uppercase',color:'var(--text-muted)',marginBottom:8}}>{plan.name}</div>
-              <div style={{fontFamily:'var(--font-display)',fontSize:38,fontWeight:900,color:plan.color,marginBottom:4}}><sup style={{fontSize:15,color:'var(--text-muted)',verticalAlign:'super'}}>R$</sup>{ehAnual?(Math.round(parseFloat(plan.price.replace(',','.'))*12*100)/100).toFixed(2).replace('.',','):plan.price}</div>
-              <div style={{fontSize:12,color:'var(--text-muted)',marginBottom:20}}>{ehAnual?'/ano':'/mês'}</div>
+              <div style={{marginBottom:ehAnual?6:20}}><PrecoLancamento plano={plan.id} tabela={tabela} anual={ehAnual} descontoPct={descPct} cor={plan.color} tamanho={36} /></div>
+              {ehAnual&&descPct>0&&<div style={{fontSize:11,color:'var(--success)',marginBottom:16}}>−{descPct}% OFF no anual · pagamento único</div>}
               <ul style={{listStyle:'none',display:'flex',flexDirection:'column',gap:8,marginBottom:20}}>
                 {plan.features.map((f,i)=><li key={i} style={{display:'flex',alignItems:'center',gap:8,fontSize:12}}><span style={{color:'var(--success)'}}>✓</span>{f}</li>)}
               </ul>
@@ -410,7 +415,7 @@ function PremiumGate({ onClose, onUpgrade }: { onClose:()=>void; onUpgrade:()=>v
         </div>
         <button className="btn-primary" style={{width:'100%',marginBottom:12,fontSize:15,padding:16}} onClick={onUpgrade}>🚀 {settings.cta_upgrade_button||'VER PLANOS'}</button>
         <button className="btn-secondary" style={{width:'100%',fontSize:12}} onClick={onClose}>{settings.cta_downgrade_button||'Continuar no plano gratuito'}</button>
-        <div style={{marginTop:16,fontSize:11,color:'var(--text-dim)'}}>{settings.upgrade_footer_text||`A partir de R$ ${PRECO_TEXTO.start}/mês · Cancele quando quiser`}</div>
+        <div style={{marginTop:16,fontSize:11,color:'var(--text-dim)'}}>{(settings.upgrade_footer_text||'A partir de R$ {start}/mês · Cancele quando quiser').replace(/\{(start|pro|elite)\}/g,(_m:string,k:string)=>brl(precoVigente(tabelaDeMapa(settings as unknown as Record<string, unknown>),k)??0))}</div>
       </div>
     </div>
   )
@@ -3259,8 +3264,12 @@ function ReferralPage({profile,showUpgrade,isPago}:any){
 
   const pctAtual = ativos>=10?10:ativos>=5?7:ativos>=2?5:3
   const TIERS=[{pct:3,label:'1 indicado ativo'},{pct:5,label:'2 a 4 ativos'},{pct:7,label:'5 a 9 ativos'},{pct:10,label:'10+ ativos'}]
-  const PRECOS:Record<string,number>={...PRECO_MENSAL}
-  const precoUso = uCiclo==='anual' ? Math.round(PRECOS[uPlano]*12*100)/100 : PRECOS[uPlano]
+  const { settings: refSettings } = useAppSettings()
+  const tabelaRef = tabelaDeMapa(refSettings as unknown as Record<string, unknown>)
+  const PRECOS:Record<string,number>={start:precoVigente(tabelaRef,'start')!,pro:precoVigente(tabelaRef,'pro')!,elite:precoVigente(tabelaRef,'elite')!}
+  // Mesmo cálculo do servidor (/api/carteira/usar): anual = 12x com o desconto anual.
+  const descRef = refSettings.desconto_anual_ativo ? (refSettings.desconto_anual_percent || 0) : 0
+  const precoUso = uCiclo==='anual' ? precoAnual(PRECOS[uPlano], descRef) : PRECOS[uPlano]
 
   const carregar=async()=>{
     if(!profile?.id)return

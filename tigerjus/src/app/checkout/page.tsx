@@ -5,12 +5,13 @@ import { useSearchParams, useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { supabase } from '@/lib/supabase'
 import { useAppSettings } from '@/contexts/AppSettingsContext'
-import { PRECO_MENSAL, PRECO_TEXTO } from '@/lib/precos'
+import { brl, emLancamento, precoAnual, precoVigente, tabelaDeMapa } from '@/lib/precos'
+import PrecoLancamento, { SeloLancamento } from '@/components/PrecoLancamento'
 
 const PLANS: Record<string, any> = {
-  start: { name:'Tiger Start', price:PRECO_TEXTO.start, amount:PRECO_MENSAL.start, color:'var(--success)', features:['50 questões por dia','Simulados completos no estilo OAB','Flashcards + resumos rápidos'] },
-  pro:   { name:'Tiger Pro',   price:PRECO_TEXTO.pro, amount:PRECO_MENSAL.pro, color:'var(--gold)',    features:['Banco completo de questões — todos os modos','Resumos completos + Índice Remissivo','Exportar PDF + flashcards avançados'] },
-  elite: { name:'Tiger Elite', price:PRECO_TEXTO.elite, amount:PRECO_MENSAL.elite,color:'var(--orange)', features:['Tudo do Pro','IA TIGER exclusiva','Radar OAB + Lei Seca de memorização','Mini-simulados e flashcards de todas as disciplinas'] },
+  start: { name:'Tiger Start', color:'var(--success)', features:['50 questões por dia','Simulados completos no estilo OAB','Flashcards + resumos rápidos'] },
+  pro:   { name:'Tiger Pro', color:'var(--gold)',    features:['Banco completo de questões — todos os modos','Resumos completos + Índice Remissivo','Exportar PDF + flashcards avançados'] },
+  elite: { name:'Tiger Elite',color:'var(--orange)', features:['Tudo do Pro','IA TIGER exclusiva','Radar OAB + Lei Seca de memorização','Mini-simulados e flashcards de todas as disciplinas'] },
 }
 
 function CheckoutContent() {
@@ -28,16 +29,16 @@ function CheckoutContent() {
     router.replace(`/login?redirect=${encodeURIComponent(back)}`)
   }
 
-  // Valor exibido conforme o ciclo. Anual = 12x o mensal (pagamento único PIX).
+  // Valor exibido conforme o ciclo = o mesmo que o servidor cobra (lib/precos.ts):
+  // preço vigente (lançamento, se ligado) · anual = 12x com o desconto anual (Pix único).
   const [descontoPercent, setDescontoPercent] = useState(0)
+  const tabela = tabelaDeMapa(settings as unknown as Record<string, unknown>)
+  const planoChave = PLANS[planId] ? planId : 'pro'
+  const mensalVigente = precoVigente(tabela, planoChave) ?? 0
+  const lancamento = emLancamento(tabela, planoChave)
 
-  const valorAnualCheio = plan ? Math.round(plan.amount * 12 * 100) / 100 : 0
-  const valorAnualFinal = Math.round(valorAnualCheio * (1 - descontoPercent / 100) * 100) / 100
   const temDesconto = ehAnual && descontoPercent > 0
-  const precoExibido = ehAnual
-    ? valorAnualFinal.toFixed(2).replace('.', ',')
-    : plan?.price
-  const precoCheioStr = valorAnualCheio.toFixed(2).replace('.', ',')
+  const precoExibido = brl(ehAnual ? precoAnual(mensalVigente, descontoPercent) : mensalVigente)
   const sufixoCiclo = ehAnual ? '/ano' : '/mês'
   // Opção A (Jomar, 15/12/2026): sem renovação automática — vale pelo período pago.
   const labelCiclo = ehAnual ? 'Plano anual · 12 meses de acesso · Sem renovação automática · Cancele quando quiser' : 'Plano mensal · 30 dias de acesso · Sem renovação automática · Cancele quando quiser'
@@ -230,15 +231,14 @@ function CheckoutContent() {
 
         <div>
           <div style={{background:'linear-gradient(135deg,rgba(212,168,67,0.08),rgba(232,98,26,0.04))',border:'1px solid rgba(212,168,67,0.2)',borderRadius:20,padding:28,marginBottom:16}}>
+            {lancamento && <SeloLancamento largura={210} style={{ margin: '0 0 14px' }} />}
             <div style={{fontSize:10,fontWeight:700,letterSpacing:'2.5px',textTransform:'uppercase',color:'var(--text-muted)',marginBottom:8}}>{plan.name}</div>
-            <div style={{fontFamily:'var(--font-display)',fontSize:'clamp(40px,8vw,52px)',fontWeight:900,color:plan.color,marginBottom:4}}>
-              <sup style={{fontSize:18,verticalAlign:'super',color:'var(--text-muted)'}}>R$</sup>{precoExibido}
-              <span style={{fontSize:15,color:'var(--text-muted)'}}>{sufixoCiclo}</span>
+            <div style={{marginBottom:6}}>
+              <PrecoLancamento plano={planoChave} tabela={tabela} anual={ehAnual} descontoPct={descontoPercent} cor={plan.color} tamanho={50} />
             </div>
             {temDesconto && (
               <div style={{display:'flex',alignItems:'center',gap:8,marginBottom:6}}>
-                <span style={{fontSize:14,color:'var(--text-dim)',textDecoration:'line-through'}}>R${precoCheioStr}</span>
-                <span style={{fontSize:11,fontWeight:800,letterSpacing:1,background:'rgba(232,98,26,0.15)',border:'1px solid rgba(232,98,26,0.35)',color:'var(--orange)',padding:'2px 8px',borderRadius:100}}>−{descontoPercent}% OFF</span>
+                <span style={{fontSize:11,fontWeight:800,letterSpacing:1,background:'rgba(232,98,26,0.15)',border:'1px solid rgba(232,98,26,0.35)',color:'var(--orange)',padding:'2px 8px',borderRadius:100}}>−{descontoPercent}% OFF no anual</span>
               </div>
             )}
             {ehAnual && <p style={{fontSize:12,color:'var(--success)',marginBottom:6}}>Pagamento único · 12 meses de acesso</p>}

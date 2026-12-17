@@ -1,14 +1,13 @@
 import { NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 import { calcularPeriodo, rank } from '@/lib/trocaPlano'
-import { PRECO_MENSAL } from '@/lib/precos'
+import { carregarPrecos, precoVigente } from '@/lib/precos'
 
 const supabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
   process.env.SUPABASE_SERVICE_ROLE_KEY!
 )
 
-const PLAN_PRICES: Record<string, number> = { ...PRECO_MENSAL }
 
 export async function POST(req: Request) {
   try {
@@ -21,7 +20,7 @@ export async function POST(req: Request) {
 
     const { plano, ciclo, alvo_email } = await req.json()
 
-    const precoMensal = PLAN_PRICES[plano]
+    const precoMensal = precoVigente(await carregarPrecos(supabase), plano)
     if (!precoMensal) {
       return NextResponse.json({ error: 'Plano inválido.' }, { status: 400 })
     }
