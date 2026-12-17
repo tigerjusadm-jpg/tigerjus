@@ -140,8 +140,9 @@ export function montarEmail(c: ConteudoEmail, agora = new Date()): { html: strin
   // App Gmail (iPhone) em modo escuro inverte as cores e deixava o e-mail branco.
   // Os fundos vão também como background-image (que o Gmail não inverte) e os
   // textos ficam dentro de gm-s/gm-d: CSS que só o Gmail lê (u + .body) e que
-  // desfaz a inversão. Nos demais apps o efeito é nulo.
-  const gm = (h: string) => `<div class="gm-s"><div class="gm-d">${h}</div></div>`
+  // desfaz a inversão; gm-h devolve o matiz (sem ele o dourado sai lilás).
+  // Nos demais apps o efeito é nulo.
+  const gm = (h: string) => `<div class="gm-s"><div class="gm-d"><div class="gm-h">${h}</div></div></div>`
 
   const corpoHtml = c.paragrafos
     .map(p => `<p style="margin:0 0 16px;font-size:16px;line-height:1.7;color:#e8e8dc;">${esc(p)}</p>`)
@@ -177,7 +178,7 @@ export function montarEmail(c: ConteudoEmail, agora = new Date()): { html: strin
  .hero-img{width:100%!important;max-width:100%!important;height:auto!important}.body-copy{padding:30px 24px!important}
  .footer{padding:24px!important}.button-table{width:100%!important}.button-link{display:block!important;text-align:center!important}
 }
-u + .body .gm-s{background:#000;mix-blend-mode:screen}u + .body .gm-d{background:#000;mix-blend-mode:difference}
+u + .body .gm-s{background:#000;mix-blend-mode:screen}u + .body .gm-d{background:#000;mix-blend-mode:difference}u + .body .gm-h{filter:hue-rotate(180deg)}
 p{margin:0 0 16px}a{color:#dfc17b}img{display:block;border:0;outline:none;text-decoration:none}
 </style></head>
 <body class="body" style="margin:0;padding:0;background:#000000;background-image:linear-gradient(#000000,#000000);color:#f4f2ea;font-family:Arial,Helvetica,sans-serif;" bgcolor="#000000">
@@ -197,7 +198,7 @@ p{margin:0 0 16px}a{color:#dfc17b}img{display:block;border:0;outline:none;text-d
 <table role="presentation" width="100%" cellspacing="0" cellpadding="0"><tr><td class="hero-copy" style="padding:33px 24px 33px 36px;">${gm(`
 <p style="font-size:15px;line-height:1.5;color:#d7c99e;margin:0 0 15px;">${esc(saud)}</p>
 <h1 class="headline" style="font-family:Georgia,'Times New Roman',serif;font-weight:normal;font-size:36px;color:#f4efdf;line-height:1.12;letter-spacing:-.5px;margin:0;">${esc(c.titulo)}</h1>
-<table role="presentation" cellspacing="0" cellpadding="0" style="margin-top:20px;"><tr><td width="54" height="2" bgcolor="#c3a261" style="height:2px;font-size:0;line-height:0">&nbsp;</td></tr></table>
+<table role="presentation" cellspacing="0" cellpadding="0" style="margin-top:20px;"><tr><td width="54" height="2" bgcolor="#c3a261" style="height:2px;font-size:0;line-height:0;background:#c3a261;background-image:linear-gradient(#c3a261,#c3a261)">&nbsp;</td></tr></table>
 `)}</td></tr></table>
 </td><td class="hero-photo" width="46%" valign="middle" style="width:46%;background:#080808;background-image:linear-gradient(#080808,#080808)">
 <img class="hero-img" src="${assets}/tiger-hero.jpg" width="294" alt="" style="width:100%;max-width:294px;height:auto;">
