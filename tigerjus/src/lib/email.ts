@@ -137,13 +137,19 @@ export function montarEmail(c: ConteudoEmail, agora = new Date()): { html: strin
   const assets = `${urlBase()}/email`
   const preheader = (c.paragrafos[0] || c.titulo).slice(0, 110)
 
+  // App Gmail (iPhone) em modo escuro inverte as cores e deixava o e-mail branco.
+  // Os fundos vão também como background-image (que o Gmail não inverte) e os
+  // textos ficam dentro de gm-s/gm-d: CSS que só o Gmail lê (u + .body) e que
+  // desfaz a inversão. Nos demais apps o efeito é nulo.
+  const gm = (h: string) => `<div class="gm-s"><div class="gm-d">${h}</div></div>`
+
   const corpoHtml = c.paragrafos
     .map(p => `<p style="margin:0 0 16px;font-size:16px;line-height:1.7;color:#e8e8dc;">${esc(p)}</p>`)
     .join('')
 
   const botaoHtml = c.botao
     ? `<tr><td style="padding-bottom:26px;">
-<table class="button-table" role="presentation" cellspacing="0" cellpadding="0"><tr><td align="center" bgcolor="#d7b46d" style="border-radius:6px;background:#d7b46d;">
+<table class="button-table" role="presentation" cellspacing="0" cellpadding="0"><tr><td align="center" bgcolor="#d7b46d" style="border-radius:6px;background:#d7b46d;background-image:linear-gradient(#d7b46d,#d7b46d);">
 <a class="button-link" href="${esc(c.botao.url)}" target="_blank" style="display:inline-block;padding:15px 25px;font-size:15px;font-weight:bold;line-height:1.2;color:#18120a;text-decoration:none;letter-spacing:.3px;">${esc(c.botao.texto)}</a>
 </td></tr></table>
 </td></tr>`
@@ -171,41 +177,42 @@ export function montarEmail(c: ConteudoEmail, agora = new Date()): { html: strin
  .hero-img{width:100%!important;max-width:100%!important;height:auto!important}.body-copy{padding:30px 24px!important}
  .footer{padding:24px!important}.button-table{width:100%!important}.button-link{display:block!important;text-align:center!important}
 }
+u + .body .gm-s{background:#000;mix-blend-mode:screen}u + .body .gm-d{background:#000;mix-blend-mode:difference}
 p{margin:0 0 16px}a{color:#dfc17b}img{display:block;border:0;outline:none;text-decoration:none}
 </style></head>
-<body style="margin:0;padding:0;background:#000000;color:#f4f2ea;font-family:Arial,Helvetica,sans-serif;" bgcolor="#000000">
+<body class="body" style="margin:0;padding:0;background:#000000;background-image:linear-gradient(#000000,#000000);color:#f4f2ea;font-family:Arial,Helvetica,sans-serif;" bgcolor="#000000">
 <div style="display:none;max-height:0;overflow:hidden;opacity:0;mso-hide:all;">${esc(preheader)}</div>
-<table role="presentation" width="100%" cellspacing="0" cellpadding="0" bgcolor="#000000" style="background:#000000;"><tr><td class="outer" align="center" style="padding:24px 10px;">
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0" bgcolor="#000000" style="background:#000000;background-image:linear-gradient(#000000,#000000);"><tr><td class="outer" align="center" style="padding:24px 10px;">
 <!--[if mso]><table role="presentation" width="640" cellspacing="0" cellpadding="0"><tr><td><![endif]-->
-<table role="presentation" class="email" width="640" cellspacing="0" cellpadding="0" bgcolor="#080808" style="width:100%;max-width:640px;background:#080808;">
-<tr><td class="logo-wrap" bgcolor="#080808" style="padding:20px 36px;background:#080808;border-bottom:1px solid #6f5831;">
+<table role="presentation" class="email" width="640" cellspacing="0" cellpadding="0" bgcolor="#080808" style="width:100%;max-width:640px;background:#080808;background-image:linear-gradient(#080808,#080808);">
+<tr><td class="logo-wrap" bgcolor="#080808" style="padding:20px 36px;background:#080808;background-image:linear-gradient(#080808,#080808);border-bottom:1px solid #6f5831;">
 <table role="presentation" cellspacing="0" cellpadding="0"><tr>
 <td valign="middle" style="padding-right:10px;"><img src="${LOGO_URL}" width="38" height="38" alt="" style="width:38px;height:38px;"></td>
-<td valign="middle" style="font-family:Georgia,'Times New Roman',serif;font-size:24px;font-weight:bold;letter-spacing:1.5px;color:#dfc17b;">TIGERJUS</td>
+<td valign="middle" style="font-family:Georgia,'Times New Roman',serif;font-size:24px;font-weight:bold;letter-spacing:1.5px;color:#dfc17b;">${gm('TIGERJUS')}</td>
 </tr></table>
 </td></tr>
-<tr><td bgcolor="#080808" style="background:#080808">
+<tr><td bgcolor="#080808" style="background:#080808;background-image:linear-gradient(#080808,#080808)">
 <table role="presentation" class="hero-table" width="100%" cellspacing="0" cellpadding="0" bgcolor="#080808">
-<tr><td class="hero-text" valign="middle" width="54%" style="width:54%;background:#080808">
-<table role="presentation" width="100%" cellspacing="0" cellpadding="0"><tr><td class="hero-copy" style="padding:33px 24px 33px 36px;">
+<tr><td class="hero-text" valign="middle" width="54%" style="width:54%;background:#080808;background-image:linear-gradient(#080808,#080808)">
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0"><tr><td class="hero-copy" style="padding:33px 24px 33px 36px;">${gm(`
 <p style="font-size:15px;line-height:1.5;color:#d7c99e;margin:0 0 15px;">${esc(saud)}</p>
 <h1 class="headline" style="font-family:Georgia,'Times New Roman',serif;font-weight:normal;font-size:36px;color:#f4efdf;line-height:1.12;letter-spacing:-.5px;margin:0;">${esc(c.titulo)}</h1>
 <table role="presentation" cellspacing="0" cellpadding="0" style="margin-top:20px;"><tr><td width="54" height="2" bgcolor="#c3a261" style="height:2px;font-size:0;line-height:0">&nbsp;</td></tr></table>
-</td></tr></table>
-</td><td class="hero-photo" width="46%" valign="middle" style="width:46%;background:#080808">
+`)}</td></tr></table>
+</td><td class="hero-photo" width="46%" valign="middle" style="width:46%;background:#080808;background-image:linear-gradient(#080808,#080808)">
 <img class="hero-img" src="${assets}/tiger-hero.jpg" width="294" alt="" style="width:100%;max-width:294px;height:auto;">
 </td></tr></table>
 </td></tr>
-<tr><td class="body-copy" bgcolor="#101010" style="padding:32px 36px 34px;background:#101010;border-top:1px solid #79633b;">
+<tr><td class="body-copy" bgcolor="#101010" style="padding:32px 36px 34px;background:#101010;background-image:linear-gradient(#101010,#101010);border-top:1px solid #79633b;">
 <table role="presentation" width="100%" cellspacing="0" cellpadding="0">
-<tr><td style="font-size:16px;line-height:1.7;color:#e8e8dc;padding-bottom:22px;">${corpoHtml}</td></tr>
+<tr><td style="font-size:16px;line-height:1.7;color:#e8e8dc;padding-bottom:22px;">${gm(corpoHtml)}</td></tr>
 ${botaoHtml}
 ${botao2Html}
-<tr><td style="font-size:15px;line-height:1.55;color:#dedede;padding-bottom:20px;">Conte com a gente,<br><b style="font-family:Georgia,'Times New Roman',serif;font-size:17px;letter-spacing:1px;color:#dfc17b;">TIGERJUS</b>${assinaturaAgente ? `<br><span style="font-size:12px;color:#a9a9a9;">${esc(assinaturaAgente)}</span>` : ''}</td></tr>
-<tr><td bgcolor="#1a1a1a" style="padding:15px 18px;background:#1a1a1a;border-left:2px solid #b89a58;font-size:14px;line-height:1.6;color:#e2d8b8;"><b style="font-size:11px;letter-spacing:1.2px;color:#dfc17b;">MENSAGEM DO DIA</b><br>${esc(frase)}</td></tr>
+<tr><td style="font-size:15px;line-height:1.55;color:#dedede;padding-bottom:20px;">${gm(`Conte com a gente,<br><b style="font-family:Georgia,'Times New Roman',serif;font-size:17px;letter-spacing:1px;color:#dfc17b;">TIGERJUS</b>${assinaturaAgente ? `<br><span style="font-size:12px;color:#a9a9a9;">${esc(assinaturaAgente)}</span>` : ''}`)}</td></tr>
+<tr><td bgcolor="#1a1a1a" style="padding:15px 18px;background:#1a1a1a;background-image:linear-gradient(#1a1a1a,#1a1a1a);border-left:2px solid #b89a58;font-size:14px;line-height:1.6;color:#e2d8b8;">${gm(`<b style="font-size:11px;letter-spacing:1.2px;color:#dfc17b;">MENSAGEM DO DIA</b><br>${esc(frase)}`)}</td></tr>
 </table>
 </td></tr>
-<tr><td class="footer" bgcolor="#080808" style="padding:24px 36px;border-top:1px solid #4a4430;background:#080808;color:#b5b5b5;font-size:12px;line-height:1.6;">${rodapeHtml}</td></tr>
+<tr><td class="footer" bgcolor="#080808" style="padding:24px 36px;border-top:1px solid #4a4430;background:#080808;background-image:linear-gradient(#080808,#080808);color:#b5b5b5;font-size:12px;line-height:1.6;">${gm(rodapeHtml)}</td></tr>
 </table>
 <!--[if mso]></td></tr></table><![endif]--></td></tr></table>
 </body></html>`
