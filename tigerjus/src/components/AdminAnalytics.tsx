@@ -31,7 +31,7 @@ const inpC: React.CSSProperties = { width: '100%', background: '#111', border: '
 const btnSec: React.CSSProperties = { fontSize: 11, fontWeight: 700, padding: '6px 11px', borderRadius: 7, cursor: 'pointer', border: '1px solid rgba(255,255,255,0.12)', background: 'transparent', color: '#999' }
 const btnAcao: React.CSSProperties = { background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 6, cursor: 'pointer', fontSize: 12, padding: '4px 7px', lineHeight: 1 }
 
-type Tab = 'geral' | 'acoes' | 'usuarios' | 'demografia' | 'retencao' | 'campanhas'
+type Tab = 'geral' | 'jornada' | 'acoes' | 'usuarios' | 'demografia' | 'retencao' | 'campanhas'
 
 // ── Templates de abordagem (tom humano, não corporativo — converte mais) ──
 const primeiroNome = (n: string) => String(n || '').trim().split(/\s+/)[0] || 'tudo bem'
@@ -151,6 +151,100 @@ function PainelAgora() {
         </a>
       </div>
     </div>
+  )
+}
+
+// ── Jornada dos visitantes: páginas vistas e até onde cada um chegou ──
+type PessoaJ = { chave: string; quem: string; email: string | null; plano: string | null; contaNova: boolean; aparelho: string | null; origem: string | null; planoCheckout: string | null; primeiro: string; ultimo: string; chegouAte: string; etapas: boolean[]; passos: { quando: string; texto: string; tipo: 'site' | 'app' | 'etapa' }[] }
+const quandoBR = (iso: string) => new Date(iso).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', timeZone: 'America/Porto_Velho' })
+
+function JornadaVisitantes({ dias }: { dias: number }) {
+  const [d, setD] = useState<{ funil: { etapa: string; pessoas: number }[]; pessoas: PessoaJ[]; total: number; etapas: string[]; dadosDoSiteDesde: string | null } | null>(null)
+  const [erro, setErro] = useState('')
+  const [aberto, setAberto] = useState<string | null>(null)
+  const [filtro, setFiltro] = useState<number>(-1)
+  useEffect(() => {
+    let vivo = true
+    setD(null); setErro('')
+    ;(async () => {
+      try {
+        const { data: { session } } = await supabase.auth.getSession()
+        const r = await fetch(`/api/admin/jornada?dias=${dias}`, { headers: { Authorization: `Bearer ${session?.access_token ?? ''}` }, cache: 'no-store' })
+        const j = await r.json()
+        if (!vivo) return
+        if (!r.ok) setErro(j.error || 'Falha ao carregar'); else setD(j)
+      } catch { if (vivo) setErro('Falha ao carregar') }
+    })()
+    return () => { vivo = false }
+  }, [dias])
+  if (erro) return <div style={{ ...C.card, color: C.red }}>{erro}</div>
+  if (!d) return <div style={{ ...C.card, textAlign: 'center', color: C.muted }}>Carregando a jornada…</div>
+  const topo = Math.max(1, d.funil[0]?.pessoas || 1)
+  const lista = filtro < 0 ? d.pessoas : d.pessoas.filter(p => p.etapas[filtro] && !p.etapas[filtro + 1])
+  const corTipo = { site: C.gold, app: C.blue, etapa: C.green }
+  return (
+    <>
+      <div style={C.card}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8, marginBottom: 12 }}>
+          <div style={{ fontSize: 14, fontWeight: 800, color: '#fff' }}>Funil dos últimos {dias} dias</div>
+          <div style={{ fontSize: 11, color: C.muted }}>Clique numa etapa para ver quem parou nela</div>
+        </div>
+        {d.funil.map((f, i) => {
+          const pct = Math.round((f.pessoas / topo) * 100)
+          const ativo = filtro === i
+          return (
+            <button key={f.etapa} onClick={() => setFiltro(ativo ? -1 : i)} style={{ display: 'grid', gridTemplateColumns: '170px 1fr 90px', alignItems: 'center', gap: 10, width: '100%', background: ativo ? 'rgba(212,168,67,0.08)' : 'transparent', border: 'none', borderRadius: 8, padding: '6px 6px', cursor: 'pointer', textAlign: 'left' }}>
+              <span style={{ fontSize: 12, color: '#ddd', fontWeight: ativo ? 800 : 500 }}>{i + 1}. {f.etapa}</span>
+              <span style={{ height: 14, background: 'rgba(255,255,255,0.05)', borderRadius: 7, overflow: 'hidden' }}>
+                <span style={{ display: 'block', height: '100%', width: `${Math.max(pct, f.pessoas ? 3 : 0)}%`, background: `linear-gradient(90deg, ${C.gold}, #f0c96a)`, borderRadius: 7 }} />
+              </span>
+              <span style={{ fontSize: 12, color: '#ccc', textAlign: 'right' }}><b style={{ color: '#fff' }}>{f.pessoas}</b> · {pct}%</span>
+            </button>
+          )
+        })}
+        <div style={{ fontSize: 11, color: C.muted, marginTop: 10, lineHeight: 1.5 }}>
+          Visitante = cada navegador que abriu o site. Quem entra com a conta aparece com o nome; quem só olhou aparece como “Visitante”.
+          {d.dadosDoSiteDesde ? ` Páginas do site registradas desde ${quandoBR(d.dadosDoSiteDesde)}.` : ' O registro das páginas do site começou agora; os dados aparecem a partir das próximas visitas.'}
+        </div>
+      </div>
+
+      <div style={{ ...C.card, padding: 0, overflow: 'hidden' }}>
+        <div style={{ padding: '14px 18px', borderBottom: '1px solid rgba(255,255,255,0.06)', display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 }}>
+          <div style={{ fontSize: 14, fontWeight: 800, color: '#fff' }}>{filtro < 0 ? 'Todos os visitantes' : `Pararam em: ${d.funil[filtro].etapa}`} <span style={{ color: C.muted, fontWeight: 500 }}>({lista.length})</span></div>
+          {filtro >= 0 && <button onClick={() => setFiltro(-1)} style={btnSec}>Ver todos</button>}
+        </div>
+        {lista.length === 0 && <div style={{ padding: 18, fontSize: 13, color: C.muted }}>Ninguém aqui neste período.</div>}
+        {lista.map(p => (
+          <div key={p.chave} style={{ borderBottom: '1px solid rgba(255,255,255,0.05)' }}>
+            <button onClick={() => setAberto(aberto === p.chave ? null : p.chave)} style={{ width: '100%', background: 'transparent', border: 'none', cursor: 'pointer', padding: '12px 18px', textAlign: 'left', display: 'grid', gridTemplateColumns: 'minmax(160px,1.4fr) 1fr minmax(150px,1fr) 18px', gap: 10, alignItems: 'center' }}>
+              <span>
+                <span style={{ display: 'block', fontSize: 13, fontWeight: 700, color: p.email ? '#fff' : '#aaa' }}>{p.quem}{p.contaNova && <span style={{ marginLeft: 6, fontSize: 10, color: C.green }}>conta nova</span>}</span>
+                <span style={{ fontSize: 11, color: C.muted }}>{[p.email, p.plano, p.aparelho, p.origem ? `veio de ${p.origem}` : null].filter(Boolean).join(' · ')}</span>
+              </span>
+              <span style={{ display: 'flex', gap: 3 }} title={d.etapas.map((e, i) => `${p.etapas[i] ? '✓' : '·'} ${e}`).join('\n')}>
+                {p.etapas.map((ok, i) => <span key={i} style={{ width: 16, height: 6, borderRadius: 3, background: ok ? C.gold : 'rgba(255,255,255,0.1)' }} />)}
+              </span>
+              <span style={{ fontSize: 12, color: '#ccc' }}>Chegou até: <b style={{ color: C.gold }}>{p.chegouAte}</b><span style={{ display: 'block', fontSize: 11, color: C.muted }}>último acesso {quandoBR(p.ultimo)}</span></span>
+              <span style={{ color: C.muted, fontSize: 12 }}>{aberto === p.chave ? '▾' : '▸'}</span>
+            </button>
+            {aberto === p.chave && (
+              <div style={{ padding: '4px 18px 16px 34px' }}>
+                {p.passos.length === 0 && <div style={{ fontSize: 12, color: C.muted }}>Sem páginas registradas no período.</div>}
+                {p.passos.map((s, i) => (
+                  <div key={i} style={{ display: 'flex', gap: 10, alignItems: 'baseline', fontSize: 12, padding: '3px 0', borderLeft: `2px solid ${corTipo[s.tipo]}`, paddingLeft: 10 }}>
+                    <span style={{ color: C.muted, whiteSpace: 'nowrap', minWidth: 92 }}>{quandoBR(s.quando)}</span>
+                    <span style={{ color: s.tipo === 'etapa' ? C.green : '#ddd', fontWeight: s.tipo === 'etapa' ? 700 : 400 }}>{s.texto.replace(/Plataforma › (\w+)/, (_m, a) => `Plataforma › ${labelAba(a)}`)}</span>
+                  </div>
+                ))}
+                <div style={{ fontSize: 10, color: C.muted, marginTop: 8 }}>
+                  <span style={{ color: C.gold }}>■</span> site · <span style={{ color: C.blue }}>■</span> dentro da plataforma · <span style={{ color: C.green }}>■</span> etapa (login, Pix, pagamento)
+                </div>
+              </div>
+            )}
+          </div>
+        ))}
+      </div>
+    </>
   )
 }
 
@@ -341,6 +435,7 @@ export default function AdminAnalytics() {
 
   const TABS: { k: Tab; l: string; n?: number }[] = [
     { k: 'geral', l: '📈 Visão Geral' },
+    { k: 'jornada', l: '🧭 Jornada' },
     { k: 'acoes', l: '🔥 Ações', n: leads.length + churn.length },
     { k: 'usuarios', l: '👥 Usuários', n: users.length },
     { k: 'demografia', l: '🗺️ Demografia' },
@@ -435,6 +530,7 @@ export default function AdminAnalytics() {
 
       {load ? <div style={{ ...C.card, textAlign: 'center', color: C.muted }}>Carregando inteligência…</div> : (
         <>
+          {tab === 'jornada' && <JornadaVisitantes dias={dias} />}
           {tab === 'geral' && (
             <>
               <PainelAgora />

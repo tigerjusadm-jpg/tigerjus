@@ -3,6 +3,8 @@ import { Playfair_Display, DM_Sans, DM_Mono } from 'next/font/google'
 import './globals.css'
 import ClientProviders from '@/components/ClientProviders'
 import { Analytics } from '@vercel/analytics/next'
+import { Suspense } from 'react'
+import RastreioPublico from '@/components/RastreioPublico'
 
 const playfair = Playfair_Display({
   subsets: ['latin'],
@@ -57,6 +59,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         </ClientProviders>
         {/* Vercel Web Analytics: visitantes, páginas, origem e aparelho (sem cookies, sem dados pessoais) */}
         <Analytics />
+        {/* Jornada dos visitantes (páginas e etapas até o pagamento) — dados próprios, ver /admin › Marketing */}
+        <Suspense fallback={null}><RastreioPublico /></Suspense>
       </body>
     </html>
   )

@@ -178,6 +178,12 @@ export async function POST(req: NextRequest) {
         .eq('id', userId)
     }
 
+    // Jornada do visitante: registra a etapa final (pagou) — vista no Admin › Marketing
+    await supabase.from('jornada_eventos').insert({
+      visitante: 'servidor', user_id: userId, evento: 'pagamento_aprovado', pagina: null,
+      meta: { plano, valor: valorPago, tipo: troca.tipo },
+    }).then(() => {}, () => {})
+
     console.log(`✅ Plano "${plano}" (${troca.tipo}${troca.creditoDias ? `, +${troca.creditoDias} dias de crédito` : ''}) para ${userId} (pagamento ${paymentId})`)
 
     // ── 6) COMISSÃO DE INDICAÇÃO — Programa Tigre Embaixador 2.0 ──────────
