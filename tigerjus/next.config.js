@@ -4,6 +4,13 @@ const nextConfig = {
   images: {
     domains: ['lh3.googleusercontent.com', 'avatars.githubusercontent.com'],
   },
+  // Endereços antigos do "instalar o app" levam para a página atual (/app).
+  async redirects() {
+    return [
+      { source: '/instalar', destination: '/app', permanent: true },
+      { source: '/instalar-app', destination: '/app', permanent: true },
+    ]
+  },
   async headers() {
     return [
       {
