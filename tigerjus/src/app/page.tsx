@@ -381,7 +381,8 @@ export default function HomePage() {
                 ))}
               </div>
             )}
-            <Link href="/app" className="lp-rodape-app">Instalar o app</Link>
+            {/* link comum (recarrega a página): não depende do cache de navegação do Next, que podia guardar um 404 */}
+            <a href="/app" className="lp-rodape-app">Instalar o app</a>
           </div>
         }
       />
