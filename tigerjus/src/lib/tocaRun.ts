@@ -598,10 +598,12 @@ const CORTESIA_DIAS = 30
 const CORTESIA_PRAZO = 7
 // Plano liberado a partir desta data conta 30 dias da liberação (ninguém perde logo depois de ganhar).
 const CORTESIA_REGRA_DESDE = '2026-12-19T00:00:00Z'
+// Contas que nunca entram na regra (sócios): o plano fica como está, mesmo sem acesso.
+const CORTESIA_ISENTOS = new Set(['91e79f60-f9d9-4f28-a067-d2fdaac1a2e7'])
 async function planoCortesia(lista: Aluno[]): Promise<EnvioPlanejado[]> {
   const hoje = hojeUTC()
   const db = supabaseAdmin()
-  const candidatos = lista.filter(a => ['pro', 'elite'].includes(normalizePlano(a.plano))
+  const candidatos = lista.filter(a => !CORTESIA_ISENTOS.has(a.id) && ['pro', 'elite'].includes(normalizePlano(a.plano))
     && diasEntre(a.ultimo_acesso || a.created_at.slice(0, 10), hoje) > CORTESIA_DIAS)
   if (!candidatos.length) return []
   const ids = candidatos.map(a => a.id)
