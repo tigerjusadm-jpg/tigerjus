@@ -8,6 +8,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { exigirAdmin } from '@/lib/adminAuth'
 import { supabaseAdmin } from '@/lib/supabase'
+import { ehEquipe } from '@/lib/socios'
 import { buscarTudo } from '@/lib/paginar'
 import { nomeOrigem, ORIGEM_DIRETA } from '@/lib/origem'
 import { primeiroNome } from '@/lib/email'
@@ -36,8 +37,8 @@ export async function GET(req: NextRequest) {
       db.from('jornada_eventos').select('created_at').order('created_at', { ascending: true }).limit(1),
     ])
 
-    const admins = new Set(perfis.filter(p => p.role === 'admin').map(p => p.id))
-    const alunos = perfis.filter(p => p.role !== 'admin')
+    const admins = new Set(perfis.filter(ehEquipe).map(p => p.id))
+    const alunos = perfis.filter(p => !ehEquipe(p))
     const ids = new Set(alunos.map(p => p.id))
     const vigente = new Map<string, string>()
     for (const a of assin) if (a.status === 'ativo' && Number(a.valor) > 0 && a.fim > agora && a.fim > (vigente.get(a.user_id) || '')) vigente.set(a.user_id, a.fim)

@@ -1,6 +1,7 @@
 'use client'
 import { useState, useEffect, useCallback } from 'react'
 import { supabase } from '@/lib/supabase'
+import { ehEquipe, SOCIOS } from '@/lib/socios'
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 interface Profile {
@@ -216,8 +217,8 @@ export default function ModuloPlanos({ adminId }:{ adminId?:string }) {
   // ── Computed metrics ──────────────────────────────────────────────────────
   const profilesMap = Object.fromEntries(profiles.map(p => [p.id, p]))
   // Admin tem acesso total por ser admin: não é cliente e não conta em nenhum plano.
-  const ehAdmin     = (id: string | null) => !!id && profilesMap[id]?.role === 'admin'
-  const alunos      = profiles.filter(p => p.role !== 'admin')
+  const ehAdmin     = (id: string | null) => !!id && ehEquipe(profilesMap[id])
+  const alunos      = profiles.filter(p => !ehEquipe(p))
   const totalUsers  = alunos.length
   const agoraISO    = new Date().toISOString()
   // Vigente = paga, confirmada e dentro do prazo. Plano sem assinatura vigente é cortesia.
@@ -258,7 +259,7 @@ export default function ModuloPlanos({ adminId }:{ adminId?:string }) {
     let csv = '', filename = ''
     if (tipo === 'usuarios') {
       csv = 'Email,Nome,Plano,Role,Ultimo Acesso,Cadastro\n' +
-        profiles.map(p => `${p.email},${p.nome||''},${p.role==='admin'?'admin (acesso total)':p.plano||'gratuito'},${p.role||'user'},${p.ultimo_acesso||''},${p.created_at?.slice(0,10)}`).join('\n')
+        profiles.map(p => `${p.email},${p.nome||''},${p.role==='admin'?'admin (acesso total)':ehEquipe(p)?'sócio':p.plano||'gratuito'},${p.role||'user'},${p.ultimo_acesso||''},${p.created_at?.slice(0,10)}`).join('\n')
       filename = 'tigerjus_usuarios.csv'
     } else {
       csv = 'ID,User ID,Plano,Status,Valor,MP Payment ID,Inicio,Fim,Criado\n' +
@@ -274,9 +275,9 @@ export default function ModuloPlanos({ adminId }:{ adminId?:string }) {
 
   // ── Users filtered ────────────────────────────────────────────────────────
   const usersFiltrados = profiles.filter(u => {
-    if (userFilter === 'admins'  && u.role !== 'admin') return false
-    if (userFilter === 'comuns'  && u.role === 'admin') return false
-    if (userFilter !== 'all' && userFilter !== 'admins' && userFilter !== 'comuns' && (u.role === 'admin' || (u.plano||'gratuito') !== userFilter)) return false
+    if (userFilter === 'admins'  && !ehEquipe(u)) return false
+    if (userFilter === 'comuns'  && ehEquipe(u)) return false
+    if (userFilter !== 'all' && userFilter !== 'admins' && userFilter !== 'comuns' && (ehEquipe(u) || (u.plano||'gratuito') !== userFilter)) return false
     if (userSearch) {
       const q = userSearch.toLowerCase()
       if (!u.email.toLowerCase().includes(q) && !(u.nome||'').toLowerCase().includes(q) && !(u.plano||'').toLowerCase().includes(q)) return false
@@ -448,7 +449,7 @@ export default function ModuloPlanos({ adminId }:{ adminId?:string }) {
                     border:userFilter===f.k?`1px solid ${getPlanCor(f.k==='all'||f.k==='admins'||f.k==='comuns'?null:f.k)}`:'1px solid rgba(255,255,255,0.08)',
                     background:userFilter===f.k?`${getPlanCor(f.k==='all'||f.k==='admins'||f.k==='comuns'?null:f.k)}18`:'transparent',
                     color:userFilter===f.k?getPlanCor(f.k==='all'||f.k==='admins'||f.k==='comuns'?null:f.k):'#666' }}>
-                  {f.l} {f.k==='all'?profiles.length : f.k==='admins'?profiles.filter(p=>p.role==='admin').length : f.k==='comuns'?profiles.filter(p=>p.role!=='admin').length : (contPorPlano[f.k]||0)}
+                  {f.l} {f.k==='all'?profiles.length : f.k==='admins'?profiles.filter(ehEquipe).length : f.k==='comuns'?alunos.length : (contPorPlano[f.k]||0)}
                 </button>
               ))}
             </div>
@@ -475,13 +476,14 @@ export default function ModuloPlanos({ adminId }:{ adminId?:string }) {
                     <div style={{ fontSize:11,color:'#666' }}>{u.email}</div>
                   </div>
                   <div style={{ display:'flex',gap:8,alignItems:'center',flexWrap:'wrap' }}>
-                    {u.role!=='admin'&&<PlanBadge plano={u.plano||'gratuito'}/>}
-                    {u.role!=='admin'&&(u.plano||'gratuito')!=='gratuito'&&<span style={{ fontSize:9,padding:'2px 6px',borderRadius:4,background:idsPagantes.has(u.id)?'rgba(52,211,153,0.1)':'rgba(255,255,255,0.05)',color:idsPagantes.has(u.id)?'#34d399':'#999',border:`1px solid ${idsPagantes.has(u.id)?'rgba(52,211,153,0.25)':'rgba(255,255,255,0.1)'}` }}>{idsPagantes.has(u.id)?'PAGANTE':'CORTESIA'}</span>}
+                    {!ehEquipe(u)&&<PlanBadge plano={u.plano||'gratuito'}/>}
+                    {!ehEquipe(u)&&(u.plano||'gratuito')!=='gratuito'&&<span style={{ fontSize:9,padding:'2px 6px',borderRadius:4,background:idsPagantes.has(u.id)?'rgba(52,211,153,0.1)':'rgba(255,255,255,0.05)',color:idsPagantes.has(u.id)?'#34d399':'#999',border:`1px solid ${idsPagantes.has(u.id)?'rgba(52,211,153,0.25)':'rgba(255,255,255,0.1)'}` }}>{idsPagantes.has(u.id)?'PAGANTE':'CORTESIA'}</span>}
                     {u.role==='admin'&&<span style={{ fontSize:9,padding:'2px 6px',borderRadius:4,background:'rgba(212,168,67,0.1)',color:'#D4A843',border:'1px solid rgba(212,168,67,0.2)' }}>ADMIN · ACESSO TOTAL</span>}
+                    {SOCIOS.has(u.id)&&<span style={{ fontSize:9,padding:'2px 6px',borderRadius:4,background:'rgba(255,255,255,0.06)',color:'#e5e0d5',border:'1px solid rgba(255,255,255,0.18)' }}>SÓCIO</span>}
                     {inconsist&&<span style={{ fontSize:9,padding:'2px 6px',borderRadius:4,background:'rgba(251,191,36,0.1)',color:'#fbbf24',border:'1px solid rgba(251,191,36,0.2)' }}>⚠️ INCONSIST.</span>}
                     {u.ultimo_acesso&&<span style={{ fontSize:10,color:'#555' }}>{u.ultimo_acesso}</span>}
                   </div>
-                  {u.role!=='admin'&&<button onClick={()=>setEditUser(u)} style={{ padding:'6px 14px',background:'rgba(212,168,67,0.08)',border:'1px solid rgba(212,168,67,0.2)',borderRadius:8,color:'#D4A843',fontSize:11,fontWeight:700,cursor:'pointer',flexShrink:0 }}>
+                  {!ehEquipe(u)&&<button onClick={()=>setEditUser(u)} style={{ padding:'6px 14px',background:'rgba(212,168,67,0.08)',border:'1px solid rgba(212,168,67,0.2)',borderRadius:8,color:'#D4A843',fontSize:11,fontWeight:700,cursor:'pointer',flexShrink:0 }}>
                     Alterar Plano
                   </button>}
                 </div>
@@ -508,7 +510,7 @@ export default function ModuloPlanos({ adminId }:{ adminId?:string }) {
                     <div style={{ flex:1,minWidth:200 }}>
                       {isOrfa
                         ? <div style={{ fontSize:12,color:'#f87171',fontWeight:600 }}>⚠️ Assinatura Órfã (sem user_id)</div>
-                        : <><div style={{ fontSize:13,fontWeight:600,color:'#fff',marginBottom:2 }}>{user?.nome||user?.email||'Conta excluída'}{ehAdmin(a.user_id)&&<span style={{ marginLeft:8,fontSize:9,color:'#D4A843' }}>ADMIN</span>}</div>
+                        : <><div style={{ fontSize:13,fontWeight:600,color:'#fff',marginBottom:2 }}>{user?.nome||user?.email||'Conta excluída'}{ehAdmin(a.user_id)&&<span style={{ marginLeft:8,fontSize:9,color:'#D4A843' }}>{SOCIOS.has(a.user_id||'')?'SÓCIO':'ADMIN'}</span>}</div>
                            <div style={{ fontSize:11,color:'#666' }}>{user?.email||a.user_id}</div></>
                       }
                     </div>

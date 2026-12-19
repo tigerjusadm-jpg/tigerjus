@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { supabase } from '@/lib/supabase'
 import AdminShell, { type AdminSection } from '@/components/AdminShell'
+import { ehEquipe } from '@/lib/socios'
 import AdminAnalytics from '@/components/AdminAnalytics'          // ← NOVO: dashboard de marketing
 import ModuloResumos from '@/components/ModuloResumos'
 import ModuloUsuarios from '@/components/ModuloUsuarios'
@@ -30,7 +31,7 @@ function SectionOverview() {
       const [uCount, q, f, p, r] = await Promise.all([
         fetch('/api/admin/list-users', { headers: { Authorization: `Bearer ${token}` } })
           .then(res => (res.ok ? res.json() : { users: [] }))
-          .then(j => (j.users || []).filter((u: any) => u.role !== 'admin').length)
+          .then(j => (j.users || []).filter((u: any) => !ehEquipe(u)).length)
           .catch(() => 0),
         supabase.from('questoes_oab').select('id', { count: 'exact', head: true }),
         supabase.from('flashcards').select('id', { count: 'exact', head: true }),

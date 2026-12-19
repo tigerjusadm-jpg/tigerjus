@@ -1,6 +1,7 @@
 'use client'
 import { useEffect, useMemo, useState } from 'react'
 import { supabase } from '@/lib/supabase'
+import { ehEquipe } from '@/lib/socios'
 
 /**
  * AdminAnalytics — Inteligência de Marketing do TigerJus.
@@ -346,7 +347,7 @@ export default function AdminAnalytics() {
         setFunil((((f.data as any[]) || []) as any[]).sort((x, y) => x.ordem - y.ordem))
         setTempo((t.data as any[]) || [])
         setAcoes((ac.data as any[]) || [])
-        setUsers((us.data as any[]) || [])
+        setUsers(((us.data as any[]) || []).filter(u => !ehEquipe(u)))
         setDemo((dm.data as any[]) || [])
         setRetencao((rt.data as any[]) || [])
         setIndicadores((ind.data as any[]) || [])
@@ -446,7 +447,7 @@ export default function AdminAnalytics() {
         p_inativo_max: null,
         p_so_whatsapp: fSoWhats,
       })
-      setSegmento(((data as any[]) || []).filter(u => !fSituacao || mk?.situacao[u.id]?.situacao === fSituacao))
+      setSegmento(((data as any[]) || []).filter(u => !ehEquipe(u)).filter(u => !fSituacao || mk?.situacao[u.id]?.situacao === fSituacao))
       setFora([]); setAvisoLote(null)
     } catch { setSegmento([]) }
     finally { setBuscandoSeg(false) }

@@ -8,6 +8,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { exigirAdmin } from '@/lib/adminAuth'
 import { supabaseAdmin } from '@/lib/supabase'
+import { ehEquipe } from '@/lib/socios'
 import { enviarEmail, primeiroNome, urlBase, type ConteudoEmail } from '@/lib/email'
 import { enviadosHoje, enviarResumoAdmin, TETO_DIARIO } from '@/lib/tocaRun'
 
@@ -77,7 +78,7 @@ export async function POST(req: NextRequest) {
   const jaFoi = new Set((ja || []).map(r => r.user_id))
   let usados = await enviadosHoje()
   const r = { enviados: 0, descadastrados: 0, repetidos: 0, erros: 0, limite: false, ultimoErro: '' }
-  for (const p of (perfis || []).filter(x => x.role !== 'admin' && x.email)) {
+  for (const p of (perfis || []).filter(x => !ehEquipe(x) && x.email)) {
     if (jaFoi.has(p.id)) { r.repetidos++; continue }
     if (usados >= TETO_DIARIO) { r.limite = true; break }
     const e = await enviarEmail({ para: p.email, assunto: trocar(assunto, p.nome), tipo: campanha, agente: 'campanha', userId: p.id, conteudo: montar(p.nome) })
