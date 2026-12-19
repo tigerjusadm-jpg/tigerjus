@@ -7,6 +7,7 @@ const SERVICE = process.env.SUPABASE_SERVICE_ROLE_KEY!
 
 const PLANOS = ['gratuito', 'start', 'pro', 'elite']
 const ROLES = ['user', 'admin']
+const RANK: Record<string, number> = { gratuito: 0, start: 1, pro: 2, elite: 3 }
 const RESET_FIELDS = ['free_questions_used', 'free_ia_used', 'streak']
 
 export async function POST(req: NextRequest) {
@@ -57,6 +58,12 @@ export async function POST(req: NextRequest) {
         .eq('id', targetId)
       if (error) return NextResponse.json({ error: error.message }, { status: 500 })
 
+      // Subiu de plano: a contagem de questões recomeça do zero no plano novo.
+      if ((RANK[plano] ?? 0) > (RANK[String(before?.plano || 'gratuito').toLowerCase()] ?? 0)) {
+        await admin.from('questoes_usadas').delete().eq('user_id', targetId)
+        await admin.from('profiles').update({ free_questions_used: 0 }).eq('id', targetId)
+      }
+
       // Auditoria (também no servidor, pra não esbarrar em RLS). Não bloqueia se falhar.
       await admin.from('admin_audit_logs').insert({
         user_id: user.id,
@@ -80,6 +87,10 @@ export async function POST(req: NextRequest) {
         .eq('id', targetId)
         .single()
 
+      if (field === 'free_questions_used') {
+        const { error: eq } = await admin.from('questoes_usadas').delete().eq('user_id', targetId)
+        if (eq) return NextResponse.json({ error: eq.message }, { status: 500 })
+      }
       const { error } = await admin
         .from('profiles')
         .update({ [field]: 0 })

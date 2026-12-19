@@ -117,7 +117,7 @@ function UserDrawer({ user, adminId, onClose, onSaved }: DrawerProps) {
   }
 
   const label: Record<string, string> = {
-    free_questions_used: 'Questões gratuitas usadas',
+    free_questions_used: 'Questões usadas (zerar libera a cota de novo)',
     free_ia_used: 'Perguntas IA usadas',
     streak: 'Streak (dias seguidos)',
   }

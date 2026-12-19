@@ -32,7 +32,7 @@ const PAGINA: Record<string, string> = {
 const EVENTO: Record<string, string> = {
   login_ok: 'Entrou com e-mail e senha', login_google: 'Clicou em entrar com Google',
   cadastro_enviado: 'Criou a conta (recebe um e-mail para confirmar)', pix_gerado: 'Gerou o Pix', pix_copiado: 'Copiou o código Pix',
-  pagamento_aprovado: 'Pagamento confirmado', upgrade_click: 'Abriu os planos', checkout_start: 'Escolheu um plano',
+  pagamento_aprovado: 'Pagamento confirmado', upgrade_click: 'Abriu os planos', limite_questoes: 'Acabaram as questões do plano', checkout_start: 'Escolheu um plano',
 }
 
 type Passo = { quando: string; texto: string; tipo: 'site' | 'app' | 'etapa' }
@@ -96,7 +96,7 @@ export async function GET(req: NextRequest) {
   // Abas abertas dentro da plataforma (já registradas pelo app) para quem tem conta
   const app = await buscarTudo((a, b) => db.from('analytics_eventos')
     .select('user_id, evento, aba, created_at')
-    .gte('created_at', desde).in('evento', ['page_view', 'upgrade_click', 'checkout_start'])
+    .gte('created_at', desde).in('evento', ['page_view', 'upgrade_click', 'limite_questoes', 'checkout_start'])
     .order('created_at', { ascending: true }).range(a, b)).catch(() => [] as any[])
   for (const e of app) {
     if (!e.user_id) continue

@@ -73,7 +73,7 @@ const TEMPLATES: Record<string, (i: any) => { assunto: string; corpo: string }> 
   }),
   lead_quente: (i) => ({
     assunto: `${primeiroNome(i.nome)}, ficou alguma dúvida sobre o plano?`,
-    corpo: `Oi ${primeiroNome(i.nome)}, tudo bem?\n\nVi que você deu uma olhada nos planos do TigerJus. Ficou alguma dúvida? Posso te explicar o que muda na prática.\n\n${String(i.plano).toLowerCase() === 'pro' ? 'Subindo do Pro para o Elite você ganha a IA TigerJus, o Radar OAB e a Lei Seca de memorização.' : 'Com o plano pago você destrava mais questões por dia (o banco completo no Pro e no Elite), os simulados completos e, no Elite, a IA TigerJus.'}\n\nQualquer dúvida, é só responder aqui.\n\nAbraço! 🐯`,
+    corpo: `Oi ${primeiroNome(i.nome)}, tudo bem?\n\nVi que você deu uma olhada nos planos do TigerJus. Ficou alguma dúvida? Posso te explicar o que muda na prática.\n\n${String(i.plano).toLowerCase() === 'pro' ? 'Subindo do Pro para o Elite você ganha a IA TigerJus, o Radar OAB e a Lei Seca de memorização.' : 'Com o plano pago você destrava mais questões (50 por dia no Start, 100 no Pro e sem limite no Elite), os simulados completos e, no Elite, a IA TigerJus.'}\n\nQualquer dúvida, é só responder aqui.\n\nAbraço! 🐯`,
   }),
   cadastro_travado: (i) => ({
     assunto: `${primeiroNome(i.nome)}, falta só um passo para entrar no TigerJus`,
@@ -85,7 +85,7 @@ const TEMPLATES: Record<string, (i: any) => { assunto: string; corpo: string }> 
   }),
   power_free: (i) => ({
     assunto: `${primeiroNome(i.nome)}, você está estudando muito! 🔥`,
-    corpo: `Oi ${primeiroNome(i.nome)}, tudo bem?\n\nReparei que você tem usado bastante o TigerJus — parabéns pela constância, é isso que aprova!\n\n${String(i.plano).toLowerCase() === 'pro' ? 'Como você já está usando bastante, vale te contar: no Elite você ganha a IA TigerJus, o Radar OAB e a Lei Seca de memorização.' : 'Como você já está usando bastante, vale te contar: no plano pago você ganha mais questões por dia (o banco completo no Pro e no Elite), libera os simulados completos e, no Elite, a IA TigerJus.'}\n\nSe quiser, posso te explicar o que muda.\n\nBons estudos! 🐯`,
+    corpo: `Oi ${primeiroNome(i.nome)}, tudo bem?\n\nReparei que você tem usado bastante o TigerJus — parabéns pela constância, é isso que aprova!\n\n${String(i.plano).toLowerCase() === 'pro' ? 'Como você já está usando bastante, vale te contar: no Elite você ganha a IA TigerJus, o Radar OAB e a Lei Seca de memorização.' : 'Como você já está usando bastante, vale te contar: no plano pago você ganha mais questões (50 por dia no Start, 100 no Pro e sem limite no Elite), libera os simulados completos e, no Elite, a IA TigerJus.'}\n\nSe quiser, posso te explicar o que muda.\n\nBons estudos! 🐯`,
   }),
 }
 
@@ -104,7 +104,7 @@ const TEMPLATES_CAMPANHA: { id: string; titulo: string; botao: [string, string];
     corpo: 'Oi {nome}, tudo bem?\n\nO próximo Exame da OAB está se aproximando — e a diferença entre passar e repetir costuma estar nas últimas semanas de preparação.\n\nNo TigerJus você tem o Radar OAB (os temas que mais apareceram nas provas anteriores) e os simulados completos pra treinar no ritmo da prova.\n\nVamos com tudo? 🐯' },
   { id: 'upgrade', titulo: 'Destrave tudo no TigerJus', botao: ['CONHECER O ELITE', '/checkout?plan=elite&ciclo=mensal'], nome: '🚀 Oferta / upgrade',
     assunto: '{nome}, destrave tudo no TigerJus',
-    corpo: 'Oi {nome}, tudo bem?\n\nVi que você está usando o TigerJus — que bom!\n\nSe quiser ir além, nos planos pagos você libera: mais questões por dia (o banco completo no Pro e no Elite), simulados completos e, no Elite, a IA TigerJus e o Radar OAB.\n\nQualquer dúvida sobre os planos, é só responder aqui que eu te explico.\n\nAbraço! 🐯' },
+    corpo: 'Oi {nome}, tudo bem?\n\nVi que você está usando o TigerJus — que bom!\n\nSe quiser ir além, nos planos pagos você libera: mais questões (50 por dia no Start, 100 no Pro e sem limite no Elite), simulados completos e, no Elite, a IA TigerJus e o Radar OAB.\n\nQualquer dúvida sobre os planos, é só responder aqui que eu te explico.\n\nAbraço! 🐯' },
   { id: 'comunidade', titulo: 'Estude junto com outros alunos', botao: ['ENTRAR NA COMUNIDADE', '/plataforma'], nome: '💬 Chamar pra Comunidade',
     assunto: '{nome}, vem trocar ideia com a gente',
     corpo: 'Oi {nome}!\n\nVocê sabia que o TigerJus tem uma Comunidade onde os alunos trocam dúvidas e dicas em tempo real?\n\nÉ um espaço pra não estudar sozinho — tirar dúvida de matéria, compartilhar estratégia, se motivar junto.\n\nTe espero lá! 🐯' },
@@ -644,7 +644,7 @@ export default function AdminAnalytics() {
                 {kpi('Pagantes', fmt(pagantes), `${conv.toFixed(1).replace('.', ',')}% de ${fmt(cadastrados)} alunos`, C.green)}
                 {kpi('Cortesias', mk ? String(mk.cortesias) : '…', 'plano liberado sem pagar', C.gold)}
                 {kpi('Ativos', fmt(ativos), `de ${fmt(cadastrados)} alunos`, C.blue)}
-                {kpi('Leads quentes', String(leads.length), 'abriram os planos', C.pink)}
+                {kpi('Leads quentes', String(leads.length), 'sinal de compra', C.pink)}
                 {kpi('Risco de churn', String(churn.length), 'pagantes sumidos', C.red)}
               </div>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(320px,1fr))', gap: 16 }}>
@@ -716,7 +716,7 @@ export default function AdminAnalytics() {
 
           {tab === 'acoes' && (
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(310px,1fr))', gap: 16 }}>
-              {listaAcao('🔥 Leads quentes', 'Abriram os planos, foram ao checkout ou geraram Pix e ainda não compraram. Inclui quem está no Start ou no Pro e pode subir.', leads, C.pink, i => `${i.sinal} · ${i.valor}x`)}
+              {listaAcao('🔥 Leads quentes', 'Esgotaram as questões, abriram os planos, foram ao checkout ou geraram Pix e ainda não compraram. Inclui quem está no Start ou no Pro e pode subir.', leads, C.pink, i => `${i.sinal} · ${i.valor}x`)}
               {listaAcao('🚪 Não conseguiram entrar', 'Criaram a conta, mas não confirmaram o e-mail. Peça para olharem o Spam.', travados, '#fb923c', i => Number(i.valor) === 0 ? 'hoje' : `há ${i.valor}d`)}
               {listaAcao('⭐ Usam muito e não pagam', 'Gratuitos e cortesias com 10 ou mais acessos em 30 dias. Os melhores para uma oferta.', power, C.blue, i => `${i.valor} acessos`)}
               {listaAcao('🎁 Cortesias paradas', 'Têm plano liberado e não entram há mais de 7 dias.', cortesiasSumidas, C.gold, i => `${i.valor}d sem entrar`)}

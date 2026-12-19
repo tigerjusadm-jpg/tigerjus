@@ -1,7 +1,7 @@
 'use client'
 import PageHero from '@/components/tigre/PageHero'
 import TjIcon, { type NomeIcone } from '@/components/tigre/TjIcon'
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect, useRef, createContext, useContext } from 'react'
 import { useRouter } from 'next/navigation'
 import { supabase } from '@/lib/supabase'
 import { useAppSettings } from '@/contexts/AppSettingsContext'
@@ -62,8 +62,8 @@ interface Profile {
 
 const PLANS_UPGRADE = [
   { id:'start', name:'Tiger Start', color:'var(--success)', features:['50 questões por dia','Simulados completos OAB','Flashcards + resumos rápidos'] },
-  { id:'pro', name:'Tiger Pro', color:'var(--gold)', badge:'MAIS POPULAR', featured:true, features:['Banco completo de questões','Resumos completos + Índice Remissivo','Exportar PDF + flashcards avançados'] },
-  { id:'elite', name:'Tiger Elite', color:'var(--orange)', badge:'TOP', features:['Tudo do Pro','IA TIGER exclusiva','Radar OAB + Lei Seca de memorização','Mini-simulados e flashcards de todas as disciplinas'] },
+  { id:'pro', name:'Tiger Pro', color:'var(--gold)', badge:'MAIS POPULAR', featured:true, features:['100 questões por dia, em todos os modos','Resumos completos + Índice Remissivo','Exportar PDF + flashcards avançados'] },
+  { id:'elite', name:'Tiger Elite', color:'var(--orange)', badge:'TOP', features:['Questões sem limite','Tudo do Pro','IA TIGER exclusiva','Radar OAB + Lei Seca de memorização','Mini-simulados e flashcards de todas as disciplinas'] },
 ]
 
 const DISCIPLINES = [
@@ -205,31 +205,18 @@ function useTotalQuestoes(): number | null {
 
 // Ranking carregado do Supabase em RankingPage
 
-const RESUMOS: Record<string, string> = {
-  constitucional:`DIREITO CONSTITUCIONAL — RESUMO ESSENCIAL\n\nESTRUTURA DA CF/88\nA Constituição Federal de 1988 é rígida, analítica e promulgada. Organiza-se em 9 títulos.\n\nDIREITOS FUNDAMENTAIS (Art. 5º)\nSão cláusulas pétreas. Principais garantias:\n- Habeas Corpus — liberdade de locomoção\n- Mandado de Segurança — direito líquido e certo\n- Habeas Data — informações pessoais\n- Mandado de Injunção — omissão legislativa\n\nPRINCÍPIOS FUNDAMENTAIS\n- Soberania, Cidadania, Dignidade da pessoa humana\n- Valores sociais do trabalho e da livre iniciativa\n- Pluralismo político\n\nORGANIZAÇÃO DOS PODERES\n- Executivo, Legislativo e Judiciário — independentes e harmônicos\n- Sistema de freios e contrapesos`,
-  penal:`DIREITO PENAL — RESUMO ESSENCIAL\n\nTEORIA DO CRIME\nCrime = Fato típico + Ilicitude + Culpabilidade\n\nDOLO E CULPA\n- Dolo direto: quis o resultado\n- Dolo eventual: assumiu o risco\n- Culpa: imprudência, negligência ou imperícia\n\nEXCLUDENTES DE ILICITUDE (Art. 23 CP)\n- Estado de necessidade\n- Legítima defesa\n- Estrito cumprimento do dever legal`,
-  civil:`DIREITO CIVIL — RESUMO ESSENCIAL\n\nCAPACIDADE\n- Plena: maiores de 18 anos não incapazes\n- Absolutamente incapaz: menores de 16 anos (art. 3º CC)\n- Relativamente incapaz: 16-18 anos, ébrios habituais, pródigos\n\nRESPONSABILIDADE CIVIL\n- Subjetiva: necessita de culpa\n- Objetiva: independe de culpa (risco da atividade)`,
-}
-
 // Resumo usado na geração de PDF.
-// A tela de Resumos já lia de discipline_summaries, mas o PDF lia só o RESUMOS
-// hardcoded acima (3 slugs) — as outras 17 disciplinas saíam com a seção vazia.
-// Aqui o banco vira a fonte primária e o RESUMOS local fica como fallback,
-// mesmo critério aplicado na tela.
+// Vem da função resumo_disciplina, que entrega só o que o plano do aluno permite.
 async function carregarResumoParaPDF(slug: string): Promise<string> {
   try {
-    const { data } = await supabase
-      .from('discipline_summaries')
-      .select('resumo')
-      .eq('disciplina_slug', slug)
-      .eq('ativo', true)
-      .maybeSingle()
+    const { data: linhas } = await supabase.rpc('resumo_disciplina', { p_slug: slug })
+    const data = (linhas as any[])?.[0]
     if (data?.resumo) return data.resumo
   } catch { /* rede/RLS: cai no fallback local em vez de quebrar o download */ }
-  return RESUMOS[slug] || ''
+  return ''
 }
 
-function RadarModal({ onClose, onEstudar, podePDF, freeQ, setFreeQ, showUpgrade, onXp, streak }: { onClose: () => void; onEstudar: (d:any)=>void; podePDF?: boolean; freeQ?: any; setFreeQ?: any; showUpgrade?: () => void; onXp?: (a:string)=>void; streak?: number }) {
+function RadarModal({ onClose, onEstudar, podePDF, freeQ, setFreeQ, showUpgrade, onXp, streak }: { onClose: () => void; onEstudar: (d:any)=>void; podePDF?: boolean; freeQ?: any; setFreeQ?: any; showUpgrade?: (m?:any) => void; onXp?: (a:string)=>void; streak?: number }) {
   const discCounts = useDisciplineCounts()
   const [gerando,setGerando] = useState<string|null>(null)
   const [modo,setModo] = useState<'lista'|'top20'>('lista')
@@ -311,7 +298,49 @@ function RadarModal({ onClose, onEstudar, podePDF, freeQ, setFreeQ, showUpgrade,
   )
 }
 
-function UpgradeModal({ onClose, onSelect, planoAtual, ehAdmin }: { onClose: () => void; onSelect: (plan: string, ciclo: 'mensal'|'anual') => void; planoAtual?: string; ehAdmin?: boolean }) {
+// ── Cota de questões: o servidor decide (src/lib/cota.ts); aqui só se mostra ──────────
+const CotaCtx = createContext<{cota:any;setRestantes:(n:number)=>void;showUpgrade:(m?:any)=>void}>({cota:null,setRestantes:()=>{},showUpgrade:()=>{}})
+
+function textoLimite(cota:any):{titulo:string;texto:string}{
+  const n=cota?.limite??15,p=cota?.plano||'gratuito'
+  if(cota?.modo==='dia')return{titulo:`Você finalizou suas ${n} questões de hoje`,texto:p==='start'
+    ?`Amanhã tem mais ${n}. Para não parar agora, suba para o Pro (100 por dia) ou para o Elite, sem limite. Você ainda pode refazer as questões que já respondeu.`
+    :`Amanhã tem mais ${n}. Suba para o Elite e estude sem limite. Você ainda pode refazer as questões que já respondeu.`}
+  if(p==='start')return{titulo:`Você finalizou suas ${n} questões do Start`,texto:'Para continuar, suba para o Pro (100 questões por dia) ou para o Elite, sem limite. Os flashcards e os resumos rápidos continuam liberados.'}
+  if(p==='pro')return{titulo:`Você finalizou suas ${n} questões do Pro`,texto:'Suba para o Elite e estude sem limite, ou assine o Pro e tenha 100 questões por dia. Resumos, flashcards e trilhas continuam liberados.'}
+  return{titulo:`Você finalizou suas ${n} questões gratuitas`,texto:'Para continuar, faça o upgrade: 50 questões por dia no Start, 100 no Pro ou sem limite no Elite. A Lei Seca continua liberada.'}
+}
+
+async function idsJaRespondidas():Promise<string[]>{
+  try{
+    const{data:{session}}=await supabase.auth.getSession()
+    const res=await fetch('/api/questao/cota?refazer=1',{headers:{Authorization:`Bearer ${session?.access_token||''}`},cache:'no-store'})
+    return res.ok?((await res.json()).ids||[]):[]
+  }catch{return[]}
+}
+
+function LimiteCard({refazer,carregando}:{refazer?:()=>void;carregando?:boolean}){
+  const{cota,showUpgrade}=useContext(CotaCtx)
+  const t=textoLimite(cota)
+  return(
+    <div style={{position:'relative',zIndex:3,maxWidth:560,background:'linear-gradient(135deg,rgba(232,98,26,0.12),rgba(212,168,67,0.07)),var(--gray)',border:'1px solid rgba(232,98,26,0.3)',borderRadius:20,padding:'28px 24px',textAlign:'center',marginBottom:20}}>
+      <div style={{fontSize:44,marginBottom:12}}>🐯</div>
+      <h2 style={{fontFamily:'var(--font-display)',fontSize:22,fontWeight:900,lineHeight:1.25,marginBottom:10,color:'var(--tj-text)'}}>{t.titulo}</h2>
+      <p style={{fontSize:14,color:'var(--text-muted)',lineHeight:1.65,marginBottom:20}}>{t.texto}</p>
+      <button className="btn-primary" style={{width:'100%',fontSize:14,fontWeight:800,padding:14}} onClick={()=>showUpgrade()}>🚀 FAZER UPGRADE</button>
+      {refazer&&cota?.modo==='dia'&&<button className="btn-secondary" style={{width:'100%',fontSize:13,padding:12,marginTop:10}} onClick={refazer} disabled={carregando}>{carregando?'⏳ Carregando...':'Refazer questões já respondidas'}</button>}
+    </div>
+  )
+}
+
+function AvisoCota({freeQ,simulado}:{freeQ:any;simulado?:boolean}){
+  const{cota}=useContext(CotaCtx)
+  if(!Number.isFinite(freeQ))return null
+  if(freeQ<=0)return simulado?<LimiteCard/>:null
+  return<div style={{background:'rgba(212,168,67,0.06)',border:'1px solid rgba(212,168,67,0.15)',borderRadius:12,padding:'12px 16px',marginBottom:20,fontSize:13,color:'var(--gold)'}}>⚡ <strong>{freeQ===1?'1 questão restante':`${freeQ} questões restantes`}{cota?.modo==='dia'?' hoje':' no seu plano'}</strong>{simulado?'. As questões dos simulados também contam.':'.'}</div>
+}
+
+function UpgradeModal({ onClose, onSelect, planoAtual, ehAdmin, motivo, cota }: { motivo?: string|null; cota?: any; onClose: () => void; onSelect: (plan: string, ciclo: 'mensal'|'anual') => void; planoAtual?: string; ehAdmin?: boolean }) {
   const [ciclo, setCiclo] = useState<'mensal'|'anual'>('mensal')
   const ehAnual = ciclo === 'anual'
   const { settings } = useAppSettings()
@@ -322,6 +351,9 @@ function UpgradeModal({ onClose, onSelect, planoAtual, ehAdmin }: { onClose: () 
   const ehAtual = (id:string) => !ehAdmin && normalizePlano(planoAtual) === id
   const posicao = (id:string) => !canAccess(planoAtual, id as any) ? 0 : ehAtual(id) ? 1 : 2
   const planos = temPlano ? [...PLANS_UPGRADE].sort((a,b)=>posicao(a.id)-posicao(b.id)) : PLANS_UPGRADE
+  // Plano de cortesia não renova: a pessoa pode assinar o próprio plano e passar a ter a cota por dia.
+  const cortesia = temPlano && cota?.modo==='total'
+  const fim = motivo==='limite' ? textoLimite(cota) : null
   const podeSubir = temPlano && planos.some(p=>posicao(p.id)===0)
   const nomeAtual = PLANS_UPGRADE.find(p=>ehAtual(p.id))?.name
   // Botão "voltar" do celular fecha esta janela em vez de sair da plataforma.
@@ -341,9 +373,9 @@ function UpgradeModal({ onClose, onSelect, planoAtual, ehAdmin }: { onClose: () 
           onMouseEnter={e=>e.currentTarget.style.color='var(--gold)'}
           onMouseLeave={e=>e.currentTarget.style.color='var(--text-muted)'}>← Voltar para a plataforma</button>
         <div style={{textAlign:'center',marginBottom:32}}>
-          <div style={{fontSize:48,marginBottom:12}}>🚀</div>
-          <h2 style={{fontFamily:'var(--font-display)',fontSize:36,fontWeight:900,marginBottom:8}}>Escolha seu <span style={{color:'var(--gold)'}}>plano</span></h2>
-          <p style={{color:'var(--text-muted)',fontSize:15}}>{podeSubir?`Você está no ${nomeAtual}. Veja o que ganha ao subir de plano.`:'Desbloqueie todo o potencial do TigerJus'}</p>
+          <div style={{fontSize:48,marginBottom:12}}>{fim?'🐯':'🚀'}</div>
+          <h2 style={{fontFamily:'var(--font-display)',fontSize:36,fontWeight:900,marginBottom:8}}>{fim?<span style={{fontSize:'clamp(24px,6vw,34px)',lineHeight:1.2,display:'block'}}>{fim.titulo}</span>:<>Escolha seu <span style={{color:'var(--gold)'}}>plano</span></>}</h2>
+          <p style={{color:'var(--text-muted)',fontSize:15,maxWidth:560,margin:'0 auto',lineHeight:1.6}}>{fim?fim.texto:podeSubir?`Você está no ${nomeAtual}. Veja o que ganha ao subir de plano.`:'Desbloqueie todo o potencial do TigerJus'}</p>
           <div style={{display:'inline-flex',marginTop:18,background:'rgba(255,255,255,0.05)',border:'1px solid rgba(255,255,255,0.1)',borderRadius:100,padding:4,gap:4}}>
             <button onClick={()=>setCiclo('mensal')} style={{padding:'8px 20px',borderRadius:100,border:'none',cursor:'pointer',fontFamily:'var(--font-body)',fontSize:13,fontWeight:700,background:!ehAnual?'linear-gradient(135deg,var(--gold),var(--orange))':'transparent',color:!ehAnual?'#000':'var(--text-muted)'}}>Mensal</button>
             <button onClick={()=>setCiclo('anual')} style={{padding:'8px 20px',borderRadius:100,border:'none',cursor:'pointer',fontFamily:'var(--font-body)',fontSize:13,fontWeight:700,background:ehAnual?'linear-gradient(135deg,var(--gold),var(--orange))':'transparent',color:ehAnual?'#000':'var(--text-muted)'}}>Anual</button>
@@ -352,7 +384,7 @@ function UpgradeModal({ onClose, onSelect, planoAtual, ehAdmin }: { onClose: () 
         </div>
         <div className="tj-upgrade-grid">
           {planos.map(plan => {
-            const jaPossui = ehAdmin || canAccess(planoAtual, plan.id as any)
+            const jaPossui = ehAdmin || (canAccess(planoAtual, plan.id as any) && !(cortesia && ehAtual(plan.id)))
             const incluido = jaPossui && !ehAdmin && !ehAtual(plan.id)
             return (
             <div key={plan.id} style={{background:(plan as any).featured?'linear-gradient(160deg,rgba(212,168,67,0.1),rgba(30,30,30,1))':'rgba(20,20,20,0.9)',border:jaPossui?'1px solid rgba(76,175,125,0.4)':(plan as any).featured?'1px solid var(--gold)':'1px solid rgba(255,255,255,0.1)',borderRadius:16,padding:24,position:'relative',opacity:jaPossui?0.7:1}}>
@@ -368,7 +400,7 @@ function UpgradeModal({ onClose, onSelect, planoAtual, ehAdmin }: { onClose: () 
               </ul>
               {jaPossui
                 ?<button disabled style={{width:'100%',fontSize:13,padding:'12px',borderRadius:10,border:'1px solid rgba(76,175,125,0.3)',background:'rgba(76,175,125,0.08)',color:'var(--success)',fontWeight:700,cursor:'default',fontFamily:'var(--font-body)'}}>{incluido?'✓ JÁ INCLUÍDO NO SEU PLANO':'✓ PLANO ATUAL'}</button>
-                :<button onClick={()=>onSelect(plan.id,ciclo)} className={temPlano||(plan as any).featured?'btn-primary':'btn-secondary'} style={{width:'100%',fontSize:13,padding:'12px',cursor:'pointer'}}>{temPlano?`SUBIR PARA O ${plan.id.toUpperCase()}`:(plan as any).featured?'ASSINAR AGORA':'ASSINAR'}</button>}
+                :<button onClick={()=>onSelect(plan.id,ciclo)} className={temPlano||(plan as any).featured?'btn-primary':'btn-secondary'} style={{width:'100%',fontSize:13,padding:'12px',cursor:'pointer'}}>{temPlano?`${ehAtual(plan.id)?'ASSINAR O':'SUBIR PARA O'} ${plan.id.toUpperCase()}`:(plan as any).featured?'ASSINAR AGORA':'ASSINAR'}</button>}
             </div>
           )})}
         </div>
@@ -449,6 +481,7 @@ function QuestaoDodia({onNav,onXp,profile}:{onNav:(k:string)=>void;onXp?:(a:stri
   const [jaHoje,setJaHoje]=useState(false)
   const hojeStr=new Date().toISOString().split('T')[0]
   const lsKey='tj_qdia:'+(profile?.id||'anon')+':'+hojeStr
+  const {setRestantes,showUpgrade}=useContext(CotaCtx)
   const respondidaHoje = jaHoje || (profile?.ultima_questao_dia===hojeStr)
   useEffect(()=>{
     try{if(typeof window!=='undefined'){const raw=localStorage.getItem(lsKey);if(raw){setJaHoje(true);setAnswered(true);try{const o=JSON.parse(raw);if(o&&typeof o.sel==='number'){setSel(o.sel);setCorrectIdx(typeof o.correctIdx==='number'?o.correctIdx:null);setComent(o.coment||'')}}catch{}}}}catch{}
@@ -470,8 +503,10 @@ function QuestaoDodia({onNav,onXp,profile}:{onNav:(k:string)=>void;onXp?:(a:stri
     try{
       const{data:{session}}=await supabase.auth.getSession()
       const res=await fetch('/api/questao/validar',{method:'POST',headers:{'Content-Type':'application/json','Authorization':`Bearer ${session?.access_token||''}`},body:JSON.stringify({questaoId:q.id,escolha:i})})
+      if(res.status===403){setSel(null);setRestantes(0);showUpgrade('limite');return}
       const data=await res.json()
       if(res.ok){
+        if(typeof data.restantes==='number')setRestantes(data.restantes)
         setCorrectIdx(['A','B','C','D'].indexOf(data.letra_correta))
         setComent(data.comentario||'')
         setAnswered(true)
@@ -555,7 +590,7 @@ function DegustacaoCard({ freeQ, freeIA, limites, showUpgrade }: any){
       <div style={{marginBottom:12}}>
         <div style={{display:'flex',justifyContent:'space-between',fontSize:12,marginBottom:5}}>
           <span style={{color:'var(--text-muted)'}}>{emoji} {label}</span>
-          <span style={{fontWeight:700,color:p>=100?'var(--orange)':'var(--gold)'}}>{usado}/{lim} hoje</span>
+          <span style={{fontWeight:700,color:p>=100?'var(--orange)':'var(--gold)'}}>{usado} de {lim}</span>
         </div>
         <div style={{background:'rgba(255,255,255,0.07)',borderRadius:100,height:7,overflow:'hidden'}}>
           <div style={{width:`${p}%`,height:'100%',background:p>=100?'linear-gradient(90deg,var(--orange),var(--danger))':'linear-gradient(90deg,var(--gold),var(--orange))',borderRadius:100,transition:'width 0.6s'}}/>
@@ -567,10 +602,10 @@ function DegustacaoCard({ freeQ, freeIA, limites, showUpgrade }: any){
     <div style={{background:'linear-gradient(135deg,rgba(232,98,26,0.1),rgba(212,168,67,0.06))',border:'1px solid rgba(232,98,26,0.28)',borderRadius:18,padding:20,marginBottom:20,position:'relative',overflow:'hidden'}}>
       <div style={{position:'absolute',right:-10,top:-10,fontSize:80,opacity:0.05,pointerEvents:'none'}}>🔓</div>
       <span style={{fontSize:9,fontWeight:800,letterSpacing:1.5,textTransform:'uppercase',background:'rgba(232,98,26,0.15)',border:'1px solid rgba(232,98,26,0.3)',color:'var(--orange)',padding:'3px 9px',borderRadius:100}}>Modo Degustação</span>
-      <div style={{fontSize:15,fontWeight:800,color:'var(--tj-text)',margin:'10px 0 14px'}}>Você está no plano gratuito do TigerJus</div>
+      <div style={{fontSize:15,fontWeight:800,color:'var(--tj-text)',margin:'10px 0 14px'}}>{limQ!==null&&usadoQ>=limQ?`Você finalizou suas ${limQ} questões gratuitas`:'Você está no plano gratuito do TigerJus'}</div>
       {limQ!==null && <Bar label="Questões" usado={usadoQ} lim={limQ} emoji="📝"/>}
       {limIA!==null && limIA>0 && <Bar label="Perguntas à IA" usado={usadoIA} lim={limIA} emoji="🤖"/>}
-      <div style={{fontSize:12,color:'var(--text-muted)',margin:'6px 0 14px',lineHeight:1.5}}>Nos planos pagos: <strong style={{color:'var(--gold)'}}>mais questões e simulados completos</strong>; no Elite, a IA TigerJus, o Radar OAB e revisão inteligente.</div>
+      <div style={{fontSize:12,color:'var(--text-muted)',margin:'6px 0 14px',lineHeight:1.5}}>No Start, <strong style={{color:'var(--gold)'}}>50 questões por dia</strong> e simulados completos; no Pro, 100 por dia; no Elite, questões sem limite, a IA TigerJus, o Radar OAB e revisão inteligente.</div>
       <button className="btn-primary" style={{width:'100%',fontSize:14,fontWeight:800,padding:14,animation:'tjPulse 2s ease-in-out infinite'}} onClick={showUpgrade}>🚀 DESBLOQUEAR TUDO</button>
       <style>{`@keyframes tjPulse{0%,100%{box-shadow:0 0 0 0 rgba(232,98,26,0.4)}50%{box-shadow:0 0 0 8px rgba(232,98,26,0)}}`}</style>
     </div>
@@ -1082,6 +1117,7 @@ function QuizPage({ freeQ, setFreeQ, showUpgrade, onXp, profile, isPago }: any) 
   const MODO_TEMPO:Record<string,number>={'Fácil':180,'Médio':180,'Difícil':180}
   const modosLib=getQuizModes(profile?.plano,profile?.role)
   const temCota=Number.isFinite(freeQ)
+  const {cota}=useContext(CotaCtx)
 
   // Ao abrir a tela: existe um quiz salvo pra retomar?
   useEffect(()=>{
@@ -1123,14 +1159,16 @@ function QuizPage({ freeQ, setFreeQ, showUpgrade, onXp, profile, isPago }: any) 
     return()=>clearInterval(t)
   },[started,done,abaOculta])
 
-  const startQuiz=async()=>{
+  const startQuiz=async(refazer?:boolean)=>{
     setLoadingQ(true)
     setEmAndamento(null)
     try{
       let discs:string[]|null=null
       if(disciplina){const card=DISC_MAP[disciplina]||disciplina;discs=PDF_DISC_MAP[card]||[card]}
       // sorteia priorizando questões ainda NÃO VISTAS (percorre o banco todo)
-      const ids=await sortearNaoVistas(discs,MODO_QTD[modo])
+      // Nunca monta um quiz maior que o saldo: assim ele termina certinho no limite.
+      const qtd=Number.isFinite(freeQ)&&freeQ>0?Math.min(MODO_QTD[modo],freeQ):MODO_QTD[modo]
+      const ids=refazer===true?embaralhar(await idsJaRespondidas()).slice(0,MODO_QTD[modo]):await sortearNaoVistas(discs,qtd)
       if(ids.length===0){setLoadingQ(false);alert('Nenhuma questão encontrada.');return}
       const{data,error}=await supabase.from('questoes_publicas').select('id,disciplina,enunciado,opcao_a,opcao_b,opcao_c,opcao_d').in('id',ids)
       if(error||!data||data.length===0){setLoadingQ(false);alert('Nenhuma questão encontrada.');return}
@@ -1147,19 +1185,18 @@ function QuizPage({ freeQ, setFreeQ, showUpgrade, onXp, profile, isPago }: any) 
   // Valida a resposta no servidor. i=null => tempo esgotou (revela sem pontuar).
   const responder=async(i:number|null)=>{
     if(answered||checking)return
-    if(i!==null&&freeQ<=0){showUpgrade();return}
     if(i!==null)setSel(i)
     setChecking(true)
     try{
       const{data:{session}}=await supabase.auth.getSession()
-      const res=await fetch('/api/questao/validar',{method:'POST',headers:{'Content-Type':'application/json','Authorization':`Bearer ${session?.access_token||''}`},body:JSON.stringify({questaoId:questions[cur].id,contexto:'quiz',...(i!==null?{escolha:i}:{})})})
-      if(res.status===403){setFreeQ(0);setSel(null);setChecking(false);showUpgrade();return}
+      const res=await fetch('/api/questao/validar',{method:'POST',headers:{'Content-Type':'application/json','Authorization':`Bearer ${session?.access_token||''}`},body:JSON.stringify({questaoId:questions[cur].id,...(i!==null?{escolha:i}:{})})})
+      if(res.status===403){setFreeQ(0);setSel(null);setChecking(false);showUpgrade('limite');return}
       const data=await res.json()
       if(res.ok){
         const correctIdx=['A','B','C','D'].indexOf(data.letra_correta)
         setQuestions(prev=>prev.map((qq,idx)=>idx===cur?{...qq,correct:correctIdx,exp:data.comentario||''}:qq))
         if(i!==null){
-          setFreeQ((p:number)=>p-1)
+          if(typeof data.restantes==='number')setFreeQ(data.restantes)
           if(data.correto){setScore(p=>p+1);onXp('question_correct')}else onXp('question_wrong')
           // Trilhas: grava cada resposta real na hora (por disciplina da questão), sem bloquear o quiz
           ;(async()=>{try{const{data:{user}}=await supabase.auth.getUser();if(user)await supabase.from('quiz_resultados').insert({user_id:user.id,disciplina:cardDaDisciplina(questions[cur].disc),acertos:data.correto?1:0,total:1})}catch{/* silencioso */}})()
@@ -1180,7 +1217,8 @@ function QuizPage({ freeQ, setFreeQ, showUpgrade, onXp, profile, isPago }: any) 
   if(!started) return(
     <div style={{padding:'24px 20px',flex:1}}>
       <PageHero titulo="Quiz OAB" icone3d="livro" subtitulo="Questões reais das provas oficiais da OAB/FGV." arte="rugido" justicaCentro><span className="tj-chip"><Ico3D nome="prancheta" size={18} style={{verticalAlign:-4,marginRight:2}}/> {totalQuestoes !== null ? totalQuestoes.toLocaleString('pt-BR') : '…'} questões reais no banco</span></PageHero>
-      {temCota&&<div style={{background:'rgba(212,168,67,0.06)',border:'1px solid rgba(212,168,67,0.15)',borderRadius:12,padding:'12px 16px',marginBottom:20,fontSize:13,color:'var(--gold)'}}>⚡ <strong>{freeQ} questões restantes hoje</strong>. {isPago?'Suba para o Pro e tenha o banco completo de questões.':'Faça upgrade para mais questões por dia.'}</div>}
+      {temCota&&freeQ<=0?<LimiteCard refazer={()=>startQuiz(true)} carregando={loadingQ}/>:<>
+      <AvisoCota freeQ={freeQ}/>
       {emAndamento&&<div style={{maxWidth:560,background:'rgba(212,168,67,0.1)',border:'1px solid rgba(212,168,67,0.4)',borderRadius:16,padding:'16px 18px',marginBottom:20}}>
         <div style={{fontSize:14,fontWeight:800,color:'var(--gold)',marginBottom:4}}>⏸️ Quiz em andamento</div>
         <div style={{fontSize:13,color:'var(--text-muted)',marginBottom:12}}>Modo {emAndamento.modo}{emAndamento.disciplina?` · ${emAndamento.disciplina}`:''} · você parou na questão {(emAndamento.cur||0)+1} de {emAndamento.questions.length}.</div>
@@ -1211,9 +1249,10 @@ function QuizPage({ freeQ, setFreeQ, showUpgrade, onXp, profile, isPago }: any) 
             )})}
           </div>
         </div>
-        <button className="btn-primary tj-btn-grande" onClick={startQuiz} disabled={loadingQ}>{loadingQ?'⏳ Carregando...':'INICIAR QUIZ →'}</button>
-        <div className="tj-form-nota">{!temCota?'✓ Banco completo':freeQ>0?`${freeQ} restantes hoje`:'🔒 Limite diário atingido'}</div>
+        <button className="btn-primary tj-btn-grande" onClick={()=>startQuiz()} disabled={loadingQ}>{loadingQ?'⏳ Carregando...':'INICIAR QUIZ →'}</button>
+        <div className="tj-form-nota">{!temCota?'✓ Questões sem limite':`${freeQ} ${cota?.modo==='dia'?'restantes hoje':'restantes no seu plano'}`}</div>
       </div>
+      </>}
     </div>
   )
 
@@ -1395,7 +1434,7 @@ function ResumoRenderer({ texto, leiPadrao }: { texto: string; leiPadrao?: strin
   )
 }
 
-function ResumoSection({ disc, onNav, resumoTier = 'none', showUpgrade }: { disc: any; onNav: (tab: string) => void; resumoTier?: 'none'|'curto'|'completo'|'memorizacao'; showUpgrade?: () => void }) {
+function ResumoSection({ disc, onNav, resumoTier = 'none', showUpgrade }: { disc: any; onNav: (tab: string) => void; resumoTier?: 'none'|'curto'|'completo'|'memorizacao'; showUpgrade?: (m?:any) => void }) {
   const [estado,setEstado]=useState<'loading'|'banco'|'local'|'vazio'>('loading')
   const [texto,setTexto]=useState('')
   const [resumoCurto,setResumoCurto]=useState('')
@@ -1410,15 +1449,11 @@ function ResumoSection({ disc, onNav, resumoTier = 'none', showUpgrade }: { disc
     fetchingRef.current=true
     const carregar=async()=>{
       try{
-        const{data}=await supabase.from('discipline_summaries').select('resumo,resumo_curto,tipo,tags,nivel_dificuldade').eq('disciplina_slug',disc.slug).eq('ativo',true).maybeSingle()
+        const{data:linhas}=await supabase.rpc('resumo_disciplina',{p_slug:disc.slug})
+        const data=(linhas as any[])?.[0]
         if(data?.resumo){
           const entry={texto:data.resumo,curto:data.resumo_curto||'',fonte:'banco' as const}
           cacheRef.current.set(disc.slug,entry);setTexto(entry.texto);setResumoCurto(entry.curto);setEstado('banco');return
-        }
-        const local=RESUMOS[disc.slug]
-        if(local){
-          const entry={texto:local,curto:'',fonte:'local' as const}
-          cacheRef.current.set(disc.slug,entry);setTexto(local);setResumoCurto('');setEstado('local');return
         }
         cacheRef.current.set(disc.slug,{texto:'',curto:'',fonte:'vazio'});setEstado('vazio')
       }catch{setEstado('vazio')}
@@ -1426,6 +1461,15 @@ function ResumoSection({ disc, onNav, resumoTier = 'none', showUpgrade }: { disc
     }
     carregar()
   },[disc.slug])
+
+  if(resumoTier==='none') return(
+    <div className="tj-skin" style={{border:'1.5px solid transparent',background:'var(--tj-card-fill) padding-box,var(--tj-card-edge) border-box',borderRadius:20,padding:32,textAlign:'center'}}>
+      <div style={{fontSize:44,marginBottom:14}}>🔒</div>
+      <h3 style={{fontFamily:'var(--font-display)',fontSize:20,fontWeight:900,marginBottom:8}}>Resumos a partir do Tiger Start</h3>
+      <p style={{fontSize:13,color:'var(--text-muted)',lineHeight:1.7,maxWidth:400,margin:'0 auto 22px'}}>No <strong style={{color:'var(--gold)'}}>Start</strong> você já leva os resumos rápidos. No <strong style={{color:'var(--gold)'}}>Pro</strong>, os resumos completos por disciplina. No <strong style={{color:'var(--orange)'}}>Elite</strong>, ainda a Lei Seca de memorização.</p>
+      <button className="btn-primary" style={{fontSize:13,padding:'12px 28px'}} onClick={showUpgrade}>🚀 Ver planos</button>
+    </div>
+  )
 
   if(estado==='loading') return(
     <div className="tj-skin" style={{border:'1.5px solid transparent',background:'var(--tj-card-fill) padding-box,var(--tj-card-edge) border-box',borderRadius:20,padding:24}}>
@@ -1450,15 +1494,6 @@ function ResumoSection({ disc, onNav, resumoTier = 'none', showUpgrade }: { disc
   const verCompleto=resumoTier==='completo'||resumoTier==='memorizacao'
   const leiPadrao=LEI_PADRAO_DISC[disc.slug]
 
-  if(resumoTier==='none') return(
-    <div className="tj-skin" style={{border:'1.5px solid transparent',background:'var(--tj-card-fill) padding-box,var(--tj-card-edge) border-box',borderRadius:20,padding:32,textAlign:'center'}}>
-      <div style={{fontSize:44,marginBottom:14}}>🔒</div>
-      <h3 style={{fontFamily:'var(--font-display)',fontSize:20,fontWeight:900,marginBottom:8}}>Resumos a partir do Tiger Start</h3>
-      <p style={{fontSize:13,color:'var(--text-muted)',lineHeight:1.7,maxWidth:400,margin:'0 auto 22px'}}>No <strong style={{color:'var(--gold)'}}>Start</strong> você já leva os resumos rápidos. No <strong style={{color:'var(--gold)'}}>Pro</strong>, os resumos completos por disciplina. No <strong style={{color:'var(--orange)'}}>Elite</strong>, ainda a Lei Seca de memorização.</p>
-      <button className="btn-primary" style={{fontSize:13,padding:'12px 28px'}} onClick={showUpgrade}>🚀 Ver planos</button>
-    </div>
-  )
-
   return(
     <div>
       {resumoCurto&&<div style={{background:'rgba(212,168,67,0.06)',border:'1px solid rgba(212,168,67,0.15)',borderRadius:12,padding:'12px 16px',marginBottom:16,fontSize:13,color:'var(--gold)',lineHeight:1.6}}><ComentarioComLei texto={resumoCurto} leiPadrao={leiPadrao}/></div>}
@@ -1480,7 +1515,7 @@ function ResumoSection({ disc, onNav, resumoTier = 'none', showUpgrade }: { disc
   )
 }
 
-function LeisecaSection({ disc, onNav, canMemorizacao = false, showUpgrade }: { disc: any; onNav?: (tab: string) => void; canMemorizacao?: boolean; showUpgrade?: () => void }) {
+function LeisecaSection({ disc, onNav, canMemorizacao = false, showUpgrade }: { disc: any; onNav?: (tab: string) => void; canMemorizacao?: boolean; showUpgrade?: (m?:any) => void }) {
   const leiPadrao=LEI_PADRAO_DISC[disc.slug]
   const [estado,setEstado]=useState<'loading'|'ok'|'vazio'>('loading')
   const [texto,setTexto]=useState('')
@@ -1495,7 +1530,8 @@ function LeisecaSection({ disc, onNav, canMemorizacao = false, showUpgrade }: { 
     fetchingRef.current=true
     const carregar=async()=>{
       try{
-        const{data}=await supabase.from('discipline_summaries').select('resumo_memorizacao').eq('disciplina_slug',disc.slug).eq('ativo',true).maybeSingle()
+        const{data:linhas}=await supabase.rpc('resumo_disciplina',{p_slug:disc.slug})
+        const data=(linhas as any[])?.[0]
         const text=data?.resumo_memorizacao||''
         cacheRef.current.set(disc.slug,text);setTexto(text);setEstado(text?'ok':'vazio')
       }catch{setEstado('vazio')}
@@ -1615,7 +1651,7 @@ function DisciplinesPage({ showUpgrade, profile, isPago, canAccessPremium, podeP
       {subTab==='pdf'&&(
         <div className="tj-skin" style={{border:'1.5px solid transparent',background:'var(--tj-card-fill) padding-box,var(--tj-card-edge) border-box',borderRadius:20,padding:40,textAlign:'center'}}>
           {podePDF?(
-            <><div style={{fontSize:44,marginBottom:14}}>📄</div><h3 style={{fontFamily:'var(--font-display)',fontSize:20,fontWeight:900,marginBottom:8}}>PDF — {selected.name}</h3><p style={{color:'var(--text-muted)',marginBottom:24,fontSize:14}}>Resumo essencial + questões OAB reais com gabarito comentado.</p><button className="btn-primary" onClick={()=>handlePDF(selected)} disabled={gerandoPDF} style={{minWidth:220,fontSize:14}}>{gerandoPDF?'⏳ Gerando PDF...':'📄 GERAR E BAIXAR PDF'}</button></>
+            <><div style={{fontSize:44,marginBottom:14}}>📄</div><h3 style={{fontFamily:'var(--font-display)',fontSize:20,fontWeight:900,marginBottom:8}}>PDF — {selected.name}</h3><p style={{color:'var(--text-muted)',marginBottom:24,fontSize:14}}>{canAccess(profile,'elite')?'Resumo + todas as questões OAB da disciplina, com gabarito comentado.':'Resumo + até 40 questões OAB da disciplina, com gabarito comentado.'}</p><button className="btn-primary" onClick={()=>handlePDF(selected)} disabled={gerandoPDF} style={{minWidth:220,fontSize:14}}>{gerandoPDF?'⏳ Gerando PDF...':'📄 GERAR E BAIXAR PDF'}</button></>
           ):(
             <><div style={{fontSize:44,marginBottom:14}}>🔒</div><h3 style={{fontFamily:'var(--font-display)',fontSize:20,fontWeight:900,marginBottom:8}}>PDF — Recurso Pago</h3><p style={{color:'var(--text-muted)',marginBottom:24,fontSize:14}}>Faça upgrade para gerar PDFs com resumos e questões OAB.</p><button className="btn-primary" onClick={showUpgrade} style={{minWidth:220,fontSize:14}}>🚀 VER PLANOS</button></>
           )}
@@ -1707,7 +1743,7 @@ function FlashCardsPage({ isPago, showUpgrade }: any){
   )
 }
 
-function QuizDisciplina({disciplina,freeQ,setFreeQ,showUpgrade,onXp,profile}:{disciplina:string;freeQ?:any;setFreeQ?:any;showUpgrade?:()=>void;onXp?:(a:string)=>void;profile?:any}){
+function QuizDisciplina({disciplina,freeQ,setFreeQ,showUpgrade,onXp,profile}:{disciplina:string;freeQ?:any;setFreeQ?:any;showUpgrade?:(m?:any)=>void;onXp?:(a:string)=>void;profile?:any}){
   const [questions,setQuestions]=useState<any[]>([])
   const [loading,setLoading]=useState(true)
   const [erro,setErro]=useState(false)
@@ -1796,21 +1832,19 @@ function QuizDisciplina({disciplina,freeQ,setFreeQ,showUpgrade,onXp,profile}:{di
 
   const responder=async(i:number|null)=>{
     if(answered||checking)return
-    // Cota diária vale aqui também (antes este quiz burlava o limite do plano).
-    if(i!==null&&Number.isFinite(freeQ)&&freeQ<=0){showUpgrade&&showUpgrade();return}
     if(i!==null)setSel(i)
     setChecking(true)
     try{
       const{data:{session}}=await supabase.auth.getSession()
-      const res=await fetch('/api/questao/validar',{method:'POST',headers:{'Content-Type':'application/json','Authorization':`Bearer ${session?.access_token||''}`},body:JSON.stringify({questaoId:questions[cur].id,contexto:'quiz',...(i!==null?{escolha:i}:{})})})
-      if(res.status===403){setFreeQ&&setFreeQ(0);setSel(null);setChecking(false);showUpgrade&&showUpgrade();return}
+      const res=await fetch('/api/questao/validar',{method:'POST',headers:{'Content-Type':'application/json','Authorization':`Bearer ${session?.access_token||''}`},body:JSON.stringify({questaoId:questions[cur].id,...(i!==null?{escolha:i}:{})})})
+      if(res.status===403){setFreeQ&&setFreeQ(0);setSel(null);setChecking(false);showUpgrade&&showUpgrade('limite');return}
       const data=await res.json()
       if(res.ok){
         const correctIdx=['A','B','C','D'].indexOf(data.letra_correta)
         setQuestions(prev=>prev.map((qq,idx)=>idx===cur?{...qq,correct:correctIdx,exp:data.comentario||''}:qq))
         setAnswered(true)
         if(i!==null){
-          setFreeQ&&setFreeQ((p:number)=>p-1)
+          if(typeof data.restantes==='number')setFreeQ&&setFreeQ(data.restantes)
           if(data.correto){setScore(p=>p+1);onXp&&onXp('question_correct')}else onXp&&onXp('question_wrong')
           // Trilhas: grava CADA resposta na hora (não bloqueia o quiz)
           ;(async()=>{
@@ -1834,13 +1868,15 @@ function QuizDisciplina({disciplina,freeQ,setFreeQ,showUpgrade,onXp,profile}:{di
   if(erro) return(<div style={{padding:'40px 0',textAlign:'center'}}><div style={{fontSize:36,marginBottom:12}}>⚠️</div><div style={{fontSize:14,fontWeight:700,marginBottom:8}}>Não foi possível carregar.</div><button className="btn-secondary" style={{fontSize:12}} onClick={recarregar}>🔄 Tentar novamente</button></div>)
   if(questions.length===0) return(<div style={{padding:'40px 0',textAlign:'center'}}><div style={{fontSize:40,marginBottom:12}}>📝</div><div style={{fontSize:14,fontWeight:700,marginBottom:8}}>Nenhuma questão disponível</div><div style={{fontSize:12,color:'var(--text-muted)'}}>As questões de <strong style={{color:'var(--gold)'}}>{disciplina}</strong> estão sendo preparadas.</div></div>)
 
+  if(!started&&Number.isFinite(freeQ)&&freeQ<=0) return <LimiteCard/>
+
   if(!started) return(
     <div style={{maxWidth:560}}>
       <div className="tj-skin" style={{border:'1.5px solid transparent',background:'var(--tj-card-fill) padding-box,var(--tj-card-edge) border-box',borderRadius:20,padding:24}}>
         <div style={{fontSize:10,fontWeight:700,letterSpacing:'2px',textTransform:'uppercase',color:'var(--gold)',marginBottom:12}}>📝 QUIZ — {disciplina.toUpperCase()}</div>
         <div style={{fontSize:28,fontWeight:900,fontFamily:'var(--font-display)',marginBottom:8}}>{questions.length} questões</div>
         <div style={{fontSize:13,color:'var(--text-muted)',marginBottom:24,lineHeight:1.6}}>Questões reais da OAB de <strong style={{color:'var(--gold)'}}>{disciplina}</strong>. 90 segundos por questão.</div>
-        {Number.isFinite(freeQ)&&<div style={{background:'rgba(212,168,67,0.06)',border:'1px solid rgba(212,168,67,0.15)',borderRadius:10,padding:'10px 14px',marginBottom:16,fontSize:12,color:'var(--gold)'}}>⚡ <strong>{freeQ} questões restantes hoje</strong></div>}
+        <AvisoCota freeQ={freeQ}/>
         {emAndamento&&<div style={{background:'rgba(212,168,67,0.1)',border:'1px solid rgba(212,168,67,0.4)',borderRadius:12,padding:'14px 16px',marginBottom:16}}>
           <div style={{fontSize:13,fontWeight:800,color:'var(--gold)',marginBottom:4}}>⏸️ Quiz em andamento</div>
           <div style={{fontSize:12,color:'var(--text-muted)',marginBottom:10}}>Você parou na questão {(emAndamento.cur||0)+1} de {emAndamento.questions.length}.</div>
@@ -1849,7 +1885,7 @@ function QuizDisciplina({disciplina,freeQ,setFreeQ,showUpgrade,onXp,profile}:{di
             <button className="btn-secondary" style={{flex:1,fontSize:13,padding:12}} onClick={descartarProg}>Descartar</button>
           </div>
         </div>}
-        <button className="btn-primary" style={{width:'100%',fontSize:14,padding:14}} onClick={()=>{setStarted(true);setTime(90)}}>INICIAR QUIZ →</button>
+        <button className="btn-primary" style={{width:'100%',fontSize:14,padding:14}} onClick={()=>{if(Number.isFinite(freeQ)&&freeQ>0&&freeQ<questions.length)setQuestions(p=>p.slice(0,freeQ));setStarted(true);setTime(90)}}>INICIAR QUIZ →</button>
       </div>
     </div>
   )
@@ -1883,7 +1919,7 @@ function QuizDisciplina({disciplina,freeQ,setFreeQ,showUpgrade,onXp,profile}:{di
   )
 }
 
-function RadarTop20({ onBack, podePDF, freeQ, setFreeQ, showUpgrade, onXp }: { onBack: () => void; podePDF?: boolean; freeQ?: any; setFreeQ?: any; showUpgrade?: () => void; onXp?: (a:string)=>void }) {
+function RadarTop20({ onBack, podePDF, freeQ, setFreeQ, showUpgrade, onXp }: { onBack: () => void; podePDF?: boolean; freeQ?: any; setFreeQ?: any; showUpgrade?: (m?:any) => void; onXp?: (a:string)=>void }) {
   const discCounts = useDisciplineCounts()
   const [questions,setQuestions]=useState<any[]>([])
   const [loading,setLoading]=useState(true)
@@ -1959,20 +1995,19 @@ function RadarTop20({ onBack, podePDF, freeQ, setFreeQ, showUpgrade, onXp }: { o
 
   const responder=async(i:number|null)=>{
     if(answered||checking)return
-    if(i!==null&&Number.isFinite(freeQ)&&freeQ<=0){showUpgrade&&showUpgrade();return}
     if(i!==null)setSel(i)
     setChecking(true)
     try{
       const{data:{session}}=await supabase.auth.getSession()
-      const res=await fetch('/api/questao/validar',{method:'POST',headers:{'Content-Type':'application/json','Authorization':`Bearer ${session?.access_token||''}`},body:JSON.stringify({questaoId:questions[cur].id,contexto:'quiz',...(i!==null?{escolha:i}:{})})})
-      if(res.status===403){setFreeQ&&setFreeQ(0);setSel(null);setChecking(false);showUpgrade&&showUpgrade();return}
+      const res=await fetch('/api/questao/validar',{method:'POST',headers:{'Content-Type':'application/json','Authorization':`Bearer ${session?.access_token||''}`},body:JSON.stringify({questaoId:questions[cur].id,...(i!==null?{escolha:i}:{})})})
+      if(res.status===403){setFreeQ&&setFreeQ(0);setSel(null);setChecking(false);showUpgrade&&showUpgrade('limite');return}
       const data=await res.json()
       if(res.ok){
         const correctIdx=['A','B','C','D'].indexOf(data.letra_correta)
         setQuestions(prev=>prev.map((qq,idx)=>idx===cur?{...qq,correct:correctIdx,exp:data.comentario||''}:qq))
         setAnswered(true)
         if(i!==null){
-          setFreeQ&&setFreeQ((p:number)=>p-1)
+          if(typeof data.restantes==='number')setFreeQ&&setFreeQ(data.restantes)
           if(data.correto){setScore(p=>p+1);onXp&&onXp('question_correct')}else onXp&&onXp('question_wrong')
           ;(async()=>{try{const{data:{user}}=await supabase.auth.getUser();if(user)await supabase.from('quiz_resultados').insert({user_id:user.id,disciplina:questions[cur].disc,acertos:data.correto?1:0,total:1})}catch{/* silencioso */}})()
         }
@@ -2072,6 +2107,8 @@ function RadarTop20({ onBack, podePDF, freeQ, setFreeQ, showUpgrade, onXp }: { o
 
 function FlashCards({disciplina}:{disciplina:string}){
   const [cards,setCards]=useState<{id:string;frente:string;verso:string}[]>([])
+  const [totalDisc,setTotalDisc]=useState(0)
+  const {showUpgrade}=useContext(CotaCtx)
   const [loading,setLoading]=useState(true)
   const [erro,setErro]=useState(false)
   const [idx,setIdx]=useState(0)
@@ -2091,15 +2128,12 @@ function FlashCards({disciplina}:{disciplina:string}){
         // Carrega TODOS os flashcards da disciplina (pagina pra driblar o teto
         // de 1.000 do PostgREST). Nada de .limit(50) — antes ficava sempre nos
         // 50 primeiros e o resto do baralho nunca aparecia.
+        // O servidor entrega a quantidade do plano: Start 20 · Pro 40 · Elite todos.
         const todos:any[]=[]
-        const passo=1000
-        for(let inicio=0;;inicio+=passo){
-          const res=await supabase.from('flashcards').select('id,frente,verso').in('disciplina',discs).eq('ativo',true).order('created_at',{ascending:true}).range(inicio,inicio+passo-1)
-          if(res.error){setErro(true);return}
-          const bloco:any[]=res.data||[]
-          todos.push(...bloco)
-          if(bloco.length<passo)break
-        }
+        const res=await supabase.rpc('flashcards_disciplina',{p_discs:discs}).range(0,999)
+        if(res.error){setErro(true);return}
+        todos.push(...((res.data as any[])||[]))
+        setTotalDisc(Number(todos[0]?.total)||0)
         // Embaralha (Fisher-Yates): cada sessão vem numa ordem, cobrindo o baralho inteiro.
         const resultado=embaralhar(todos).map((c:any)=>({id:c.id,frente:c.frente,verso:c.verso}))
         cacheRef.current.set(disciplina,resultado);setCards(resultado)
@@ -2116,6 +2150,7 @@ function FlashCards({disciplina}:{disciplina:string}){
   const card=cards[idx]
   return(
     <div style={{maxWidth:580}}>
+      {totalDisc>cards.length&&<div style={{background:'rgba(212,168,67,0.06)',border:'1px solid rgba(212,168,67,0.15)',borderRadius:10,padding:'10px 14px',marginBottom:14,fontSize:12,color:'var(--gold)'}}>🃏 Seu plano libera <strong>{cards.length} de {totalDisc}</strong> flashcards desta disciplina. <button onClick={()=>showUpgrade()} style={{color:'var(--gold)',background:'none',border:'none',cursor:'pointer',fontSize:12,fontFamily:'var(--font-body)',fontWeight:700,textDecoration:'underline',padding:0}}>Ver planos</button></div>}
       <div style={{marginBottom:14,display:'flex',alignItems:'center',justifyContent:'space-between'}}><div style={{fontSize:13,color:'var(--text-muted)'}}>Card {idx+1} de {cards.length} · <span style={{color:'var(--gold)'}}>{disciplina}</span></div><div style={{fontSize:11,color:'var(--text-muted)'}}>{flipped?'👁️ Resposta':'❓ Pergunta'}</div></div>
       <div style={{perspective:1000,marginBottom:20,cursor:'pointer'}} onClick={()=>setFlipped(f=>!f)}>
         <div style={{position:'relative',transformStyle:'preserve-3d',transition:'transform 0.6s',transform:flipped?'rotateY(180deg)':'rotateY(0)'}}>
@@ -2179,12 +2214,26 @@ function SimuladosPage({ showUpgrade, freeQ, setFreeQ, onXp, profile, isPago, ca
 
   useEffect(()=>{(async()=>{const{data}=await supabase.from('provas_oab').select('*').eq('status','ativo').order('numero_exame',{ascending:false});if(data)setProvasOAB(data)})()},[])
 
+  // O servidor libera (ou não) o começo do simulado conforme o saldo de questões do plano.
+  const liberarSimulado=async(qs:any[])=>{
+    if(!Number.isFinite(freeQ))return true
+    try{
+      const{data:{session}}=await supabase.auth.getSession()
+      const res=await fetch('/api/questao/simulado',{method:'POST',headers:{'Content-Type':'application/json','Authorization':`Bearer ${session?.access_token||''}`},body:JSON.stringify({ids:qs.map(q=>q.id)})})
+      if(res.ok)return true
+      if(res.status===403){setFreeQ(0);showUpgrade('limite');return false}
+    }catch{}
+    alert('Não foi possível iniciar agora. Tente de novo em instantes.')
+    return false
+  }
+
   const iniciarProvaOficial=async(prova:any)=>{
     if(!podeLiberarProva(prova)){showUpgrade();return}
     setLoadingProva(true)
     const{data}=await supabase.from('questoes_publicas').select('id,disciplina,enunciado,opcao_a,opcao_b,opcao_c,opcao_d,numero_questao').eq('prova_id',prova.id).order('numero_questao')
     if(data&&data.length>0){
       const q=data.map((q:any)=>({id:q.id,disc:q.disciplina,dificuldade:'OAB Oficial',q:q.enunciado,opts:[q.opcao_a,q.opcao_b,q.opcao_c,q.opcao_d],correct:null,exp:''}))
+      if(!(await liberarSimulado(q))){setLoadingProva(false);return}
       setSelectedSimulado({...prova,questions:q,oficial:true});setRunning(true);setCur(0);setSel(null);setAnswered(false);setScore(0);setDone(false);setTime(18000)
     }
     setLoadingProva(false)
@@ -2207,7 +2256,7 @@ function SimuladosPage({ showUpgrade, freeQ, setFreeQ, onXp, profile, isPago, ca
     if(!podeLiberarPratica(s)){showUpgrade();return}
     setLoadingProva(true)
     const miniQtd=getLimites(profile?.plano).mini_simulado
-    const qtd = s.t.includes('Mini') ? miniQtd : (s.t.includes('Geral') ? 80 : 20)
+    const qtd = s.t.includes('Mini') ? (Number.isFinite(freeQ)&&freeQ>0?Math.min(miniQtd,freeQ):miniQtd) : (s.t.includes('Geral') ? 80 : 20)
     const mins = s.mins || 30
     const data=await fetchQuestoesCompletas(null)
     if(!data||data.length===0){setLoadingProva(false);alert('Ainda não há questões suficientes para este simulado. Experimente o Mini Simulado Rápido!');return}
@@ -2229,6 +2278,7 @@ function SimuladosPage({ showUpgrade, freeQ, setFreeQ, onXp, profile, isPago, ca
       shuffled=embaralhar(data).slice(0,qtd)
     }
     const formatted=shuffled.map((q:any)=>({id:q.id,disc:q.disciplina,dificuldade:'OAB Oficial',q:q.enunciado,opts:[q.opcao_a,q.opcao_b,q.opcao_c,q.opcao_d],correct:null,exp:''}))
+    if(!(await liberarSimulado(formatted))){setLoadingProva(false);return}
     setSelectedSimulado({...s,questions:formatted});setRunning(true);setCur(0);setSel(null);setAnswered(false);setScore(0);setDone(false);setTime(mins*60)
     setLoadingProva(false)
   }
@@ -2242,6 +2292,7 @@ function SimuladosPage({ showUpgrade, freeQ, setFreeQ, onXp, profile, isPago, ca
     const shuffled=embaralhar(data).slice(0,20)
     const formatted=shuffled.map((q:any)=>({id:q.id,disc:q.disciplina,dificuldade:'OAB Oficial',q:q.enunciado,opts:[q.opcao_a,q.opcao_b,q.opcao_c,q.opcao_d],correct:null,exp:''}))
     const sim={icon:'🎯',t:'Temático — '+disc,info:'20 questões · 30min',tags:['Start'],dif:'Médio',mins:30}
+    if(!(await liberarSimulado(formatted))){setLoadingProva(false);return}
     setSelectedSimulado({...sim,questions:formatted});setRunning(true);setCur(0);setSel(null);setAnswered(false);setScore(0);setDone(false);setTime(1800)
     setLoadingProva(false)
   }
@@ -2277,17 +2328,17 @@ function SimuladosPage({ showUpgrade, freeQ, setFreeQ, onXp, profile, isPago, ca
 
   const responder=async(i:number)=>{
     if(answered||checking)return
-    if(!isPago&&freeQ<=0){showUpgrade();return}
     setSel(i);setChecking(true)
     try{
       const{data:{session}}=await supabase.auth.getSession()
       const res=await fetch('/api/questao/validar',{method:'POST',headers:{'Content-Type':'application/json','Authorization':`Bearer ${session?.access_token||''}`},body:JSON.stringify({questaoId:selectedSimulado.questions[cur].id,escolha:i})})
+      if(res.status===403){setFreeQ(0);setSel(null);showUpgrade('limite');return}
       const data=await res.json()
       if(res.ok){
         const correctIdx=['A','B','C','D'].indexOf(data.letra_correta)
         setSelectedSimulado((prev:any)=>({...prev,questions:prev.questions.map((qq:any,idx:number)=>idx===cur?{...qq,correct:correctIdx,exp:data.comentario||''}:qq)}))
         setAnswered(true)
-        if(!isPago)setFreeQ((p:number)=>p-1)
+        if(typeof data.restantes==='number')setFreeQ(data.restantes)
         if(data.correto){setScore(p=>p+1);onXp('question_correct')}else onXp('question_wrong')
         // Trilhas: grava a resposta do simulado por disciplina, sem bloquear
         ;(async()=>{try{const{data:{user}}=await supabase.auth.getUser();if(user)await supabase.from('quiz_resultados').insert({user_id:user.id,disciplina:cardDaDisciplina(selectedSimulado.questions[cur].disc),acertos:data.correto?1:0,total:1})}catch{/* silencioso */}})()
@@ -2386,6 +2437,7 @@ function SimuladosPage({ showUpgrade, freeQ, setFreeQ, onXp, profile, isPago, ca
   return(
     <div className="tj-pagina-estreita" style={{padding:'24px 20px',flex:1}}>
       <PageHero titulo="Simulados" icone3d="prancheta" subtitulo="Treine com provas reais da OAB, com o Simuladão Tiger ou com um treino rápido de aquecimento." arte="tigre" compacto/>
+      <AvisoCota freeQ={freeQ} simulado/>
       {!isPago&&<div style={{background:'rgba(212,168,67,0.06)',border:'1px solid rgba(212,168,67,0.15)',borderRadius:12,padding:'12px 16px',marginBottom:20,fontSize:13,color:'var(--gold)'}}>🔒 Plano gratuito: apenas Mini Simulados disponíveis. <button onClick={showUpgrade} style={{color:'var(--gold)',background:'none',border:'none',cursor:'pointer',fontSize:13,fontFamily:'var(--font-body)',fontWeight:700}}>Fazer upgrade →</button></div>}
       <div style={{display:'flex',gap:8,marginBottom:24,flexWrap:'wrap'}}>
         {([['oficiais','Provas OAB','balanca'],['pratica','Treino Rápido','alvo']] as const).map(([key,label,ico])=>(
@@ -3500,6 +3552,8 @@ export default function TigerJusApp() {
   const [showRadar,setShowRadar]=useState(false)
   const [simIntentMini,setSimIntentMini]=useState(false)
   const [freeQ,setFreeQ]=useState(15)
+  const [cota,setCota]=useState<any>(null)
+  const [motivoUpgrade,setMotivoUpgrade]=useState<string|null>(null)
   const [freeIA,setFreeIA]=useState(5)
   const [notif,setNotif]=useState<string|null>(null)
   const [loading,setLoading]=useState(true)
@@ -3545,7 +3599,16 @@ export default function TigerJusApp() {
     init()
   },[])
 
+  const buscarCota=async()=>{
+    try{
+      const{data:{session}}=await supabase.auth.getSession()
+      const res=await fetch('/api/questao/cota',{headers:{Authorization:`Bearer ${session?.access_token||''}`},cache:'no-store'})
+      return res.ok?await res.json():null
+    }catch{return null}
+  }
+
   const loadProfile=async(userId:string)=>{
+    const cotaP=buscarCota()
     const{data}=await supabase.from('profiles').select('*').eq('id',userId).single()
     if(data){
       // ── REFERRAL: captura ref_code do metadata e grava em profiles.referred_by ──
@@ -3582,11 +3645,11 @@ export default function TigerJusApp() {
       const l=getLimites(data.plano)
       if(isAdmin(data.role)){setFreeQ(Infinity);setFreeIA(Infinity)}
       else{
-        // Uso de ontem não conta hoje: só desconta se o último uso foi no dia atual.
-        // IA: dia de Brasília (renova à meia-noite). Questões: mesmo dia usado pelo servidor.
+        // IA: renova à meia-noite de Brasília. Questões: quem informa o saldo é o servidor.
         const usadoIA=data.last_ia_reset===hojeBrasilia()?(data.free_ia_used||0):0
-        const usadoQ=data.last_questao_reset===new Date().toISOString().slice(0,10)?(data.free_questions_used||0):0
-        setFreeQ(Math.max(0,l.questoes-usadoQ));setFreeIA(Math.max(0,l.ia-usadoIA))
+        const c=await cotaP
+        setCota(c)
+        setFreeQ(c?(c.restantes===null?Infinity:c.restantes):l.questoes);setFreeIA(Math.max(0,l.ia-usadoIA))
       }
     }
     setLoading(false)
@@ -3620,7 +3683,8 @@ export default function TigerJusApp() {
     try{ if(profile?.id && profile?.role!=='admin'){ supabase.from('analytics_eventos').insert({user_id:profile.id,sessao,evento,aba:aba??null,plano:(profile as any)?.plano??null,meta:meta??{}}).then(()=>{},()=>{}) } }catch{}
   }
   const handleUpgradeSelect=(planId:string,ciclo:'mensal'|'anual'='mensal')=>{trackEvent('checkout_start',undefined,{plan:planId,ciclo});setShowUpgradeModal(false);router.replace(`/checkout?plan=${planId}&ciclo=${ciclo}`)}
-  const showUpgrade=()=>{setShowPremiumGate(false);setShowUpgradeModal(true);trackEvent('upgrade_click',page)}
+  // 'limite' = a janela abriu porque as questões acabaram (o painel separa isso de quem clicou em Planos)
+  const showUpgrade=(m?:any)=>{const limite=m==='limite';setMotivoUpgrade(limite?'limite':null);setShowPremiumGate(false);setShowUpgradeModal(true);trackEvent(limite?'limite_questoes':'upgrade_click',page)}
   const navOrRadar=(key:string)=>{ if(key==='radar'){ canAccessElite?setShowRadar(true):showUpgrade() } else navTo(key) }
   const navTo=(key:string)=>{ setNavHist(h=> key===page ? h : [...h,page].slice(-50)); setPage(key); setMenuOpen(false); trackEvent('page_view',key) }
   useEffect(()=>{ if(!profile?.id) return; trackEvent('session_start'); trackEvent('page_view',page); const iv=setInterval(()=>{ if(typeof document==='undefined'||document.visibilityState==='visible') trackEvent('session_ping') },45000); return ()=>clearInterval(iv) },[profile?.id])
@@ -3720,6 +3784,7 @@ export default function TigerJusApp() {
   const planoDisplay=profile?.plano?.charAt(0).toUpperCase()+(profile?.plano?.slice(1)||'')||'Gratuito'
 
   return(
+    <CotaCtx.Provider value={{cota,setRestantes:setFreeQ as any,showUpgrade}}>
     <div className="tj-app" style={{background:'var(--tj-bg,#060a12)',minHeight:'100vh',position:'relative'}}>
       <div className="tj-grid-overlay"/>
       <div className="tj-radial-glow" style={{zIndex:0}}/>
@@ -3736,8 +3801,8 @@ export default function TigerJusApp() {
       )}
       {notif&&<Notification msg={notif} onClose={()=>setNotif(null)}/>}
       {showPremiumGate&&<PremiumGate onClose={()=>setShowPremiumGate(false)} onUpgrade={showUpgrade}/>}
-      {showUpgradeModal&&<UpgradeModal onClose={()=>setShowUpgradeModal(false)} onSelect={handleUpgradeSelect} planoAtual={profile?.plano} ehAdmin={isAdmin(profile?.role)}/>}
-      {showRadar&&<RadarModal streak={profile?.streak} onClose={()=>setShowRadar(false)} podePDF={podePDF} freeQ={freeQ} setFreeQ={setFreeQ} showUpgrade={showUpgrade} onXp={handleXp} onEstudar={(d)=>{_radarTarget=d;_radarTargetTab='quiz';setShowRadar(false);setPage('disciplines')}}/>}
+      {showUpgradeModal&&<UpgradeModal motivo={motivoUpgrade} cota={cota} onClose={()=>{setShowUpgradeModal(false);setMotivoUpgrade(null)}} onSelect={handleUpgradeSelect} planoAtual={profile?.plano} ehAdmin={isAdmin(profile?.role)}/>}
+      {showRadar&&canAccessElite&&<RadarModal streak={profile?.streak} onClose={()=>setShowRadar(false)} podePDF={podePDF} freeQ={freeQ} setFreeQ={setFreeQ} showUpgrade={showUpgrade} onXp={handleXp} onEstudar={(d)=>{_radarTarget=d;_radarTargetTab='quiz';setShowRadar(false);setPage('disciplines')}}/>}
       {settings.whatsapp_url&&!settings.maintenance_mode&&(
         <a className="tj-whats" href={settings.whatsapp_url} target="_blank" rel="noopener noreferrer" title="Falar com suporte" style={{position:'fixed',bottom:24,right:24,zIndex:150,width:52,height:52,borderRadius:'50%',background:'#25D366',display:'flex',alignItems:'center',justifyContent:'center',boxShadow:'0 4px 20px rgba(37,211,102,0.4)',textDecoration:'none',fontSize:24,transition:'transform 0.2s'}} onMouseEnter={e=>(e.currentTarget.style.transform='scale(1.1)')} onMouseLeave={e=>(e.currentTarget.style.transform='scale(1)')}>💬</a>
       )}
@@ -3838,7 +3903,7 @@ export default function TigerJusApp() {
           <div style={{marginTop:'auto',padding:'20px 12px 0'}}>
             <div style={{background:'var(--tj-card-bg,rgba(12,20,40,0.85))',border:'1px solid var(--tj-card-border,rgba(99,130,200,0.18))',borderRadius:12,padding:14,backdropFilter:'blur(8px)'}}>
               <div style={{fontSize:9,fontWeight:700,letterSpacing:2,textTransform:'uppercase',color:'var(--gold)',marginBottom:5}}>{planoDisplay.toUpperCase()}</div>
-              <div style={{fontSize:11,color:'var(--text-muted)',marginBottom:10}}>{limites.questoes===Infinity?'Banco completo de questões':`${freeQ} questões restantes hoje`} · {limites.ia===Infinity?'IA liberada':limites.ia===0?'IA TigerJus no plano Elite':`${freeIA} de ${limites.ia} perguntas à IA restantes hoje`}</div>
+              <div style={{fontSize:11,color:'var(--text-muted)',marginBottom:10}}>{!Number.isFinite(freeQ)?'Questões sem limite':`${freeQ} questões restantes${cota?.modo==='dia'?' hoje':''}`} · {limites.ia===Infinity?'IA liberada':limites.ia===0?'IA TigerJus no plano Elite':`${freeIA} de ${limites.ia} perguntas à IA restantes hoje`}</div>
               {!userIsPago&&<button className="btn-gold-sm" style={{width:'100%',fontSize:11}} onClick={()=>setShowUpgradeModal(true)}>🚀 FAZER UPGRADE</button>}
             </div>
           </div>
@@ -3893,5 +3958,6 @@ export default function TigerJusApp() {
         }
       `}</style>
     </div>
+    </CotaCtx.Provider>
   )
 }

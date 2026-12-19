@@ -17,7 +17,7 @@ export default function BemVindoPage() {
         <div style={{background:'var(--gray)',border:'1px solid rgba(212,168,67,0.2)',borderRadius:20,padding:32,marginBottom:32,textAlign:'left'}}>
           <div style={{fontSize:14,fontWeight:700,color:'var(--gold)',marginBottom:20,letterSpacing:1,textTransform:'uppercase'}}>✦ O que está liberado agora:</div>
           {[
-            {icon:'📝',label:'15 questões por dia'},
+            {icon:'📝',label:'15 questões para experimentar'},
             {icon:'📋',label:'Mini-simulados de 5 questões aleatórias'},
             {icon:'🏆',label:'Acesso ao ranking geral'},
             {icon:'📚',label:'Resumos introdutórios de cada disciplina'},

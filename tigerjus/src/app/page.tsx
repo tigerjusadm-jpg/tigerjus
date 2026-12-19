@@ -12,16 +12,16 @@ import TemaClaroPublico from '@/components/publico/TemaClaroPublico'
 import { emLancamento, tabelaDeMapa } from '@/lib/precos'
 import PrecoLancamento, { SeloLancamento } from '@/components/PrecoLancamento'
 
-// Textos dos planos (auditoria 15/12/2026): nenhum plano anunciado sem limite; limite diário de IA declarado
-// com os valores reais do sistema (lib/planos.ts e plan_settings): Grátis 0 · Start 20 · Pro 40 · Elite 80.
+// Textos dos planos (auditoria 15/12/2026): limite diário de IA declarado com os valores reais (lib/planos.ts): só Elite, 80.
+// Questões (19/12/2026, lib/cota.ts): grátis 15 no total · Start 50/dia · Pro 100/dia · Elite sem limite.
 // Banner promocional do topo: desligado nesta edição por decisão do Jomar (o componente e as configurações continuam no código/admin).
 const BANNER_PROMOCIONAL_NESTA_EDICAO = false
 
 const PLANS = [
-  { id:'free', name:'Tiger Generosidade', price:'0', period:'Grátis', color:'var(--text-muted)', features:[{ok:true,txt:'15 questões por dia'},{ok:true,txt:'Mini-simulados + pergunta do dia'},{ok:false,txt:'IA TIGER (exclusiva do Elite)'},{ok:true,txt:'Ranking, pontos e sequência diária'},{ok:false,txt:'Simulados completos'},{ok:false,txt:'Resumos e Índice Remissivo'}] },
+  { id:'free', name:'Tiger Generosidade', price:'0', period:'Grátis', color:'var(--text-muted)', features:[{ok:true,txt:'15 questões para experimentar'},{ok:true,txt:'Mini-simulado e Lei Seca'},{ok:false,txt:'IA TIGER (exclusiva do Elite)'},{ok:true,txt:'Ranking, pontos e sequência diária'},{ok:false,txt:'Simulados completos'},{ok:false,txt:'Resumos e Índice Remissivo'}] },
   { id:'start', name:'Tiger Start', price:'', period:'/mês', color:'var(--success)', features:[{ok:true,txt:'50 questões por dia'},{ok:false,txt:'IA TIGER (exclusiva do Elite)'},{ok:true,txt:'Simulados completos no estilo OAB'},{ok:true,txt:'Flashcards de revisão'},{ok:true,txt:'Resumos rápidos (prévia da Lei Seca)'},{ok:false,txt:'Índice, PDF e Radar'}] },
-  { id:'pro', name:'Tiger Pro', price:'', period:'/mês', badge:'MAIS POPULAR', featured:true, color:'var(--gold)', features:[{ok:true,txt:'Banco completo de questões — todos os modos'},{ok:false,txt:'IA TIGER (exclusiva do Elite)'},{ok:true,txt:'Resumos completos por disciplina'},{ok:true,txt:'Índice Remissivo — ache temas em segundos'},{ok:true,txt:'Exportar PDF + flashcards avançados'},{ok:false,txt:'Radar TigerJus'}] },
-  { id:'elite', name:'Tiger Elite', price:'', period:'/mês', badge:'TOP', elite:true, lema:'Para quem estuda pesado todos os dias', color:'var(--orange)', features:[{ok:true,txt:'Tudo do Pro'},{ok:true,txt:'IA TIGER exclusiva'},{ok:true,txt:'Radar TigerJus — temas que mais caíram nas provas recentes'},{ok:true,txt:'Lei Seca de memorização (exclusivo)'},{ok:true,txt:'Resumos completos + Índice + PDF'},{ok:true,txt:'Mini-simulados e flashcards de todas as disciplinas'}] },
+  { id:'pro', name:'Tiger Pro', price:'', period:'/mês', badge:'MAIS POPULAR', featured:true, color:'var(--gold)', features:[{ok:true,txt:'100 questões por dia — todos os modos'},{ok:false,txt:'IA TIGER (exclusiva do Elite)'},{ok:true,txt:'Resumos completos por disciplina'},{ok:true,txt:'Índice Remissivo — ache temas em segundos'},{ok:true,txt:'Exportar PDF + flashcards avançados'},{ok:false,txt:'Radar TigerJus'}] },
+  { id:'elite', name:'Tiger Elite', price:'', period:'/mês', badge:'TOP', elite:true, lema:'Para quem estuda pesado todos os dias', color:'var(--orange)', features:[{ok:true,txt:'Questões sem limite'},{ok:true,txt:'Tudo do Pro'},{ok:true,txt:'IA TIGER exclusiva'},{ok:true,txt:'Radar TigerJus — temas que mais caíram nas provas recentes'},{ok:true,txt:'Lei Seca de memorização (exclusivo)'},{ok:true,txt:'Resumos completos + Índice + PDF'},{ok:true,txt:'Mini-simulados e flashcards de todas as disciplinas'}] },
 ]
 
 const FEATURES = [
@@ -319,6 +319,7 @@ export default function HomePage() {
             })}
           </div>
           <p className="lp-planos-nota">Pagamento via Pix · Acesso liberado após a confirmação do pagamento · Sem renovação automática · <Link href="/assinatura" className="lp-link">Cancele quando quiser</Link></p>
+          <p className="lp-planos-nota lp-planos-limite">As 15 questões do plano grátis são para experimentar e não renovam. No Start e no Pro, o limite diário renova à meia-noite (horário de Brasília), conta também as questões dos simulados, e um simulado já iniciado pode ser concluído. Contas liberadas como cortesia têm a mesma quantidade no total, sem renovação diária.</p>
           <p className="lp-planos-nota lp-planos-limite">A IA TIGER é exclusiva do plano Elite e tem limite diário de uso, renovado à meia-noite (horário de Brasília). Ao atingir o limite do dia, o assistente volta após a renovação, sem cobrança adicional.</p>
         </div>
       </section>

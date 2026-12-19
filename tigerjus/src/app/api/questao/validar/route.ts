@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
-import { getLimites, isAdmin } from '@/lib/planos'
+import { regraDoAluno } from '@/lib/cota'
 
 // Cliente com service role: lê resposta_correta sem expor ao navegador.
 const admin = createClient(
@@ -40,41 +40,6 @@ export async function POST(req: NextRequest) {
       if (LETRAS.includes(up)) escolha = up
     }
 
-    // 2.1) COTA DIÁRIA DE QUESTÕES — só o QUIZ consome (contexto:'quiz').
-    //      Simulado/trilha/disciplina não marcam → não são gateados aqui.
-    //      Enforce server-side, espelhando o padrão do /api/ia:
-    //      Grátis 15 · Start 50 · Pro/Elite ∞ · Admin ∞.
-    if (String(body?.contexto || '') === 'quiz') {
-      const { data: prof } = await admin
-        .from('profiles')
-        .select('plano, role, free_questions_used, last_questao_reset')
-        .eq('id', user.id)
-        .maybeSingle()
-
-      if (!isAdmin(prof?.role)) {
-        const limite = getLimites(prof?.plano).questoes
-        if (Number.isFinite(limite)) {
-          const hoje = new Date().toISOString().split('T')[0]
-          // reset diário: se a última contagem não foi hoje, zera
-          const usado =
-            prof?.last_questao_reset === hoje ? (prof?.free_questions_used || 0) : 0
-
-          if (usado >= limite) {
-            // Limite do dia atingido: NÃO revela o gabarito.
-            return NextResponse.json({ error: 'LIMIT_REACHED' }, { status: 403 })
-          }
-
-          // Conta apenas respostas reais (escolha != null); timeout não consome.
-          if (escolha !== null) {
-            await admin
-              .from('profiles')
-              .update({ free_questions_used: usado + 1, last_questao_reset: hoje })
-              .eq('id', user.id)
-          }
-        }
-      }
-    }
-
     // 3) Busca a resposta correta no servidor (nunca vai pro navegador antes da hora)
     const { data: q, error } = await admin
       .from('questoes_oab')
@@ -84,6 +49,22 @@ export async function POST(req: NextRequest) {
 
     if (error || !q) {
       return NextResponse.json({ error: 'questão não encontrada' }, { status: 404 })
+    }
+
+    // 4) COTA DO PLANO — vale para TODA questão (quiz, disciplina, simulado, questão do dia, tempo esgotado).
+    //    O servidor decide; o que a tela envia não muda a conta. Regra em src/lib/cota.ts.
+    const regra = await regraDoAluno(admin, user.id)
+    let restantes: number | null = null
+    if (regra.modo !== 'livre') {
+      const { data: c, error: cErr } = await admin.rpc('consumir_questao', {
+        p_user: user.id, p_questao: questaoId, p_limite: regra.limite, p_modo: regra.modo, p_refazer: regra.modo === 'dia',
+      })
+      if (cErr || !c) {
+        console.error('consumir_questao:', cErr?.message)
+        return NextResponse.json({ error: 'erro interno' }, { status: 500 })
+      }
+      if (!c.ok) return NextResponse.json({ error: 'LIMIT_REACHED', modo: regra.modo, limite: regra.limite }, { status: 403 })
+      restantes = c.restantes
     }
 
     const letra_correta = q.resposta_correta
@@ -98,6 +79,7 @@ export async function POST(req: NextRequest) {
       anulada,
       letra_correta,
       comentario: q.comentario || '',
+      restantes, // null = sem limite
     })
   } catch {
     return NextResponse.json({ error: 'erro interno' }, { status: 500 })

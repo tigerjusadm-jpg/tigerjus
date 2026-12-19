@@ -269,7 +269,7 @@ async function planoCoruja(lista: Aluno[]): Promise<EnvioPlanejado[]> {
       nome: a.nome, titulo: `Não deixe a sua streak de ${a.streak} dias acabar hoje`,
       paragrafos: [
         `Você vem estudando há ${a.streak} dias seguidos. Isso é disciplina de tigre!`,
-        'Hoje você ainda não entrou no TigerJus. Basta acessar e responder uma questão até o fim do dia (21h no horário de Brasília) para manter a sequência.',
+        'Hoje você ainda não entrou no TigerJus. Basta entrar até o fim do dia (21h no horário de Brasília) para manter a sequência.',
       ],
       botao: { texto: 'MANTER MINHA STREAK', url: app },
     } }))
@@ -642,7 +642,7 @@ async function planoCortesia(lista: Aluno[]): Promise<EnvioPlanejado[]> {
         nome: a.nome, titulo: `Seu plano ${nome} de cortesia está parado`,
         paragrafos: [
           `Você ganhou o plano ${nome} do TigerJus como cortesia, sem pagar nada, mas ${a.ultimo_acesso ? `faz mais de ${CORTESIA_DIAS} dias que não acessa a plataforma` : 'ainda não acessou a plataforma'}.`,
-          `Para manter o ${nome}, basta entrar na sua conta até ${prazo}. Se você não entrar até lá, ela passa para o plano Start, com 50 questões por dia, simulados completos e flashcards.`,
+          `Para manter o ${nome}, basta entrar na sua conta até ${prazo}. Se você não entrar até lá, ela passa para o plano Start, com 50 questões no total, flashcards e resumos rápidos.`,
           'Nada é cobrado em nenhum dos casos, e o seu histórico e o seu XP continuam salvos.',
         ],
         botao: { texto: `MANTER MEU PLANO ${nome.toUpperCase()}`, url: urlBase() + '/plataforma' },
@@ -654,7 +654,7 @@ async function planoCortesia(lista: Aluno[]): Promise<EnvioPlanejado[]> {
       nome: a.nome, titulo: 'Sua conta passou para o plano Start',
       paragrafos: [
         `O plano ${nome} de cortesia foi encerrado porque a conta ficou mais de ${CORTESIA_DIAS} dias sem acesso. Nada foi cobrado.`,
-        'Você continua com o plano Start: 50 questões por dia, simulados completos e flashcards. O seu histórico e o seu XP estão salvos.',
+        'Você continua com o plano Start: 50 questões no total, flashcards e resumos rápidos. O seu histórico e o seu XP estão salvos.',
         'Quando quiser retomar os estudos, é só entrar.',
       ],
       botao: { texto: 'VOLTAR A ESTUDAR', url: urlBase() + '/plataforma' },

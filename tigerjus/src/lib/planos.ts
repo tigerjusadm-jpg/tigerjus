@@ -136,6 +136,8 @@ export function canAccess(
 // Elite: IA limitada a 80/dia (fonte: LIMITES_FALLBACK, alinhado com plan_settings e /api/ia)
 // IA EXCLUSIVA DO ELITE (decisão do Jomar, 16/12/2026): Gratuito, Start e Pro = 0 · Elite 80/dia.
 // O contador de IA renova à meia-noite de Brasília (ver hojeBrasilia()).
+// questoes: grátis 15 no total · Start 50 e Pro 100 (por dia para quem paga, no total para cortesia) · Elite sem limite.
+// A regra completa está em src/lib/cota.ts e é aplicada no servidor.
 // mini_simulado = nº de questões do mini-simulado (curto p/ grátis, moderado p/ start)
 // ───────────────────────────────────────────────────────────────────
 
@@ -149,7 +151,7 @@ const LIMITES_FALLBACK: Record<Plano, Limites> = {
     permite_pdf: false,  permite_simulado_completo: true,  permite_radar: false,
   },
   pro: {
-    questoes: Infinity,  ia: 0,  flashcards: 40,       mini_simulado: 15,
+    questoes: 100,       ia: 0,  flashcards: 40,       mini_simulado: 15,
     permite_pdf: true,   permite_simulado_completo: true,  permite_radar: false,
   },
   elite: {

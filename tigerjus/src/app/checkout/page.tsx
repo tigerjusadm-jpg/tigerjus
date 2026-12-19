@@ -11,8 +11,8 @@ import PrecoLancamento, { SeloLancamento } from '@/components/PrecoLancamento'
 
 const PLANS: Record<string, any> = {
   start: { name:'Tiger Start', color:'var(--success)', features:['50 questões por dia','Simulados completos no estilo OAB','Flashcards + resumos rápidos'] },
-  pro:   { name:'Tiger Pro', color:'var(--gold)',    features:['Banco completo de questões — todos os modos','Resumos completos + Índice Remissivo','Exportar PDF + flashcards avançados'] },
-  elite: { name:'Tiger Elite',color:'var(--orange)', features:['Tudo do Pro','IA TIGER exclusiva','Radar OAB + Lei Seca de memorização','Mini-simulados e flashcards de todas as disciplinas'] },
+  pro:   { name:'Tiger Pro', color:'var(--gold)',    features:['100 questões por dia — todos os modos','Resumos completos + Índice Remissivo','Exportar PDF + flashcards avançados'] },
+  elite: { name:'Tiger Elite',color:'var(--orange)', features:['Questões sem limite','Tudo do Pro','IA TIGER exclusiva','Radar OAB + Lei Seca de memorização','Mini-simulados e flashcards de todas as disciplinas'] },
 }
 
 function CheckoutContent() {

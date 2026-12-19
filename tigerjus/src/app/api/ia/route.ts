@@ -82,7 +82,7 @@ const PROFUNDIDADE: Record<string, { questoes: number; artigos: number; nivel: s
 // O que existe no TigerJus e em que plano. A IA usa isso para orientar o aluno
 // para DENTRO da plataforma em vez de mandá-lo para sites externos.
 const CATALOGO = [
-  { recurso: 'Quiz OAB',            onde: 'menu Quiz',        planos: 'todos (cota diária no Gratuito/Start)' },
+  { recurso: 'Quiz OAB',            onde: 'menu Quiz',        planos: 'todos (Gratuito: 15 questões no total; Start: 50 por dia; Pro: 100 por dia; Elite: sem limite)' },
   { recurso: 'Simulados estilo OAB', onde: 'menu Simulados',  planos: 'completo do Start em diante; mini-simulado no Gratuito' },
   { recurso: 'Lei Seca',            onde: 'menu Lei Seca',    planos: 'todos' },
   { recurso: 'Disciplinas',         onde: 'menu Disciplinas', planos: 'todos' },
@@ -90,9 +90,10 @@ const CATALOGO = [
   { recurso: 'Resumos',             onde: 'menu Resumos',     planos: 'Start em diante' },
   { recurso: 'Índice Remissivo',    onde: 'menu Índice',      planos: 'Pro em diante' },
   { recurso: 'Trilhas de estudo',   onde: 'menu Trilhas',     planos: 'Pro em diante' },
-  { recurso: 'Radar OAB',           onde: 'menu Radar',       planos: 'Pro/Elite' },
+  { recurso: 'Radar OAB',           onde: 'menu Radar',       planos: 'Elite' },
   { recurso: 'Exportar PDF por disciplina', onde: 'Disciplinas → exportar PDF', planos: 'Pro em diante' },
-  { recurso: 'Ranking e Comunidade', onde: 'menus Ranking/Comunidade', planos: 'todos' },
+  { recurso: 'Ranking',             onde: 'menu Ranking',     planos: 'todos' },
+  { recurso: 'Comunidade',          onde: 'menu Comunidade',  planos: 'Pro em diante' },
 ]
 
 // ── FERRAMENTAS ───────────────────────────────────────────────────────────────
