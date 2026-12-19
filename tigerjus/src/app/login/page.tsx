@@ -35,6 +35,10 @@ function LoginForm() {
   const [loading, setLoading] = useState(false)
   const [erro, setErro] = useState('')
   const [sucesso, setSucesso] = useState('')
+  const [whats, setWhats] = useState('')
+  // Conta criada, mas e-mail ainda não confirmado: mostra o botão de reenviar o link.
+  const [semConfirmar, setSemConfirmar] = useState(false)
+  const [reenviando, setReenviando] = useState(false)
   const [resetEtapa, setResetEtapa] = useState<'email'|'codigo'>('email')
   const [codigo, setCodigo] = useState('')
   const [novaSenha, setNovaSenha] = useState('')
@@ -74,7 +78,8 @@ function LoginForm() {
     const { error } = await supabase.auth.signInWithPassword({ email, password: senha })
     if (error) {
       if (error.message.includes('Email not confirmed')) {
-        setErro('Confirme seu email antes de entrar. Verifique sua caixa de entrada.')
+        setSemConfirmar(true)
+        setErro('Falta confirmar seu e-mail. Abra a mensagem do TigerJus e clique no link. Olhe também o Spam e o Lixo Eletrônico.')
       } else if (error.message.includes('Invalid login credentials')) {
         setErro('Email ou senha incorretos.')
       } else {
@@ -87,15 +92,33 @@ function LoginForm() {
     setLoading(false)
   }
 
+  // Link de confirmação do e-mail: leva de volta ao checkout quando a pessoa veio comprar.
+  const urlConfirmacao = () => redirect
+    ? `${window.location.origin}/auth/callback?next=${encodeURIComponent(redirect)}`
+    : `${window.location.origin}/auth/callback`
+
+  const reenviarConfirmacao = async () => {
+    const para = email.trim().toLowerCase()
+    if (!para) { setErro('Digite seu e-mail para reenviar o link.'); return }
+    setReenviando(true); setErro('')
+    const { error } = await supabase.auth.resend({ type: 'signup', email: para, options: { emailRedirectTo: urlConfirmacao() } })
+    setReenviando(false)
+    if (error) { setErro('Não foi possível reenviar agora. Aguarde um minuto e tente de novo.'); return }
+    setSemConfirmar(false)
+    setSucesso(`✅ Enviamos um novo link para ${para}. Olhe também o Spam e o Lixo Eletrônico.`)
+  }
+
   const handleCadastro = async () => {
     if (!email || !senha || !nome) { setErro('Preencha todos os campos.'); return }
     if (!aceito) { setErro('Você precisa aceitar a Política de Privacidade para continuar.'); return }
     if (senha.length < 6) { setErro('Senha deve ter pelo menos 6 caracteres.'); return }
+    // WhatsApp é opcional; se vier, precisa ter DDD + número (aceita com ou sem +55).
+    let telefone = whats.replace(/\D/g, '')
+    if (telefone.length > 11 && telefone.startsWith('55')) telefone = telefone.slice(2)
+    if (telefone && (telefone.length < 10 || telefone.length > 11)) { setErro('WhatsApp inválido. Use DDD + número (ex.: 69999998888) ou deixe em branco.'); return }
     setLoading(true); setErro('')
 
-    const callbackUrl = redirect
-      ? `${window.location.origin}/auth/callback?next=${encodeURIComponent(redirect)}`
-      : `${window.location.origin}/auth/callback`
+    const callbackUrl = urlConfirmacao()
 
     // ── REFERRAL: inclui o ref_code nos metadados do usuário ──────────────
     // Prioriza o da URL; fallback para o que estava salvo no localStorage
@@ -108,6 +131,7 @@ function LoginForm() {
         data: {
           nome,
           ...(finalRefCode ? { ref_code: finalRefCode } : {}),
+          ...(telefone ? { telefone } : {}),
         },
         emailRedirectTo: callbackUrl,
       }
@@ -128,7 +152,8 @@ function LoginForm() {
       if (data.user.identities && data.user.identities.length === 0) {
         setErro('Este email já está cadastrado. Verifique sua caixa de entrada para confirmar.')
       } else if (!data.session) {
-        setSucesso('✅ Conta criada! Enviamos um link de confirmação para seu email. Verifique sua caixa de entrada e clique no link para ativar sua conta.')
+        setSucesso('✅ Conta criada! Enviamos um link de confirmação para seu email. Abra a mensagem e clique no link para ativar sua conta. Se não achar, olhe o Spam e o Lixo Eletrônico.')
+        setSemConfirmar(true)
       } else {
         // Cadastro com sessão imediata: limpa o ref do localStorage
         localStorage.removeItem('tj_ref')
@@ -248,6 +273,12 @@ function LoginForm() {
             </div>
           )}
 
+          {semConfirmar && mode !== 'reset' && (
+            <button type="button" onClick={reenviarConfirmacao} disabled={reenviando} className="btn-secondary" style={{width:'100%',fontSize:13,padding:13,marginBottom:20,cursor:reenviando?'default':'pointer',opacity:reenviando?0.6:1}}>
+              {reenviando ? '⏳ Enviando...' : '📩 Reenviar e-mail de confirmação'}
+            </button>
+          )}
+
           {mode === 'cadastro' && !sucesso && (
             <div style={{marginBottom:16}}>
               <label style={{fontSize:11,fontWeight:700,letterSpacing:'1.5px',textTransform:'uppercase',color:'var(--text-muted)',display:'block',marginBottom:8}}>Nome completo</label>
@@ -263,9 +294,17 @@ function LoginForm() {
               </div>
 
               {mode !== 'reset' && (
-                <div style={{marginBottom: mode === 'login' ? 16 : 24}}>
+                <div style={{marginBottom:16}}>
                   <label style={{fontSize:11,fontWeight:700,letterSpacing:'1.5px',textTransform:'uppercase',color:'var(--text-muted)',display:'block',marginBottom:8}}>Senha</label>
                   <input className="form-input" type="password" placeholder="••••••••" value={senha} onChange={e => setSenha(e.target.value)} onKeyDown={e => e.key==='Enter'&&handleSubmit()} />
+                </div>
+              )}
+
+              {mode === 'cadastro' && (
+                <div style={{marginBottom:24}}>
+                  <label style={{fontSize:11,fontWeight:700,letterSpacing:'1.5px',textTransform:'uppercase',color:'var(--text-muted)',display:'block',marginBottom:8}}>WhatsApp <span style={{textTransform:'none',letterSpacing:0,fontWeight:500}}>(opcional)</span></label>
+                  <input className="form-input" type="tel" inputMode="tel" autoComplete="tel-national" placeholder="DDD + número" maxLength={20} value={whats} onChange={e => setWhats(e.target.value)} onKeyDown={e => e.key==='Enter'&&handleSubmit()} />
+                  <div style={{fontSize:12,color:'var(--text-muted)',marginTop:6}}>Para te ajudar com o acesso e avisar sobre o seu plano.</div>
                 </div>
               )}
 
@@ -377,7 +416,7 @@ function LoginForm() {
             </>
           )}
 
-          {sucesso && mode === 'cadastro' && (
+          {sucesso && (mode === 'cadastro' || sucesso.includes('novo link')) && (
             <button
               className="btn-primary"
               style={{width:'100%',fontSize:15,padding:16}}

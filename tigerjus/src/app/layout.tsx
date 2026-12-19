@@ -29,7 +29,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: 'TigerJus — Estude como um Tigre',
     description: 'Plataforma jurídica com IA, gamificação e simulados no estilo OAB. Estude como um Tigre.',
-    url: 'https://tigerjus.com.br',
+    url: 'https://www.tigerjus.com.br',
     siteName: 'TigerJus',
     type: 'website',
     locale: 'pt_BR',
@@ -43,7 +43,8 @@ export const metadata: Metadata = {
   // App na tela inicial (iPhone/Android): abre em tela cheia, sem barra do navegador
   appleWebApp: { capable: true, title: 'TigerJus', statusBarStyle: 'black' },
   applicationName: 'TigerJus',
-  metadataBase: new URL('https://tigerjus.com.br'),
+  metadataBase: new URL('https://www.tigerjus.com.br'),
+  alternates: { canonical: './' },
 }
 
 export const viewport: Viewport = {

@@ -3562,6 +3562,15 @@ export default function TigerJusApp() {
             if(typeof window!=='undefined')localStorage.removeItem('tj_ref')
           }
         }
+        // WhatsApp informado no cadastro: copia para o perfil na primeira entrada
+        if(!data.telefone){
+          const{data:{user:u}}=await supabase.auth.getUser()
+          const tel=String(u?.user_metadata?.telefone||'')
+          if(/^[0-9]{10,11}$/.test(tel)){
+            const{error}=await supabase.from('profiles').update({telefone:tel}).eq('id',userId)
+            if(!error) (profileAtualizado as any).telefone=tel
+          }
+        }
         // Gera referral_code se ainda não existe
         if(!data.referral_code){
           const newCode='TJ-'+Math.random().toString(36).substring(2,10).toUpperCase()

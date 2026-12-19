@@ -28,8 +28,37 @@ const C = {
 
 const lblC: React.CSSProperties = { display: 'block', fontSize: 10, fontWeight: 700, letterSpacing: 1, textTransform: 'uppercase', color: '#666', marginBottom: 5 }
 const inpC: React.CSSProperties = { width: '100%', background: '#111', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 8, padding: '9px 11px', color: '#fff', fontSize: 13, outline: 'none' }
+const tit: React.CSSProperties = { fontSize: 12, fontWeight: 800, marginBottom: 12, textTransform: 'uppercase', letterSpacing: 1, color: '#ddd' }
+const th: React.CSSProperties = { padding: '4px 6px 8px', color: '#666', fontWeight: 700, fontSize: 10, textTransform: 'uppercase', letterSpacing: 1, whiteSpace: 'nowrap' }
+const tdN: React.CSSProperties = { padding: '8px 6px', color: '#999', textAlign: 'right' }
 const btnSec: React.CSSProperties = { fontSize: 11, fontWeight: 700, padding: '6px 11px', borderRadius: 7, cursor: 'pointer', border: '1px solid rgba(255,255,255,0.12)', background: 'transparent', color: '#999' }
 const btnAcao: React.CSSProperties = { background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 6, cursor: 'pointer', fontSize: 12, padding: '4px 7px', lineHeight: 1 }
+
+// Números do servidor (/api/admin/marketing): situação dos alunos, receita real, visitantes e e-mails
+type Resumo = {
+  alunos: number; pagantes: number; cortesias: number; gratuitos: number
+  situacao: Record<string, { situacao: string; ate: string | null }>
+  planos: { plano: string; pagantes: number; cortesias: number; total: number }[]
+  receitaMes: number; vendasMes: number; receitaMesAnterior: number; receitaPeriodo: number; vendasPeriodo: number; pixNaoPagos: number
+  visitantes: number; visitantesHoje: number; paginasVistas: number; medindoDesde: string | null
+  origens: { origem: string; visitantes: number; cadastros: number; checkout: number; pagou: number }[]
+  aparelhos: { nome: string; n: number }[]
+  paginas: { pagina: string; visitantes: number; vistas: number }[]
+  porDia: { dia: string; n: number }[]
+  emails: { chave: string; campanha: boolean; nome: string; quando: string; enviados: number; abertos: number; clicados: number }[]
+}
+const reais = (v: number) => 'R$ ' + Number(v || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+const PAGINA_NOME: Record<string, string> = { '/': 'Página inicial', '/login': 'Login / cadastro', '/checkout': 'Checkout', '/plataforma': 'Plataforma', '/dashboard': 'Plataforma (dashboard)', '/app': 'Instalar o app', '/termos': 'Termos', '/privacidade': 'Privacidade', '/assinatura': 'Regras da assinatura' }
+const SITUACAO: Record<string, { l: string; cor: string; bg: string }> = {
+  pagante: { l: 'Pagante', cor: '#34d399', bg: 'rgba(52,211,153,0.15)' },
+  cortesia: { l: 'Cortesia', cor: '#D4A843', bg: 'rgba(212,168,67,0.15)' },
+  gratuito: { l: 'Gratuito', cor: '#888', bg: 'rgba(255,255,255,0.06)' },
+}
+const LINKS_DIVULGACAO = [
+  { onde: 'Bio do Instagram', url: 'https://www.tigerjus.com.br/bio', origem: 'Instagram · bio' },
+  { onde: 'Stories do Instagram', url: 'https://www.tigerjus.com.br/stories', origem: 'Instagram · stories' },
+  { onde: 'WhatsApp', url: 'https://www.tigerjus.com.br/zap', origem: 'WhatsApp' },
+]
 
 type Tab = 'geral' | 'jornada' | 'acoes' | 'usuarios' | 'demografia' | 'retencao' | 'campanhas'
 
@@ -43,31 +72,39 @@ const TEMPLATES: Record<string, (i: any) => { assunto: string; corpo: string }> 
   }),
   lead_quente: (i) => ({
     assunto: `${primeiroNome(i.nome)}, ficou alguma dúvida sobre o plano?`,
-    corpo: `Oi ${primeiroNome(i.nome)}, tudo bem?\n\nVi que você deu uma olhada nos planos do TigerJus. Ficou alguma dúvida? Posso te explicar o que muda na prática.\n\nCom o plano pago você destrava mais questões por dia (o banco completo no Pro e no Elite), os simulados completos e, no Elite, a IA TigerJus — que é o que mais ajuda na reta final.\n\nQualquer dúvida, é só responder aqui.\n\nAbraço! 🐯`,
+    corpo: `Oi ${primeiroNome(i.nome)}, tudo bem?\n\nVi que você deu uma olhada nos planos do TigerJus. Ficou alguma dúvida? Posso te explicar o que muda na prática.\n\n${String(i.plano).toLowerCase() === 'pro' ? 'Subindo do Pro para o Elite você ganha a IA TigerJus, o Radar OAB e a Lei Seca de memorização.' : 'Com o plano pago você destrava mais questões por dia (o banco completo no Pro e no Elite), os simulados completos e, no Elite, a IA TigerJus.'}\n\nQualquer dúvida, é só responder aqui.\n\nAbraço! 🐯`,
+  }),
+  cadastro_travado: (i) => ({
+    assunto: `${primeiroNome(i.nome)}, falta só um passo para entrar no TigerJus`,
+    corpo: `Oi ${primeiroNome(i.nome)}, tudo bem?\n\nAqui é o pessoal do TigerJus. Vi que você criou a sua conta, mas o e-mail de confirmação ainda não foi aberto.\n\nEle pode ter caído no Spam ou no Lixo Eletrônico. Na tela de login também tem um botão para reenviar.\n\nSe não chegar, me responde aqui que eu resolvo com você. 🐯`,
+  }),
+  cortesia_sumida: (i) => ({
+    assunto: `${primeiroNome(i.nome)}, seu acesso ao TigerJus está liberado`,
+    corpo: `Oi ${primeiroNome(i.nome)}, tudo bem?\n\nAqui é o pessoal do TigerJus. Seu acesso ao plano ${String(i.plano || '').toUpperCase()} continua liberado, mas faz um tempo que você não entra.\n\nQue tal começar pela Questão do Dia? São 2 minutos. E se travou em alguma coisa, me conta que eu te ajudo.\n\nAbraço! 🐯`,
   }),
   power_free: (i) => ({
     assunto: `${primeiroNome(i.nome)}, você está estudando muito! 🔥`,
-    corpo: `Oi ${primeiroNome(i.nome)}, tudo bem?\n\nReparei que você tem usado bastante o TigerJus — parabéns pela constância, é isso que aprova!\n\nComo você já está usando bastante, acho que vale te contar: no plano pago você ganha mais questões por dia (o banco completo no Pro e no Elite), libera os simulados completos e, no Elite, a IA TigerJus.\n\nSe quiser, posso te explicar o que muda.\n\nBons estudos! 🐯`,
+    corpo: `Oi ${primeiroNome(i.nome)}, tudo bem?\n\nReparei que você tem usado bastante o TigerJus — parabéns pela constância, é isso que aprova!\n\n${String(i.plano).toLowerCase() === 'pro' ? 'Como você já está usando bastante, vale te contar: no Elite você ganha a IA TigerJus, o Radar OAB e a Lei Seca de memorização.' : 'Como você já está usando bastante, vale te contar: no plano pago você ganha mais questões por dia (o banco completo no Pro e no Elite), libera os simulados completos e, no Elite, a IA TigerJus.'}\n\nSe quiser, posso te explicar o que muda.\n\nBons estudos! 🐯`,
   }),
 }
 
-const TEMPLATES_CAMPANHA: { id: string; nome: string; assunto: string; corpo: string }[] = [
-  { id: 'motivacao', nome: '🔥 Motivação / constância',
+const TEMPLATES_CAMPANHA: { id: string; titulo: string; botao: [string, string]; nome: string; assunto: string; corpo: string }[] = [
+  { id: 'motivacao', titulo: 'Uma questão hoje já conta', botao: ['RESPONDER A QUESTÃO DO DIA', '/plataforma'], nome: '🔥 Motivação / constância',
     assunto: 'A aprovação é construída hoje, {nome}',
     corpo: 'Oi {nome}, tudo bem?\n\nUma verdade sobre a OAB: não é quem estuda 10 horas num dia que passa — é quem estuda 1 hora todo dia.\n\nSeparei um lembrete pra você: entra no TigerJus hoje e faz pelo menos a Questão do Dia. São 2 minutos. É assim que se constrói aprovação.\n\nVocê consegue. 🐯' },
-  { id: 'progresso', nome: '📈 Progresso / retomada',
+  { id: 'progresso', titulo: 'Continue de onde você parou', botao: ['CONTINUAR ESTUDANDO', '/plataforma'], nome: '📈 Progresso / retomada',
     assunto: '{nome}, seu histórico no TigerJus está te esperando',
     corpo: 'Oi {nome}!\n\nVocê já começou sua caminhada no TigerJus — e cada questão que você respondeu ficou salva no seu progresso.\n\nQue tal continuar de onde parou? Seu ranking e seu XP continuam lá, prontos pra crescer.\n\nBora? 🐯' },
-  { id: 'novidade', nome: '🆕 Novidade / feature',
+  { id: 'novidade', titulo: 'Conheça o Simuladão Tiger', botao: ['FAZER O SIMULADÃO', '/plataforma'], nome: '🆕 Novidade / feature',
     assunto: 'Novidade no TigerJus, {nome} 🐯',
     corpo: 'Oi {nome}!\n\nTemos novidade no TigerJus: o SIMULADÃO TIGER — uma prova inédita com as 80 questões dos temas que MAIS CAEM na OAB, montadas a partir de todas as provas anteriores.\n\nÉ o treino mais parecido com a prova real que você vai encontrar.\n\nEntra lá e testa! 🐯' },
-  { id: 'reta_final', nome: '⏰ Reta final / urgência',
+  { id: 'reta_final', titulo: 'O exame está chegando', botao: ['ESTUDAR AGORA', '/plataforma'], nome: '⏰ Reta final / urgência',
     assunto: '{nome}, o exame está chegando',
-    corpo: 'Oi {nome}, tudo bem?\n\nO próximo Exame da OAB está se aproximando — e a diferença entre passar e repetir costuma estar nas últimas semanas de preparação.\n\nNo TigerJus você tem o Radar OAB (os temas com maior chance de cair) e os simulados completos pra treinar no ritmo da prova.\n\nVamos com tudo? 🐯' },
-  { id: 'upgrade', nome: '🚀 Oferta / upgrade',
+    corpo: 'Oi {nome}, tudo bem?\n\nO próximo Exame da OAB está se aproximando — e a diferença entre passar e repetir costuma estar nas últimas semanas de preparação.\n\nNo TigerJus você tem o Radar OAB (os temas que mais apareceram nas provas anteriores) e os simulados completos pra treinar no ritmo da prova.\n\nVamos com tudo? 🐯' },
+  { id: 'upgrade', titulo: 'Destrave tudo no TigerJus', botao: ['CONHECER O ELITE', '/checkout?plan=elite&ciclo=mensal'], nome: '🚀 Oferta / upgrade',
     assunto: '{nome}, destrave tudo no TigerJus',
     corpo: 'Oi {nome}, tudo bem?\n\nVi que você está usando o TigerJus — que bom!\n\nSe quiser ir além, nos planos pagos você libera: mais questões por dia (o banco completo no Pro e no Elite), simulados completos e, no Elite, a IA TigerJus e o Radar OAB.\n\nQualquer dúvida sobre os planos, é só responder aqui que eu te explico.\n\nAbraço! 🐯' },
-  { id: 'comunidade', nome: '💬 Chamar pra Comunidade',
+  { id: 'comunidade', titulo: 'Estude junto com outros alunos', botao: ['ENTRAR NA COMUNIDADE', '/plataforma'], nome: '💬 Chamar pra Comunidade',
     assunto: '{nome}, vem trocar ideia com a gente',
     corpo: 'Oi {nome}!\n\nVocê sabia que o TigerJus tem uma Comunidade onde os alunos trocam dúvidas e dicas em tempo real?\n\nÉ um espaço pra não estudar sozinho — tirar dúvida de matéria, compartilhar estratégia, se motivar junto.\n\nTe espero lá! 🐯' },
 ]
@@ -99,7 +136,7 @@ async function copiar(txt: string) {
 // ── Agora: alunos online (últimos 2 min) + ativos hoje + atalho para visitantes do site ──
 const VERCEL_ANALYTICS_URL = 'https://vercel.com/tiger-jus-projects/tigerjus/analytics'
 
-function PainelAgora() {
+function PainelAgora({ mk }: { mk: Resumo | null }) {
   const [d, setD] = useState<{ online: number; ativosHoje: number; alunosOnline: { nome: string; plano: string | null; aba: string | null }[]; atualizadoEm: string } | null>(null)
   const [erro, setErro] = useState('')
   useEffect(() => {
@@ -143,12 +180,9 @@ function PainelAgora() {
         <div style={{ fontSize: 11, color: C.muted }}>abriram a plataforma desde 0h (horário de Rondônia)</div>
       </div>
       <div style={{ ...C.card, borderColor: 'rgba(212,168,67,0.25)' }}>
-        <div style={{ fontSize: 11, fontWeight: 800, letterSpacing: 1, textTransform: 'uppercase', color: '#ddd' }}>Visitantes do site (sem login)</div>
-        <div style={{ fontSize: 12, color: '#aaa', lineHeight: 1.5, margin: '8px 0 12px' }}>Visitas, páginas mais vistas, origem (Instagram, Google, WhatsApp), cidade e aparelho ficam no painel da Vercel.</div>
-        <a href={VERCEL_ANALYTICS_URL} target="_blank" rel="noopener noreferrer"
-          style={{ display: 'inline-block', fontSize: 12, fontWeight: 800, padding: '8px 14px', borderRadius: 8, background: C.gold, color: '#111', textDecoration: 'none' }}>
-          Abrir visitantes do site ↗
-        </a>
+        <div style={{ fontSize: 11, fontWeight: 800, letterSpacing: 1, textTransform: 'uppercase', color: '#ddd' }}>Visitantes do site hoje</div>
+        <div style={{ fontSize: 34, fontWeight: 900, color: C.gold, margin: '6px 0 2px' }}>{mk ? mk.visitantesHoje : '…'}</div>
+        <div style={{ fontSize: 11, color: C.muted }}>{mk ? `${mk.visitantes} no período · ${mk.paginasVistas} páginas vistas` : 'com e sem login'} · <a href={VERCEL_ANALYTICS_URL} target="_blank" rel="noopener noreferrer" style={{ color: C.muted }}>ver na Vercel ↗</a></div>
       </div>
     </div>
   )
@@ -257,7 +291,6 @@ export default function AdminAnalytics() {
   const [acoes, setAcoes] = useState<any[]>([])
   const [users, setUsers] = useState<any[]>([])
   const [demo, setDemo] = useState<any[]>([])
-  const [receita, setReceita] = useState<any[]>([])
   const [retencao, setRetencao] = useState<any[]>([])
   const [indicadores, setIndicadores] = useState<any[]>([])
   const [busca, setBusca] = useState('')
@@ -281,6 +314,15 @@ export default function AdminAnalytics() {
   const [assunto, setAssunto] = useState(TEMPLATES_CAMPANHA[0].assunto)
   const [corpo, setCorpo] = useState(TEMPLATES_CAMPANHA[0].corpo)
   const [filtros, setFiltros] = useState<any[]>([])
+  const [mk, setMk] = useState<Resumo | null>(null)
+  const [erroMk, setErroMk] = useState('')
+  const [fSituacao, setFSituacao] = useState('')
+  const [titulo, setTitulo] = useState(TEMPLATES_CAMPANHA[0].titulo)
+  const [botaoTexto, setBotaoTexto] = useState(TEMPLATES_CAMPANHA[0].botao[0])
+  const [botaoUrl, setBotaoUrl] = useState(TEMPLATES_CAMPANHA[0].botao[1])
+  const [fora, setFora] = useState<string[]>([])           // alunos desmarcados no envio
+  const [lote, setLote] = useState<{ feitos: number; total: number } | null>(null)
+  const [avisoLote, setAvisoLote] = useState<{ ok: boolean; texto: string } | null>(null)
   const [load, setLoad] = useState(true)
 
   useEffect(() => {
@@ -288,14 +330,13 @@ export default function AdminAnalytics() {
     setLoad(true)
     ;(async () => {
       try {
-        const [a, f, t, ac, us, dm, rc, rt, ind, fl] = await Promise.all([
+        const [a, f, t, ac, us, dm, rt, ind, fl] = await Promise.all([
           supabase.rpc('admin_abas_top', { dias }),
           supabase.rpc('admin_funil', { dias }),
           supabase.rpc('admin_tempo_dia', { dias: Math.min(dias, 30) }),
           supabase.rpc('admin_listas_acao'),
           supabase.rpc('admin_usuarios'),
           supabase.rpc('admin_demografia'),
-          supabase.rpc('admin_receita'),
           supabase.rpc('admin_retencao'),
           supabase.rpc('admin_indicadores_top'),
           supabase.rpc('admin_filtros_disponiveis'),
@@ -307,7 +348,6 @@ export default function AdminAnalytics() {
         setAcoes((ac.data as any[]) || [])
         setUsers((us.data as any[]) || [])
         setDemo((dm.data as any[]) || [])
-        setReceita((rc.data as any[]) || [])
         setRetencao((rt.data as any[]) || [])
         setIndicadores((ind.data as any[]) || [])
         setFiltros((fl.data as any[]) || [])
@@ -316,6 +356,23 @@ export default function AdminAnalytics() {
     return () => { vivo = false }
   }, [dias, recarregar])
 
+  useEffect(() => {
+    let vivo = true
+    ;(async () => {
+      try {
+        const { data: { session } } = await supabase.auth.getSession()
+        const res = await fetch(`/api/admin/marketing?dias=${dias}`, { headers: { Authorization: `Bearer ${session?.access_token ?? ''}` }, cache: 'no-store' })
+        const j = await res.json()
+        if (!vivo) return
+        if (!res.ok) { setErroMk(j.error || 'Falha ao carregar receita e visitantes.'); return }
+        setErroMk(''); setMk(j)
+      } catch { if (vivo) setErroMk('Falha ao carregar receita e visitantes.') }
+    })()
+    return () => { vivo = false }
+  }, [dias, recarregar])
+
+  const travados = acoes.filter(a => a.tipo === 'cadastro_travado')
+  const cortesiasSumidas = acoes.filter(a => a.tipo === 'cortesia_sumida')
   const leads = acoes.filter(a => a.tipo === 'lead_quente')
   const churn = acoes.filter(a => a.tipo === 'churn_risco')
   const power = acoes.filter(a => a.tipo === 'power_free')
@@ -389,20 +446,66 @@ export default function AdminAnalytics() {
         p_inativo_max: null,
         p_so_whatsapp: fSoWhats,
       })
-      setSegmento((data as any[]) || [])
+      setSegmento(((data as any[]) || []).filter(u => !fSituacao || mk?.situacao[u.id]?.situacao === fSituacao))
+      setFora([]); setAvisoLote(null)
     } catch { setSegmento([]) }
     finally { setBuscandoSeg(false) }
+  }
+
+  const destinatarios = segmento.filter(u => u.email && !u.descadastrado && !fora.includes(u.id))
+
+  async function chamarCampanha(corpoReq: Record<string, unknown>) {
+    const { data: { session } } = await supabase.auth.getSession()
+    const res = await fetch('/api/admin/campanha', {
+      method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session?.access_token ?? ''}` },
+      body: JSON.stringify({ assunto, titulo, corpo, botaoTexto, botaoUrl, ...corpoReq }),
+    })
+    const j = await res.json().catch(() => ({}))
+    if (!res.ok) throw new Error(j.error || 'Falha no envio.')
+    return j
+  }
+
+  async function enviarPreviaCampanha() {
+    if (lote) return
+    setAvisoLote(null); setLote({ feitos: 0, total: 1 })
+    try { const j = await chamarCampanha({ acao: 'previa' }); setAvisoLote({ ok: true, texto: `Prévia enviada para ${j.para}.` }) }
+    catch (e) { setAvisoLote({ ok: false, texto: e instanceof Error ? e.message : 'Falha no envio.' }) }
+    finally { setLote(null) }
+  }
+
+  async function enviarCampanhaEmLote() {
+    if (lote || destinatarios.length === 0) return
+    const n = destinatarios.length
+    if (!window.confirm(`Enviar "${assunto.replace(/,?\s*\{nome\},?\s*/g, ' ').trim()}" para ${n} aluno${n === 1 ? '' : 's'} agora?\n\nDepois de enviado não dá para desfazer.`)) return
+    const campanha = `campanha_${tplId}_${Date.now().toString(36)}`
+    const soma = { enviados: 0, descadastrados: 0, erros: 0 }
+    let feitos = 0, limite = false, falha = '', ultimoErro = ''
+    setAvisoLote(null); setLote({ feitos: 0, total: n })
+    for (let i = 0; i < n && !limite && !falha; i += 10) {
+      const ids = destinatarios.slice(i, i + 10).map(u => u.id)
+      try {
+        const j = await chamarCampanha({ acao: 'enviar', campanha, ids })
+        soma.enviados += j.enviados; soma.descadastrados += j.descadastrados; soma.erros += j.erros
+        limite = !!j.limite; ultimoErro = j.ultimoErro || ultimoErro
+        feitos += ids.length; setLote({ feitos, total: n })
+      } catch (e) { falha = e instanceof Error ? e.message : 'Falha no envio.' }
+    }
+    if (soma.enviados) { try { await chamarCampanha({ acao: 'finalizar', campanha }) } catch { /* o resumo não muda o que já foi enviado */ } }
+    const partes = [`${soma.enviados} enviado${soma.enviados === 1 ? '' : 's'}`]
+    if (soma.descadastrados) partes.push(`${soma.descadastrados} não quer${soma.descadastrados === 1 ? '' : 'em'} receber e-mails`)
+    if (soma.erros) partes.push(`${soma.erros} com erro${ultimoErro ? ` (${ultimoErro})` : ''}`)
+    if (limite) partes.push('parou no limite diário de envios; o restante fica para amanhã')
+    if (falha) partes.push(`parou: ${falha}`)
+    setAvisoLote({ ok: !falha && !soma.erros && !limite, texto: partes.join(' · ') })
+    setLote(null); setRecarregar(x => x + 1)
   }
 
   function escolherTpl(id: string) {
     const t = TEMPLATES_CAMPANHA.find(x => x.id === id)
     if (!t) return
-    setTplId(id); setAssunto(t.assunto); setCorpo(t.corpo)
+    setTplId(id); setAssunto(t.assunto); setCorpo(t.corpo); setTitulo(t.titulo); setBotaoTexto(t.botao[0]); setBotaoUrl(t.botao[1])
   }
 
-  function enviarEmailCampanha(u: any) {
-    window.open(`mailto:${encodeURIComponent(u.email || '')}?subject=${encodeURIComponent(aplicar(assunto, u))}&body=${encodeURIComponent(aplicar(corpo, u))}`, '_blank')
-  }
   function enviarWhatsCampanha(u: any) {
     const tel = soDigitos(u.telefone)
     const txt = aplicar(corpo, u)
@@ -436,7 +539,7 @@ export default function AdminAnalytics() {
   const TABS: { k: Tab; l: string; n?: number }[] = [
     { k: 'geral', l: '📈 Visão Geral' },
     { k: 'jornada', l: '🧭 Jornada' },
-    { k: 'acoes', l: '🔥 Ações', n: leads.length + churn.length },
+    { k: 'acoes', l: '🔥 Ações', n: leads.length + travados.length + churn.length },
     { k: 'usuarios', l: '👥 Usuários', n: users.length },
     { k: 'demografia', l: '🗺️ Demografia' },
     { k: 'retencao', l: '💰 Receita & Retenção' },
@@ -533,17 +636,18 @@ export default function AdminAnalytics() {
           {tab === 'jornada' && <JornadaVisitantes dias={dias} />}
           {tab === 'geral' && (
             <>
-              <PainelAgora />
+              <PainelAgora mk={mk} />
+              {erroMk && <div style={{ ...C.card, color: C.red, fontSize: 12 }}>{erroMk}</div>}
               <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
-                {kpi('Acessos', fmt(totalAcessos), 'telas abertas', C.gold)}
-                {kpi('Ativos', fmt(ativos), `de ${fmt(cadastrados)} cadastrados`, C.blue)}
-                {kpi('Conversão', conv.toFixed(1) + '%', `${fmt(pagantes)} pagantes`, C.green)}
-                {kpi('Engajamento', Math.round(minutos) + ' min', 'tempo no app', C.purple)}
-                {kpi('Leads quentes', String(leads.length), 'clicaram upgrade', C.pink)}
+                {kpi('Receita do mês', mk ? reais(mk.receitaMes) : '…', mk ? `${mk.vendasMes} venda${mk.vendasMes === 1 ? '' : 's'} · mês anterior ${reais(mk.receitaMesAnterior)}` : 'pagamentos confirmados', C.green)}
+                {kpi('Pagantes', fmt(pagantes), `${conv.toFixed(1).replace('.', ',')}% de ${fmt(cadastrados)} alunos`, C.green)}
+                {kpi('Cortesias', mk ? String(mk.cortesias) : '…', 'plano liberado sem pagar', C.gold)}
+                {kpi('Ativos', fmt(ativos), `de ${fmt(cadastrados)} alunos`, C.blue)}
+                {kpi('Leads quentes', String(leads.length), 'abriram os planos', C.pink)}
                 {kpi('Risco de churn', String(churn.length), 'pagantes sumidos', C.red)}
               </div>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(320px,1fr))', gap: 16 }}>
-                {barras('Abas mais acessadas', abas.map(a => ({ nome: labelAba(a.aba), a: Number(a.acessos) })), `linear-gradient(90deg,${C.gold},#E8621A)`)}
+                {barras(`Abas mais acessadas · ${fmt(totalAcessos)} acessos`, abas.map(a => ({ nome: labelAba(a.aba), a: Number(a.acessos) })), `linear-gradient(90deg,${C.gold},#E8621A)`)}
                 <div style={C.card}>
                   <div style={{ fontSize: 12, fontWeight: 800, marginBottom: 14, textTransform: 'uppercase', letterSpacing: 1, color: '#ddd' }}>Funil de conversão</div>
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
@@ -566,8 +670,35 @@ export default function AdminAnalytics() {
                   </div>
                 </div>
               </div>
+              {mk && (
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(min(100%,440px),1fr))', gap: 16 }}>
+                  <div style={C.card}>
+                    <div style={tit}>De onde vêm os visitantes</div>
+                    <div style={{ overflowX: 'auto' }}>
+                      <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12 }}>
+                        <thead><tr>{['Origem', 'Visitantes', 'Cadastros', 'Checkout', 'Pagou'].map((h, i) => <th key={h} style={{ ...th, textAlign: i ? 'right' : 'left' }}>{h}</th>)}</tr></thead>
+                        <tbody>
+                          {mk.origens.map(o => (
+                            <tr key={o.origem} style={{ borderTop: '1px solid rgba(255,255,255,0.05)' }}>
+                              <td style={{ padding: '8px 6px', color: '#ddd', fontWeight: 600 }}>{o.origem}</td>
+                              <td style={tdN}>{o.visitantes}</td><td style={tdN}>{o.cadastros}</td><td style={tdN}>{o.checkout}</td>
+                              <td style={{ ...tdN, color: o.pagou ? C.green : '#999' }}>{o.pagou}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                    <div style={{ fontSize: 11, color: C.muted, marginTop: 10, lineHeight: 1.5 }}>
+                      Para reduzir o “Direto”, divulgue com os links marcados da aba Campanhas.{mk.medindoDesde ? ` Medindo desde ${quandoBR(mk.medindoDesde)}.` : ''}
+                    </div>
+                  </div>
+                  {barras('Visitantes por dia', mk.porDia.slice(-10).map(x => ({ nome: `${x.dia.slice(8, 10)}/${x.dia.slice(5, 7)}`, a: x.n })), C.gold)}
+                  {barras('Páginas mais visitadas', mk.paginas.map(x => ({ nome: PAGINA_NOME[x.pagina] || x.pagina, a: x.visitantes })), C.blue, ' visitantes')}
+                  {barras('Aparelho', mk.aparelhos.map(x => ({ nome: x.nome, a: x.n })), C.purple, ' visitantes')}
+                </div>
+              )}
               <div style={C.card}>
-                <div style={{ fontSize: 12, fontWeight: 800, marginBottom: 14, textTransform: 'uppercase', letterSpacing: 1, color: '#ddd' }}>Engajamento por dia <span style={{ color: C.muted, fontWeight: 400 }}>(minutos)</span></div>
+                <div style={{ fontSize: 12, fontWeight: 800, marginBottom: 14, textTransform: 'uppercase', letterSpacing: 1, color: '#ddd' }}>Engajamento por dia <span style={{ color: C.muted, fontWeight: 400 }}>({Math.round(minutos)} minutos no total)</span></div>
                 {tempo.length === 0 ? <div style={{ fontSize: 12, color: '#444' }}>Sem dados ainda.</div> : (
                   <div style={{ display: 'flex', alignItems: 'flex-end', gap: 5, height: 130 }}>
                     {tempo.map((t, i) => (
@@ -584,9 +715,11 @@ export default function AdminAnalytics() {
 
           {tab === 'acoes' && (
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(310px,1fr))', gap: 16 }}>
-              {listaAcao('🔥 Leads quentes', 'Clicaram em upgrade e ainda NÃO pagaram. Fale com eles hoje.', leads, C.pink, i => `${i.valor}x`)}
-              {listaAcao('⚠️ Risco de churn', 'Pagantes que sumiram há 7+ dias. Traga de volta.', churn, C.red, i => `${i.valor}d sem entrar`)}
-              {listaAcao('⭐ Power users grátis', 'Usam muito, não pagam. Candidatos naturais a Pro.', power, C.blue, i => `${i.valor} acessos`)}
+              {listaAcao('🔥 Leads quentes', 'Abriram os planos, foram ao checkout ou geraram Pix e ainda não compraram. Inclui quem está no Start ou no Pro e pode subir.', leads, C.pink, i => `${i.sinal} · ${i.valor}x`)}
+              {listaAcao('🚪 Não conseguiram entrar', 'Criaram a conta, mas não confirmaram o e-mail. Peça para olharem o Spam.', travados, '#fb923c', i => Number(i.valor) === 0 ? 'hoje' : `há ${i.valor}d`)}
+              {listaAcao('⭐ Usam muito e não pagam', 'Gratuitos e cortesias com 10 ou mais acessos em 30 dias. Os melhores para uma oferta.', power, C.blue, i => `${i.valor} acessos`)}
+              {listaAcao('🎁 Cortesias paradas', 'Têm plano liberado e não entram há mais de 7 dias.', cortesiasSumidas, C.gold, i => `${i.valor}d sem entrar`)}
+              {listaAcao('⚠️ Risco de churn', 'Pagantes que não entram há mais de 7 dias. Traga de volta.', churn, C.red, i => `${i.valor}d sem entrar`)}
             </div>
           )}
 
@@ -601,7 +734,7 @@ export default function AdminAnalytics() {
                 <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12 }}>
                   <thead>
                     <tr style={{ position: 'sticky', top: 0, background: '#1a1a1a' }}>
-                      {['Nome', 'E-mail', 'WhatsApp', 'Plano', 'Cidade/UF', 'Faculdade', 'Per.', 'XP', 'Inativo', 'Acessos', ''].map(h => (
+                      {['Nome', 'E-mail', 'WhatsApp', 'Plano', 'Situação', 'Cidade/UF', 'Faculdade', 'Per.', 'XP', 'Inativo', 'Acessos', ''].map(h => (
                         <th key={h} style={{ textAlign: 'left', padding: '9px 8px', color: C.muted, fontWeight: 700, fontSize: 10, textTransform: 'uppercase', letterSpacing: 1, borderBottom: '1px solid rgba(255,255,255,0.08)', whiteSpace: 'nowrap' }}>{h}</th>
                       ))}
                     </tr>
@@ -609,13 +742,16 @@ export default function AdminAnalytics() {
                   <tbody>
                     {usersFiltrados.map((u, i) => {
                       const inat = Number(u.dias_inativo)
-                      const pago = ['pro', 'elite'].includes(String(u.plano).toLowerCase())
+                      const sit = mk?.situacao[u.id]
+                      const st = SITUACAO[sit?.situacao || '']
+                      const pago = sit?.situacao === 'pagante'
                       return (
                         <tr key={i} style={{ borderBottom: '1px solid rgba(255,255,255,0.04)' }}>
                           <td style={{ padding: '9px 8px', color: '#eee', fontWeight: 600, whiteSpace: 'nowrap' }}>{u.nome || '—'}</td>
                           <td style={{ padding: '9px 8px', color: '#999' }}>{u.email || '—'}</td>
                           <td style={{ padding: '9px 8px', color: u.telefone ? '#34d399' : '#555' }}>{u.telefone || '—'}</td>
                           <td style={{ padding: '9px 8px' }}><span style={{ fontSize: 10, fontWeight: 800, padding: '2px 8px', borderRadius: 100, background: pago ? 'rgba(52,211,153,0.15)' : 'rgba(255,255,255,0.06)', color: pago ? C.green : '#888', textTransform: 'uppercase' }}>{u.plano}</span></td>
+                          <td style={{ padding: '9px 8px', whiteSpace: 'nowrap' }}>{st ? <span title={sit?.ate ? `Pago até ${quandoBR(sit.ate)}` : undefined} style={{ fontSize: 10, fontWeight: 800, padding: '2px 8px', borderRadius: 100, background: st.bg, color: st.cor }}>{st.l}</span> : '—'}</td>
                           <td style={{ padding: '9px 8px', color: '#999', whiteSpace: 'nowrap' }}>{u.cidade ? `${u.cidade}/${u.uf || ''}` : '—'}</td>
                           <td style={{ padding: '9px 8px', color: '#999', maxWidth: 150, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{u.faculdade || '—'}</td>
                           <td style={{ padding: '9px 8px', color: '#999' }}>{u.periodo || '—'}</td>
@@ -652,7 +788,22 @@ export default function AdminAnalytics() {
           {tab === 'retencao' && (
             <>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(300px,1fr))', gap: 16 }}>
-                {barras('Mix de planos', receita.map(r => ({ nome: String(r.plano).toUpperCase(), a: Number(r.usuarios) })), C.green, ' users')}
+                <div style={C.card}>
+                  <div style={tit}>Receita real</div>
+                  {[['Este mês', mk ? `${reais(mk.receitaMes)} · ${mk.vendasMes} venda${mk.vendasMes === 1 ? '' : 's'}` : '…'], ['Mês anterior', mk ? reais(mk.receitaMesAnterior) : '…'], [`Últimos ${dias} dias`, mk ? `${reais(mk.receitaPeriodo)} · ${mk.vendasPeriodo} venda${mk.vendasPeriodo === 1 ? '' : 's'}` : '…'], ['Pix gerados e não pagos', mk ? String(mk.pixNaoPagos) : '…']].map(([a, b]) => (
+                    <div key={a} style={{ display: 'flex', justifyContent: 'space-between', gap: 10, fontSize: 13, padding: '9px 0', borderTop: '1px solid rgba(255,255,255,0.05)' }}><span style={{ color: '#999' }}>{a}</span><b style={{ color: '#eee' }}>{b}</b></div>
+                  ))}
+                  <div style={{ fontSize: 11, color: C.muted, marginTop: 8 }}>Só pagamentos confirmados de alunos. Contas admin e créditos de indicação não entram.</div>
+                </div>
+                <div style={C.card}>
+                  <div style={tit}>Planos: quem paga e quem é cortesia</div>
+                  <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12 }}>
+                    <thead><tr>{['Plano', 'Pagantes', 'Cortesias', 'Total'].map((h, i) => <th key={h} style={{ ...th, textAlign: i ? 'right' : 'left' }}>{h}</th>)}</tr></thead>
+                    <tbody>{(mk?.planos || []).map(x => (
+                      <tr key={x.plano} style={{ borderTop: '1px solid rgba(255,255,255,0.05)' }}><td style={{ padding: '8px 6px', color: '#ddd', fontWeight: 700, textTransform: 'uppercase' }}>{x.plano}</td><td style={{ ...tdN, color: x.pagantes ? C.green : '#999' }}>{x.pagantes}</td><td style={tdN}>{x.cortesias}</td><td style={tdN}>{x.total}</td></tr>
+                    ))}</tbody>
+                  </table>
+                </div>
                 <div style={C.card}>
                   <div style={{ fontSize: 12, fontWeight: 800, marginBottom: 6, textTransform: 'uppercase', letterSpacing: 1, color: '#ddd' }}>Retenção</div>
                   <div style={{ fontSize: 11, color: C.muted, marginBottom: 14 }}>Dos que se cadastraram, quantos voltaram depois de 1, 7 e 30 dias.</div>
@@ -700,6 +851,14 @@ export default function AdminAnalytics() {
                 <div style={C.card}>
                   <div style={{ fontSize: 13, fontWeight: 800, color: '#fff', marginBottom: 3 }}>1. Escolha o público</div>
                   <div style={{ fontSize: 11, color: C.muted, marginBottom: 14 }}>Combine os filtros. Vazio = todos.</div>
+
+                  <label style={lblC}>Situação</label>
+                  <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 12 }}>
+                    {[['', 'Todos'], ['cortesia', 'Cortesias'], ['gratuito', 'Gratuitos'], ['pagante', 'Pagantes']].map(([k, l]) => (
+                      <button key={k} onClick={() => setFSituacao(k)} disabled={!!k && !mk}
+                        style={{ fontSize: 11, fontWeight: 700, padding: '5px 11px', borderRadius: 100, cursor: 'pointer', border: '1px solid ' + (fSituacao === k ? C.gold : 'rgba(255,255,255,0.12)'), background: fSituacao === k ? 'rgba(212,168,67,0.15)' : 'transparent', color: fSituacao === k ? C.gold : '#888' }}>{l}</button>
+                    ))}
+                  </div>
 
                   <label style={lblC}>Planos</label>
                   <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 12 }}>
@@ -765,9 +924,16 @@ export default function AdminAnalytics() {
                   <label style={lblC}>Assunto (e-mail)</label>
                   <input value={assunto} onChange={e => setAssunto(e.target.value)} style={{ ...inpC, marginBottom: 12 }} />
 
+                  <label style={lblC}>Título dentro do e-mail</label>
+                  <input value={titulo} onChange={e => setTitulo(e.target.value)} style={{ ...inpC, marginBottom: 12 }} />
+
                   <label style={lblC}>Mensagem</label>
                   <textarea value={corpo} onChange={e => setCorpo(e.target.value)} rows={9}
                     style={{ ...inpC, resize: 'vertical', lineHeight: 1.6, fontFamily: 'inherit' }} />
+                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, marginTop: 12 }}>
+                    <div><label style={lblC}>Texto do botão</label><input value={botaoTexto} onChange={e => setBotaoTexto(e.target.value)} style={inpC} /></div>
+                    <div><label style={lblC}>Link do botão</label><input value={botaoUrl} onChange={e => setBotaoUrl(e.target.value)} style={inpC} /></div>
+                  </div>
                 </div>
               </div>
 
@@ -786,21 +952,33 @@ export default function AdminAnalytics() {
                 <div style={{ fontSize: 11, color: C.muted, marginBottom: 14 }}>
                   {segmento.length === 0
                     ? 'Escolha o público acima e clique em "Ver público".'
-                    : `${segmento.length} pessoa(s) no segmento. Envie individualmente (mensagem já personalizada) ou copie a lista para disparo em massa.`}
+                    : `${segmento.length} pessoa(s) no segmento. Desmarque quem não deve receber.`}
                 </div>
+
+                {segmento.length > 0 && (
+                  <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center', marginBottom: 14 }}>
+                    <button onClick={enviarPreviaCampanha} disabled={!!lote} style={{ ...btnSec, padding: '10px 16px', fontSize: 12 }}>👁 Enviar prévia para mim</button>
+                    <button onClick={enviarCampanhaEmLote} disabled={!!lote || destinatarios.length === 0}
+                      style={{ background: C.gold, color: '#111', border: 'none', borderRadius: 8, padding: '10px 18px', fontSize: 13, fontWeight: 800, cursor: lote ? 'wait' : 'pointer', opacity: lote || destinatarios.length === 0 ? 0.6 : 1 }}>
+                      {lote ? `Enviando… ${lote.feitos} de ${lote.total}` : `🚀 Enviar e-mail para ${destinatarios.length}`}
+                    </button>
+                    {lote && <span style={{ fontSize: 11, color: C.muted }}>Não feche esta página até terminar.</span>}
+                  </div>
+                )}
+                {avisoLote && <div role="status" style={{ marginBottom: 14, fontSize: 12, borderRadius: 8, padding: '10px 12px', color: avisoLote.ok ? C.green : '#fb923c', background: avisoLote.ok ? 'rgba(52,211,153,0.08)' : 'rgba(251,146,60,0.08)', border: `1px solid ${avisoLote.ok ? 'rgba(52,211,153,0.25)' : 'rgba(251,146,60,0.25)'}` }}>{avisoLote.texto}</div>}
 
                 {segmento.length > 0 && (
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 8, maxHeight: 420, overflowY: 'auto' }}>
                     {segmento.map((u, k) => (
                       <div key={k} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, padding: '9px 12px', background: 'rgba(255,255,255,0.03)', borderRadius: 8, borderLeft: `3px solid ${C.gold}` }}>
-                        <div style={{ minWidth: 0 }}>
+                        <input type="checkbox" aria-label={`Enviar para ${u.nome || u.email}`} checked={!fora.includes(u.id)} onChange={e => setFora(f => e.target.checked ? f.filter(x => x !== u.id) : [...f, u.id])} style={{ flexShrink: 0 }} />
+                        <div style={{ minWidth: 0, flex: 1 }}>
                           <div style={{ fontSize: 13, fontWeight: 700, color: '#eee', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{u.nome || '—'}</div>
                           <div style={{ fontSize: 11, color: C.muted, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                             {u.email}{u.telefone ? ` · 📱 ${u.telefone}` : ''} · <span style={{ textTransform: 'uppercase' }}>{u.plano}</span>{u.uf ? ` · ${u.uf}` : ''}{Number(u.dias_inativo) >= 7 ? ` · ${u.dias_inativo}d inativo` : ''}
                           </div>
                         </div>
                         <div style={{ display: 'flex', gap: 7, flexShrink: 0 }}>
-                          <button onClick={() => enviarEmailCampanha(u)} title="Enviar e-mail" style={btnAcao}>📧</button>
                           <button onClick={() => enviarWhatsCampanha(u)} title={u.telefone ? `WhatsApp: ${u.telefone}` : 'Sem WhatsApp — copia a mensagem'} style={{ ...btnAcao, opacity: u.telefone ? 1 : 0.4 }}>💬</button>
                           <button onClick={() => copiar(aplicar(corpo, u))} title="Copiar mensagem personalizada" style={btnAcao}>📋</button>
                         </div>
@@ -810,7 +988,46 @@ export default function AdminAnalytics() {
                 )}
 
                 <div style={{ marginTop: 14, fontSize: 11, color: C.muted, background: 'rgba(212,168,67,0.06)', border: '1px solid rgba(212,168,67,0.15)', borderRadius: 8, padding: '9px 12px' }}>
-                  💡 Para disparo automático em massa (e medir aberturas/cliques), é preciso conectar um serviço de e-mail.
+                  💡 Limite de 90 e-mails por dia, somando os agentes da Toca. Quem pediu para não receber fica de fora, e você recebe um resumo no fim.
+                </div>
+              </div>
+
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(320px,1fr))', gap: 16 }}>
+                <div style={C.card}>
+                  <div style={tit}>Resultado dos e-mails · {dias} dias</div>
+                  {!mk || mk.emails.length === 0 ? <div style={{ fontSize: 12, color: '#444' }}>Nenhum e-mail enviado no período.</div> : (
+                    <div style={{ overflowX: 'auto' }}>
+                      <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12 }}>
+                        <thead><tr>{['E-mail', 'Enviados', 'Abriram', 'Clicaram'].map((h, i) => <th key={h} style={{ ...th, textAlign: i ? 'right' : 'left' }}>{h}</th>)}</tr></thead>
+                        <tbody>{mk.emails.map(x => (
+                          <tr key={x.chave} style={{ borderTop: '1px solid rgba(255,255,255,0.05)' }}>
+                            <td style={{ padding: '8px 6px', color: '#ddd', maxWidth: 260 }}>{x.campanha ? x.nome : `Agente ${x.nome}`}<span style={{ display: 'block', fontSize: 10, color: C.muted }}>último em {quandoBR(x.quando)}</span></td>
+                            <td style={tdN}>{x.enviados}</td>
+                            <td style={tdN}>{x.abertos} · {Math.round(x.abertos / x.enviados * 100)}%</td>
+                            <td style={{ ...tdN, color: x.clicados ? C.green : '#999' }}>{x.clicados} · {Math.round(x.clicados / x.enviados * 100)}%</td>
+                          </tr>
+                        ))}</tbody>
+                      </table>
+                    </div>
+                  )}
+                  <div style={{ fontSize: 11, color: C.muted, marginTop: 10, lineHeight: 1.5 }}>Conta os e-mails enviados a partir de 19/12/2026; os anteriores não tinham medição. Alguns aplicativos abrem imagens sozinhos ou as bloqueiam: confie mais nos cliques.</div>
+                </div>
+                <div style={C.card}>
+                  <div style={tit}>Links para divulgar</div>
+                  <div style={{ fontSize: 11, color: C.muted, marginBottom: 6 }}>Use o link certo em cada lugar e o painel mostra de onde veio cada visita.</div>
+                  {LINKS_DIVULGACAO.map(l => {
+                    const o = mk?.origens.find(x => x.origem === l.origem)
+                    return (
+                      <div key={l.url} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, padding: '10px 0', borderTop: '1px solid rgba(255,255,255,0.05)' }}>
+                        <div style={{ minWidth: 0 }}>
+                          <div style={{ fontSize: 12, fontWeight: 700, color: '#ddd' }}>{l.onde}</div>
+                          <div style={{ fontSize: 12, color: C.gold, overflowWrap: 'anywhere' }}>{l.url.replace('https://', '')}</div>
+                          <div style={{ fontSize: 11, color: C.muted }}>{o?.visitantes || 0} visitantes · {o?.cadastros || 0} cadastros</div>
+                        </div>
+                        <button onClick={() => copiar(l.url)} style={{ ...btnSec, flexShrink: 0 }}>📋 Copiar</button>
+                      </div>
+                    )
+                  })}
                 </div>
               </div>
             </>

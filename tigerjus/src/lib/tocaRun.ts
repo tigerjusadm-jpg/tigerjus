@@ -38,7 +38,7 @@ const ASSINATURA: Record<SlugAgente, { emoji: string; nome: string }> = {
 /** Avisos de serviço: não respeitam a regra das 20 h nem o opt-out de marketing. */
 const TRANSACIONAIS: SlugAgente[] = ['aguia', 'macaco']
 
-const TETO_DIARIO = 90
+export const TETO_DIARIO = 90
 const INTERVALO_MIN_HORAS = 20
 const PAUSA_MS = 600 // Resend: até 2 requisições por segundo
 
@@ -127,7 +127,7 @@ async function recebeuRecentemente(): Promise<Set<string>> {
   return new Set((data || []).map(r => String(r.user_id)))
 }
 
-async function enviadosHoje(): Promise<number> {
+export async function enviadosHoje(): Promise<number> {
   const { count } = await supabaseAdmin()
     .from('email_envios')
     .select('id', { count: 'exact', head: true })

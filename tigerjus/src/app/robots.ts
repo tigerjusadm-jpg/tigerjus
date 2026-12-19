@@ -7,6 +7,6 @@ export default function robots(): MetadataRoute.Robots {
       allow: '/',
       disallow: ['/admin', '/api', '/dashboard', '/plataforma', '/checkout'],
     },
-    sitemap: 'https://tigerjus.com.br/sitemap.xml',
+    sitemap: 'https://www.tigerjus.com.br/sitemap.xml',
   }
 }

@@ -15,7 +15,9 @@
 //   - o administrador recebe UM resumo por rodada de envios (quem recebeu e o
 //     que foi enviado), montado em lib/tocaRun.ts — não uma cópia por aluno.
 
+import { randomUUID } from 'crypto'
 import { supabaseAdmin } from '@/lib/supabase'
+import { linkRastreado, pixelAbertura } from '@/lib/rastreioEmail'
 
 const RESEND_URL = 'https://api.resend.com/emails'
 const FUSO = 'America/Porto_Velho'
@@ -259,6 +261,7 @@ async function preferencias(userId: string): Promise<{ optout: boolean; token: s
 // ─── Envio ───────────────────────────────────────────────────────────────────
 
 async function registrar(linha: {
+  id?: string
   destinatario: string; user_id?: string | null; assunto: string; tipo: string
   agente?: string | null; status: 'enviado' | 'erro' | 'ignorado'; resend_id?: string | null; erro?: string | null
 }) {
@@ -303,7 +306,15 @@ export async function enviarEmail(e: EnvioEmail): Promise<ResultadoEnvio> {
     }
   }
 
-  const { html, text } = montarEmail(conteudo)
+  // Versão em texto leva os links diretos; a versão HTML mede abertura e clique (só relacionamento).
+  const envioId = randomUUID()
+  const { html: htmlBase, text } = montarEmail(conteudo)
+  let html = htmlBase
+  if (marketing && e.userId) {
+    const medir = (b?: BotaoEmail) => b && { ...b, url: linkRastreado(urlBase(), envioId, b.url, e.tipo, e.agente) }
+    html = montarEmail({ ...conteudo, botao: medir(conteudo.botao), botao2: medir(conteudo.botao2) }).html
+      .replace('</body>', `${pixelAbertura(urlBase(), envioId)}</body>`)
+  }
 
   try {
     const res = await fetch(RESEND_URL, {
@@ -329,7 +340,7 @@ export async function enviarEmail(e: EnvioEmail): Promise<ResultadoEnvio> {
       await registrar({ ...base, status: 'erro', erro })
       return { ok: false, erro }
     }
-    await registrar({ ...base, status: 'enviado', resend_id: json.id })
+    await registrar({ ...base, id: envioId, status: 'enviado', resend_id: json.id })
     return { ok: true, id: json.id }
   } catch (err) {
     const erro = err instanceof Error ? err.message : 'Falha de rede'

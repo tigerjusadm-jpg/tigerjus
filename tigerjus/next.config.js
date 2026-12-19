@@ -9,6 +9,10 @@ const nextConfig = {
     return [
       { source: '/instalar', destination: '/app', permanent: true },
       { source: '/instalar-app', destination: '/app', permanent: true },
+      // Links curtos de divulgação: levam à página inicial já marcados com a origem (Admin › Marketing).
+      { source: '/bio', destination: '/?utm_source=instagram&utm_medium=bio', permanent: false },
+      { source: '/stories', destination: '/?utm_source=instagram&utm_medium=stories', permanent: false },
+      { source: '/zap', destination: '/?utm_source=whatsapp&utm_medium=mensagem', permanent: false },
     ]
   },
   async headers() {

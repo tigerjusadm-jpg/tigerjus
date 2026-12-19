@@ -6,6 +6,8 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { exigirAdmin } from '@/lib/adminAuth'
 import { supabaseAdmin } from '@/lib/supabase'
+import { buscarTudo } from '@/lib/paginar'
+import { nomeOrigem } from '@/lib/origem'
 
 export const dynamic = 'force-dynamic'
 
@@ -29,7 +31,7 @@ const PAGINA: Record<string, string> = {
 const EVENTO: Record<string, string> = {
   login_ok: 'Entrou com e-mail e senha', login_google: 'Clicou em entrar com Google',
   cadastro_enviado: 'Enviou o cadastro', pix_gerado: 'Gerou o Pix', pix_copiado: 'Copiou o código Pix',
-  pagamento_aprovado: 'Pagamento confirmado', upgrade_click: 'Clicou para ver os planos', checkout_start: 'Escolheu um plano',
+  pagamento_aprovado: 'Pagamento confirmado', upgrade_click: 'Abriu os planos', checkout_start: 'Escolheu um plano',
 }
 
 type Passo = { quando: string; texto: string; tipo: 'site' | 'app' | 'etapa' }
@@ -42,11 +44,12 @@ export async function GET(req: NextRequest) {
   const desde = new Date(Date.now() - dias * 86_400_000).toISOString()
   const db = supabaseAdmin()
 
-  const { data: jr, error } = await db.from('jornada_eventos')
-    .select('visitante, user_id, evento, pagina, meta, created_at')
-    .gte('created_at', desde).order('created_at', { ascending: true }).limit(20000)
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 })
-  const eventos = jr || []
+  let eventos: any[]
+  try {
+    eventos = await buscarTudo((a, b) => db.from('jornada_eventos')
+      .select('visitante, user_id, evento, pagina, meta, created_at')
+      .gte('created_at', desde).not('evento', 'like', 'email_%').order('created_at', { ascending: true }).range(a, b))
+  } catch (e) { return NextResponse.json({ error: e instanceof Error ? e.message : 'Falha ao carregar' }, { status: 500 }) }
 
   // visitante → conta (se em algum momento ele estava logado)
   const contaDoVisitante = new Map<string, string>()
@@ -70,7 +73,7 @@ export async function GET(req: NextRequest) {
     if (e.visitante !== 'servidor') p.visitantes.add(e.visitante)
     const m = (e.meta || {}) as Record<string, any>
     if (m.aparelho && !p.aparelho) p.aparelho = m.aparelho
-    if (!p.origem && (m.utm_source || m.origem || m.indicacao)) p.origem = m.utm_source ? `${m.utm_source}${m.utm_campaign ? ' · ' + m.utm_campaign : ''}` : m.indicacao ? `indicação (${m.indicacao})` : m.origem
+    if (!p.origem) p.origem = nomeOrigem(m)
     p.etapas.add('visitou')
     if (uid) p.etapas.add('conta')
     if (e.evento === 'page_view') {
@@ -88,11 +91,11 @@ export async function GET(req: NextRequest) {
   }
 
   // Abas abertas dentro da plataforma (já registradas pelo app) para quem tem conta
-  const { data: app } = await db.from('analytics_eventos')
+  const app = await buscarTudo((a, b) => db.from('analytics_eventos')
     .select('user_id, evento, aba, created_at')
     .gte('created_at', desde).in('evento', ['page_view', 'upgrade_click', 'checkout_start'])
-    .order('created_at', { ascending: true }).limit(20000)
-  for (const e of app || []) {
+    .order('created_at', { ascending: true }).range(a, b)).catch(() => [] as any[])
+  for (const e of app) {
     if (!e.user_id) continue
     const p = pessoa(`u:${e.user_id}`, e.user_id, e.created_at)
     p.etapas.add('visitou'); p.etapas.add('conta'); p.etapas.add('plataforma')
