@@ -14,6 +14,7 @@ export const dynamic = 'force-dynamic'
 const ETAPAS = [
   { id: 'visitou', nome: 'Visitou o site' },
   { id: 'login', nome: 'Abriu login/cadastro' },
+  { id: 'cadastro', nome: 'Criou a conta' },
   { id: 'conta', nome: 'Entrou com a conta' },
   { id: 'plataforma', nome: 'Usou a plataforma' },
   { id: 'checkout', nome: 'Abriu o checkout' },
@@ -30,7 +31,7 @@ const PAGINA: Record<string, string> = {
 }
 const EVENTO: Record<string, string> = {
   login_ok: 'Entrou com e-mail e senha', login_google: 'Clicou em entrar com Google',
-  cadastro_enviado: 'Enviou o cadastro', pix_gerado: 'Gerou o Pix', pix_copiado: 'Copiou o código Pix',
+  cadastro_enviado: 'Criou a conta (recebe um e-mail para confirmar)', pix_gerado: 'Gerou o Pix', pix_copiado: 'Copiou o código Pix',
   pagamento_aprovado: 'Pagamento confirmado', upgrade_click: 'Abriu os planos', checkout_start: 'Escolheu um plano',
 }
 
@@ -75,7 +76,8 @@ export async function GET(req: NextRequest) {
     if (m.aparelho && !p.aparelho) p.aparelho = m.aparelho
     if (!p.origem) p.origem = nomeOrigem(m)
     p.etapas.add('visitou')
-    if (uid) p.etapas.add('conta')
+    // Criar a conta não é entrar: quem se cadastra por e-mail só entra depois de confirmar.
+    if (e.user_id && e.evento !== 'cadastro_enviado') { p.etapas.add('cadastro'); p.etapas.add('conta') }
     if (e.evento === 'page_view') {
       const pg = e.pagina || '/'
       if (pg === '/login') p.etapas.add('login')
@@ -84,6 +86,7 @@ export async function GET(req: NextRequest) {
       p.passos.push({ quando: e.created_at, tipo: 'site', texto: (PAGINA[pg] || pg) + (pg === '/checkout' && m.plano ? ` — plano ${m.plano}${m.ciclo === 'anual' ? ' anual' : ''}` : '') })
     } else {
       if (e.evento === 'login_ok' || e.evento === 'login_google' || e.evento === 'cadastro_enviado') p.etapas.add('login')
+      if (e.evento === 'cadastro_enviado') p.etapas.add('cadastro')
       if (e.evento === 'pix_gerado') p.etapas.add('pix')
       if (e.evento === 'pagamento_aprovado') { p.etapas.add('pagou'); p.etapas.add('pix') }
       p.passos.push({ quando: e.created_at, tipo: 'etapa', texto: EVENTO[e.evento] || e.evento })
@@ -98,7 +101,7 @@ export async function GET(req: NextRequest) {
   for (const e of app) {
     if (!e.user_id) continue
     const p = pessoa(`u:${e.user_id}`, e.user_id, e.created_at)
-    p.etapas.add('visitou'); p.etapas.add('conta'); p.etapas.add('plataforma')
+    p.etapas.add('visitou'); p.etapas.add('cadastro'); p.etapas.add('conta'); p.etapas.add('plataforma')
     p.passos.push({ quando: e.created_at, tipo: 'app', texto: e.evento === 'page_view' ? `Plataforma › ${e.aba || 'início'}` : (EVENTO[e.evento] || e.evento) })
   }
 
@@ -138,7 +141,8 @@ export async function GET(req: NextRequest) {
         contaNova: perfil ? perfil.criado >= desde : false,
         aparelho: p.aparelho, origem: p.origem, planoCheckout: p.plano,
         primeiro: p.primeiro, ultimo: p.ultimo,
-        chegouAte: ate?.nome || 'Visitou o site',
+        chegouAte: p.etapas.has('cadastro') && !p.etapas.has('conta') ? 'Criou a conta e não entrou' : ate?.nome || 'Visitou o site',
+        preso: p.etapas.has('cadastro') && !p.etapas.has('conta'),
         etapas: ETAPAS.map(et => p.etapas.has(et.id)),
         passos: enxuto.slice(-80),
       }

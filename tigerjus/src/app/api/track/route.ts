@@ -45,6 +45,13 @@ export async function POST(req: NextRequest) {
     }
 
     const db = supabaseAdmin()
+    // Cadastro por e-mail: a pessoa ainda não está logada. Liga o visitante à conta recém-criada,
+    // só se ela existir e ainda não tiver o e-mail confirmado.
+    if (!userId && evento === 'cadastro_enviado' && /^[0-9a-f-]{36}$/i.test(String(b?.meta?.conta || ''))) {
+      const { data: nova } = await db.auth.admin.getUserById(String(b.meta.conta))
+      if (nova?.user && !nova.user.email_confirmed_at) userId = nova.user.id
+    }
+    delete meta.conta
     if (userId) {
       // admin não entra na jornada de marketing
       const { data: p } = await db.from('profiles').select('role').eq('id', userId).maybeSingle()

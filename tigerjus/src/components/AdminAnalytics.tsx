@@ -190,7 +190,7 @@ function PainelAgora({ mk }: { mk: Resumo | null }) {
 }
 
 // ── Jornada dos visitantes: páginas vistas e até onde cada um chegou ──
-type PessoaJ = { chave: string; quem: string; email: string | null; plano: string | null; contaNova: boolean; aparelho: string | null; origem: string | null; planoCheckout: string | null; primeiro: string; ultimo: string; chegouAte: string; etapas: boolean[]; passos: { quando: string; texto: string; tipo: 'site' | 'app' | 'etapa' }[] }
+type PessoaJ = { chave: string; quem: string; email: string | null; plano: string | null; contaNova: boolean; aparelho: string | null; origem: string | null; planoCheckout: string | null; primeiro: string; ultimo: string; chegouAte: string; preso?: boolean; etapas: boolean[]; passos: { quando: string; texto: string; tipo: 'site' | 'app' | 'etapa' }[] }
 const quandoBR = (iso: string) => new Date(iso).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', timeZone: 'America/Porto_Velho' })
 
 function JornadaVisitantes({ dias }: { dias: number }) {
@@ -259,7 +259,7 @@ function JornadaVisitantes({ dias }: { dias: number }) {
               <span style={{ display: 'flex', gap: 3 }} title={d.etapas.map((e, i) => `${p.etapas[i] ? '✓' : '·'} ${e}`).join('\n')}>
                 {p.etapas.map((ok, i) => <span key={i} style={{ width: 16, height: 6, borderRadius: 3, background: ok ? C.gold : 'rgba(255,255,255,0.1)' }} />)}
               </span>
-              <span style={{ fontSize: 12, color: '#ccc' }}>Chegou até: <b style={{ color: C.gold }}>{p.chegouAte}</b><span style={{ display: 'block', fontSize: 11, color: C.muted }}>último acesso {quandoBR(p.ultimo)}</span></span>
+              <span style={{ fontSize: 12, color: '#ccc' }}>Chegou até: <b style={{ color: p.preso ? '#fb923c' : C.gold }}>{p.chegouAte}</b><span style={{ display: 'block', fontSize: 11, color: C.muted }}>último acesso {quandoBR(p.ultimo)}</span></span>
               <span style={{ color: C.muted, fontSize: 12 }}>{aberto === p.chave ? '▾' : '▸'}</span>
             </button>
             {aberto === p.chave && (

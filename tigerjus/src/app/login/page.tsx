@@ -147,7 +147,7 @@ function LoginForm() {
       return
     }
 
-    rastrear('cadastro_enviado')
+    rastrear('cadastro_enviado', { conta: data?.user?.id || null })
     if (data?.user) {
       if (data.user.identities && data.user.identities.length === 0) {
         setErro('Este email já está cadastrado. Verifique sua caixa de entrada para confirmar.')
