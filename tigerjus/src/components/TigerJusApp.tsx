@@ -39,7 +39,7 @@ import LandingTopBanner from '@/components/LandingTopBanner'
 import LeiSecaPage from '@/components/LeiSecaPage'
 import ComentarioComLei from '@/components/ComentarioComLei'
 import CronometroSimulado from '@/components/CronometroSimulado'
-import { canAccess, isAdmin, getLimites, hojeBrasilia, isPago, getQuizModes, getResumoTier, planoMinimoExame, getNivelByXp, getNextNivel, type Plano } from '@/lib/planos'
+import { canAccess, isAdmin, getLimites, hojeBrasilia, isPago, normalizePlano, getQuizModes, getResumoTier, planoMinimoExame, getNivelByXp, getNextNivel, type Plano } from '@/lib/planos'
 import { brl, emLancamento, precoAnual, precoVigente, tabelaDeMapa } from '@/lib/precos'
 import PrecoLancamento, { SeloLancamento } from '@/components/PrecoLancamento'
 
@@ -317,17 +317,33 @@ function UpgradeModal({ onClose, onSelect, planoAtual, ehAdmin }: { onClose: () 
   const { settings } = useAppSettings()
   const tabela = tabelaDeMapa(settings as unknown as Record<string, unknown>)
   const descPct = settings.desconto_anual_ativo ? (settings.desconto_anual_percent || 0) : 0
+  // Quem já tem plano vê primeiro o que pode assinar; depois o plano atual e, por último, os menores.
+  const temPlano = !ehAdmin && isPago(planoAtual)
+  const ehAtual = (id:string) => !ehAdmin && normalizePlano(planoAtual) === id
+  const posicao = (id:string) => !canAccess(planoAtual, id as any) ? 0 : ehAtual(id) ? 1 : 2
+  const planos = temPlano ? [...PLANS_UPGRADE].sort((a,b)=>posicao(a.id)-posicao(b.id)) : PLANS_UPGRADE
+  const podeSubir = temPlano && planos.some(p=>posicao(p.id)===0)
+  const nomeAtual = PLANS_UPGRADE.find(p=>ehAtual(p.id))?.name
+  // Botão "voltar" do celular fecha esta janela em vez de sair da plataforma.
+  const fecharRef = useRef(onClose); fecharRef.current = onClose
+  useEffect(()=>{
+    if(!window.history.state?.tjPlanos) window.history.pushState({...window.history.state,tjPlanos:true},'')
+    const aoVoltar=()=>fecharRef.current()
+    window.addEventListener('popstate',aoVoltar)
+    return()=>window.removeEventListener('popstate',aoVoltar)
+  },[])
+  const fechar=()=>{ if(window.history.state?.tjPlanos) window.history.back(); else onClose() }
   return (
     <div style={{position:'fixed',inset:0,zIndex:300,background:'rgba(0,0,0,0.95)',backdropFilter:'blur(10px)',display:'flex',alignItems:'flex-start',justifyContent:'center',padding:'40px 20px',overflowY:'auto'}}>
       <div style={{width:'100%',maxWidth:900,position:'relative',padding:'20px 0'}}>
-        <button onClick={onClose} style={{position:'absolute',top:-10,right:0,background:'none',border:'none',color:'#888',fontSize:24,cursor:'pointer',zIndex:10}}>✕</button>
-        <button onClick={onClose} style={{display:'flex',alignItems:'center',gap:6,background:'none',border:'none',color:'var(--text-muted)',fontSize:13,cursor:'pointer',fontFamily:'var(--font-body)',marginBottom:20,padding:0}}
+        <button onClick={fechar} style={{position:'absolute',top:-10,right:0,background:'none',border:'none',color:'#888',fontSize:24,cursor:'pointer',zIndex:10}}>✕</button>
+        <button onClick={fechar} style={{display:'flex',alignItems:'center',gap:6,background:'none',border:'none',color:'var(--text-muted)',fontSize:13,cursor:'pointer',fontFamily:'var(--font-body)',marginBottom:20,padding:0}}
           onMouseEnter={e=>e.currentTarget.style.color='var(--gold)'}
           onMouseLeave={e=>e.currentTarget.style.color='var(--text-muted)'}>← Voltar para a plataforma</button>
         <div style={{textAlign:'center',marginBottom:32}}>
           <div style={{fontSize:48,marginBottom:12}}>🚀</div>
           <h2 style={{fontFamily:'var(--font-display)',fontSize:36,fontWeight:900,marginBottom:8}}>Escolha seu <span style={{color:'var(--gold)'}}>plano</span></h2>
-          <p style={{color:'var(--text-muted)',fontSize:15}}>Desbloqueie todo o potencial do TigerJus</p>
+          <p style={{color:'var(--text-muted)',fontSize:15}}>{podeSubir?`Você está no ${nomeAtual}. Veja o que ganha ao subir de plano.`:'Desbloqueie todo o potencial do TigerJus'}</p>
           <div style={{display:'inline-flex',marginTop:18,background:'rgba(255,255,255,0.05)',border:'1px solid rgba(255,255,255,0.1)',borderRadius:100,padding:4,gap:4}}>
             <button onClick={()=>setCiclo('mensal')} style={{padding:'8px 20px',borderRadius:100,border:'none',cursor:'pointer',fontFamily:'var(--font-body)',fontSize:13,fontWeight:700,background:!ehAnual?'linear-gradient(135deg,var(--gold),var(--orange))':'transparent',color:!ehAnual?'#000':'var(--text-muted)'}}>Mensal</button>
             <button onClick={()=>setCiclo('anual')} style={{padding:'8px 20px',borderRadius:100,border:'none',cursor:'pointer',fontFamily:'var(--font-body)',fontSize:13,fontWeight:700,background:ehAnual?'linear-gradient(135deg,var(--gold),var(--orange))':'transparent',color:ehAnual?'#000':'var(--text-muted)'}}>Anual</button>
@@ -335,12 +351,13 @@ function UpgradeModal({ onClose, onSelect, planoAtual, ehAdmin }: { onClose: () 
           {ehAnual && <p style={{color:'var(--success)',fontSize:12,marginTop:10}}>💎 Pague uma vez por ano · 12 meses de acesso</p>}
         </div>
         <div className="tj-upgrade-grid">
-          {PLANS_UPGRADE.map(plan => {
+          {planos.map(plan => {
             const jaPossui = ehAdmin || canAccess(planoAtual, plan.id as any)
+            const incluido = jaPossui && !ehAdmin && !ehAtual(plan.id)
             return (
             <div key={plan.id} style={{background:(plan as any).featured?'linear-gradient(160deg,rgba(212,168,67,0.1),rgba(30,30,30,1))':'rgba(20,20,20,0.9)',border:jaPossui?'1px solid rgba(76,175,125,0.4)':(plan as any).featured?'1px solid var(--gold)':'1px solid rgba(255,255,255,0.1)',borderRadius:16,padding:24,position:'relative',opacity:jaPossui?0.7:1}}>
               {jaPossui
-                ?<div style={{position:'absolute',top:16,right:16,background:'rgba(76,175,125,0.18)',border:'1px solid rgba(76,175,125,0.4)',color:'var(--success)',fontSize:9,fontWeight:900,letterSpacing:'1.5px',padding:'4px 10px',borderRadius:100}}>✓ SEU PLANO</div>
+                ?<div style={{position:'absolute',top:16,right:16,background:'rgba(76,175,125,0.18)',border:'1px solid rgba(76,175,125,0.4)',color:'var(--success)',fontSize:9,fontWeight:900,letterSpacing:'1.5px',padding:'4px 10px',borderRadius:100}}>{incluido?'✓ INCLUÍDO':'✓ SEU PLANO'}</div>
                 :(plan as any).badge&&<div style={{position:'absolute',top:16,right:16,background:'linear-gradient(135deg,var(--gold),var(--orange))',color:'#000',fontSize:9,fontWeight:900,letterSpacing:'1.5px',padding:'4px 10px',borderRadius:100}}>{(plan as any).badge}</div>}
               {emLancamento(tabela, plan.id) && <SeloLancamento largura={160} style={{ margin: '18px auto 12px' }} />}
               <div style={{fontSize:10,fontWeight:700,letterSpacing:'2.5px',textTransform:'uppercase',color:'var(--text-muted)',marginBottom:8}}>{plan.name}</div>
@@ -350,16 +367,16 @@ function UpgradeModal({ onClose, onSelect, planoAtual, ehAdmin }: { onClose: () 
                 {plan.features.map((f,i)=><li key={i} style={{display:'flex',alignItems:'center',gap:8,fontSize:12}}><span style={{color:'var(--success)'}}>✓</span>{f}</li>)}
               </ul>
               {jaPossui
-                ?<button disabled style={{width:'100%',fontSize:13,padding:'12px',borderRadius:10,border:'1px solid rgba(76,175,125,0.3)',background:'rgba(76,175,125,0.08)',color:'var(--success)',fontWeight:700,cursor:'default',fontFamily:'var(--font-body)'}}>✓ PLANO ATUAL</button>
-                :<button onClick={()=>onSelect(plan.id,ciclo)} className={(plan as any).featured?'btn-primary':'btn-secondary'} style={{width:'100%',fontSize:13,padding:'12px',cursor:'pointer'}}>{(plan as any).featured?'ASSINAR AGORA':'ASSINAR'}</button>}
+                ?<button disabled style={{width:'100%',fontSize:13,padding:'12px',borderRadius:10,border:'1px solid rgba(76,175,125,0.3)',background:'rgba(76,175,125,0.08)',color:'var(--success)',fontWeight:700,cursor:'default',fontFamily:'var(--font-body)'}}>{incluido?'✓ JÁ INCLUÍDO NO SEU PLANO':'✓ PLANO ATUAL'}</button>
+                :<button onClick={()=>onSelect(plan.id,ciclo)} className={temPlano||(plan as any).featured?'btn-primary':'btn-secondary'} style={{width:'100%',fontSize:13,padding:'12px',cursor:'pointer'}}>{temPlano?`SUBIR PARA O ${plan.id.toUpperCase()}`:(plan as any).featured?'ASSINAR AGORA':'ASSINAR'}</button>}
             </div>
           )})}
         </div>
         <div style={{marginTop:28,display:'flex',flexDirection:'column',alignItems:'center',gap:12}}>
           <div style={{fontSize:13,color:'var(--text-muted)'}}>💳 PIX ou Cartão · 🔒 Pagamento seguro · Cancele quando quiser</div>
           <div style={{display:'flex',gap:12,flexWrap:'wrap',justifyContent:'center'}}>
-            <button onClick={onClose} className="btn-secondary" style={{fontSize:13,padding:'10px 24px'}}>← Voltar para a plataforma</button>
-            <button onClick={onClose} style={{background:'none',border:'none',color:'var(--text-muted)',fontSize:13,cursor:'pointer',fontFamily:'var(--font-body)',textDecoration:'underline',padding:'10px 0'}}>Continuar estudando agora</button>
+            <button onClick={fechar} className="btn-secondary" style={{fontSize:13,padding:'10px 24px'}}>← Voltar para a plataforma</button>
+            <button onClick={fechar} style={{background:'none',border:'none',color:'var(--text-muted)',fontSize:13,cursor:'pointer',fontFamily:'var(--font-body)',textDecoration:'underline',padding:'10px 0'}}>Continuar estudando agora</button>
           </div>
         </div>
       </div>
@@ -3593,7 +3610,7 @@ export default function TigerJusApp() {
     // admin não polui as métricas de marketing
     try{ if(profile?.id && profile?.role!=='admin'){ supabase.from('analytics_eventos').insert({user_id:profile.id,sessao,evento,aba:aba??null,plano:(profile as any)?.plano??null,meta:meta??{}}).then(()=>{},()=>{}) } }catch{}
   }
-  const handleUpgradeSelect=(planId:string,ciclo:'mensal'|'anual'='mensal')=>{trackEvent('checkout_start',undefined,{plan:planId,ciclo});setShowUpgradeModal(false);router.push(`/checkout?plan=${planId}&ciclo=${ciclo}`)}
+  const handleUpgradeSelect=(planId:string,ciclo:'mensal'|'anual'='mensal')=>{trackEvent('checkout_start',undefined,{plan:planId,ciclo});setShowUpgradeModal(false);router.replace(`/checkout?plan=${planId}&ciclo=${ciclo}`)}
   const showUpgrade=()=>{setShowPremiumGate(false);setShowUpgradeModal(true);trackEvent('upgrade_click',page)}
   const navOrRadar=(key:string)=>{ if(key==='radar'){ canAccessElite?setShowRadar(true):showUpgrade() } else navTo(key) }
   const navTo=(key:string)=>{ setNavHist(h=> key===page ? h : [...h,page].slice(-50)); setPage(key); setMenuOpen(false); trackEvent('page_view',key) }
@@ -3852,9 +3869,9 @@ export default function TigerJusApp() {
         ))}
       </nav>
       <style>{`
-        .tj-upgrade-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;}
+        .tj-upgrade-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;}
         @media(max-width:720px){.tj-upgrade-grid{grid-template-columns:repeat(2,1fr);}}
-        @media(max-width:420px){.tj-upgrade-grid{grid-template-columns:1fr;}}
+        @media(max-width:560px){.tj-upgrade-grid{grid-template-columns:1fr;}}
         @keyframes fadeInDown{from{opacity:0;transform:translateY(-16px)}to{opacity:1;transform:translateY(0)}}
         @keyframes fadeInUp{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:translateY(0)}}
         @keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:0.5;transform:scale(0.9)}}
