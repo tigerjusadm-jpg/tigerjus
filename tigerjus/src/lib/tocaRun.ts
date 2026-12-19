@@ -600,21 +600,21 @@ async function planoLoboGuara(lista: Aluno[]): Promise<EnvioPlanejado[]> {
 //     'Seu XP, seu nível e seu histórico continuam lá, esperando você.'
 //   botão: 'CONHECER O NOVO TIGERJUS' → /dashboard
 const COMUNICADO_ID = 'instagram_dez2026'
-const INSTAGRAM_URL = 'https://www.instagram.com/tiger.jus/'
+const INSTAGRAM_URL = 'https://www.instagram.com/tigerjus.oficial'
 async function planoComunicado(lista: Aluno[]): Promise<EnvioPlanejado[]> {
   const tipo = `comunicado_${COMUNICADO_ID}`
   const ja = await tiposJaEnviados(lista.map(a => a.id), tipo)
   const site = urlBase()
   const siteTexto = site.replace(/^https?:\/\//, '')
   return lista.filter(a => !ja.has(`${a.id}|${tipo}`)).map(a => ({
-    aluno: a, tipo, assunto: '🐯 Siga @tiger.jus no Instagram e venha estudar no TigerJus', conteudo: {
+    aluno: a, tipo, assunto: '🐯 Siga @tigerjus.oficial no Instagram e venha estudar no TigerJus', conteudo: {
       nome: a.nome, titulo: 'O TigerJus no Instagram e no site',
       paragrafos: [
-        'O TigerJus agora está no Instagram: @tiger.jus. Lá você vai encontrar dicas rápidas para a 1ª fase da OAB, questões comentadas e as novidades da plataforma em primeira mão.',
+        'O TigerJus agora está no Instagram: @tigerjus.oficial. Lá você vai encontrar dicas rápidas para a 1ª fase da OAB, questões comentadas e as novidades da plataforma em primeira mão.',
         `E a sua preparação continua em ${siteTexto}: questões reais da FGV com comentários, simulados, Lei Seca e o Radar OAB, tudo num lugar só.`,
         'Siga o perfil, entre no site e faça parte da Selva TigerJus. Cada dia de estudo é um passo a mais rumo à aprovação.',
       ],
-      botao: { texto: 'SEGUIR @TIGER.JUS', url: INSTAGRAM_URL },
+      botao: { texto: 'SEGUIR @TIGERJUS.OFICIAL', url: INSTAGRAM_URL },
       botao2: { texto: 'ENTRAR NO TIGERJUS', url: site },
     } }))
 }

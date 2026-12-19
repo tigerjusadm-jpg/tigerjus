@@ -30,7 +30,7 @@ function SectionOverview() {
       const [uCount, q, f, p, r] = await Promise.all([
         fetch('/api/admin/list-users', { headers: { Authorization: `Bearer ${token}` } })
           .then(res => (res.ok ? res.json() : { users: [] }))
-          .then(j => (j.users || []).length)
+          .then(j => (j.users || []).filter((u: any) => u.role !== 'admin').length)
           .catch(() => 0),
         supabase.from('questoes_oab').select('id', { count: 'exact', head: true }),
         supabase.from('flashcards').select('id', { count: 'exact', head: true }),
@@ -49,7 +49,7 @@ function SectionOverview() {
   }, [])
 
   const cards = [
-    { label: 'Usuários',    value: stats.usuarios,   icon: '👥', color: '#60a5fa' },
+    { label: 'Alunos',      value: stats.usuarios,   icon: '👥', color: '#60a5fa' },
     { label: 'Questões',    value: stats.questoes,   icon: '📝', color: '#D4A843' },
     { label: 'Flashcards',  value: stats.flashcards, icon: '🃏', color: '#a78bfa' },
     { label: 'Simulados',   value: stats.simulados,  icon: '📋', color: '#34d399' },

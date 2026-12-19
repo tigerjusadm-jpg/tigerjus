@@ -199,16 +199,14 @@ export default function ModuloPlanos({ adminId }:{ adminId?:string }) {
   const load = useCallback(async () => {
     setLoading(true)
     const { data: { session } } = await supabase.auth.getSession()
-    const [pRes, aRes, payRes, psRes] = await Promise.all([
-      fetch('/api/admin/list-users', { headers: { Authorization: `Bearer ${session?.access_token ?? ''}` } })
+    const [pRes, psRes] = await Promise.all([
+      fetch('/api/admin/list-users?assinaturas=1', { headers: { Authorization: `Bearer ${session?.access_token ?? ''}` } })
         .then(r => r.json()).catch(() => ({ users: [] })),
-      supabase.from('assinaturas').select('*').order('created_at',{ascending:false}),
-      supabase.from('payments').select('*').order('created_at',{ascending:false}).limit(50),
       supabase.from('plan_settings').select('*').order('ordem_exibicao'),
     ])
     setProfiles(pRes.users || [])
-    setAssinaturas(aRes.data || [])
-    setPayments(payRes.data || [])
+    setAssinaturas(pRes.assinaturas || [])
+    setPayments(pRes.payments || [])
     setPlanSettings(psRes.data || [])
     setLoading(false)
   }, [])
@@ -217,18 +215,32 @@ export default function ModuloPlanos({ adminId }:{ adminId?:string }) {
 
   // ── Computed metrics ──────────────────────────────────────────────────────
   const profilesMap = Object.fromEntries(profiles.map(p => [p.id, p]))
-  const totalUsers  = profiles.length
-  const pagos       = profiles.filter(p => p.plano && p.plano !== 'gratuito').length
-  const gratuitos   = totalUsers - pagos
+  // Admin tem acesso total por ser admin: não é cliente e não conta em nenhum plano.
+  const ehAdmin     = (id: string | null) => !!id && profilesMap[id]?.role === 'admin'
+  const alunos      = profiles.filter(p => p.role !== 'admin')
+  const totalUsers  = alunos.length
+  const agoraISO    = new Date().toISOString()
+  // Vigente = paga, confirmada e dentro do prazo. Plano sem assinatura vigente é cortesia.
+  const ehVigente   = (a: Assinatura) => a.status === 'ativo' && !!a.user_id && Number(a.valor) > 0 && !!a.fim && a.fim > agoraISO && !ehAdmin(a.user_id)
+  const vigentes    = assinaturas.filter(ehVigente)
+  const idsPagantes = new Set(vigentes.map(a => a.user_id as string))
+  const pagos       = alunos.filter(p => idsPagantes.has(p.id)).length
+  const cortesias   = alunos.filter(p => !idsPagantes.has(p.id) && (p.plano || 'gratuito') !== 'gratuito').length
+  const gratuitos   = totalUsers - pagos - cortesias
   const conversao   = totalUsers > 0 ? Math.round((pagos/totalUsers)*100) : 0
-  const ativasCount = assinaturas.filter(a => a.status === 'ativo' && a.user_id).length
-  const pendentes   = assinaturas.filter(a => a.status === 'pendente').length
-  const orfas       = assinaturas.filter(a => !a.user_id).length
-  const mrr         = assinaturas.filter(a => a.status==='ativo' && a.user_id && a.valor)
-    .reduce((s,a) => s + (a.valor||0), 0)
+  const ativasCount = vigentes.length
+  const pendentes   = assinaturas.filter(a => a.status === 'pendente' && !ehAdmin(a.user_id)).length
+  // Órfã = pagamento confirmado sem dono. Cancelada sem dono é só conta excluída.
+  const orfas       = assinaturas.filter(a => !a.user_id && a.status === 'ativo').length
+  // Plano anual entra dividido por 12
+  const mensal      = (a: Assinatura) => {
+    const dias = a.inicio && a.fim ? (Date.parse(a.fim) - Date.parse(a.inicio)) / 86400000 : 30
+    return Number(a.valor || 0) / (dias > 300 ? 12 : 1)
+  }
+  const mrr         = vigentes.reduce((s,a) => s + mensal(a), 0)
 
   const contPorPlano = PLANOS.reduce((acc,p) => {
-    acc[p.key] = profiles.filter(u => (u.plano || 'gratuito') === p.key).length; return acc
+    acc[p.key] = alunos.filter(u => (u.plano || 'gratuito') === p.key).length; return acc
   },{} as Record<string,number>)
 
   // Inconsistências
@@ -236,10 +248,9 @@ export default function ModuloPlanos({ adminId }:{ adminId?:string }) {
     if (!a.user_id) return false
     const p = profilesMap[a.user_id]
     if (!p) return false
-    if (a.status === 'ativo' && (!p.plano || p.plano === 'gratuito')) return true
-    if (a.status === 'ativo' && a.plano !== p.plano) return true
-    if (a.status === 'cancelado' && p.plano && p.plano !== 'gratuito') return true
-    return false
+    // Pagou e o perfil ficou abaixo do que foi pago (assinatura agendada ainda não começou).
+    const ordem = (k: string | null) => PLANOS.findIndex(x => x.key === (k || 'gratuito'))
+    return ehVigente(a) && (!a.inicio || a.inicio <= agoraISO) && ordem(p.plano) < ordem(a.plano)
   })
 
   // ── CSV Export ────────────────────────────────────────────────────────────
@@ -247,7 +258,7 @@ export default function ModuloPlanos({ adminId }:{ adminId?:string }) {
     let csv = '', filename = ''
     if (tipo === 'usuarios') {
       csv = 'Email,Nome,Plano,Role,Ultimo Acesso,Cadastro\n' +
-        profiles.map(p => `${p.email},${p.nome||''},${p.plano||'gratuito'},${p.role||'user'},${p.ultimo_acesso||''},${p.created_at?.slice(0,10)}`).join('\n')
+        profiles.map(p => `${p.email},${p.nome||''},${p.role==='admin'?'admin (acesso total)':p.plano||'gratuito'},${p.role||'user'},${p.ultimo_acesso||''},${p.created_at?.slice(0,10)}`).join('\n')
       filename = 'tigerjus_usuarios.csv'
     } else {
       csv = 'ID,User ID,Plano,Status,Valor,MP Payment ID,Inicio,Fim,Criado\n' +
@@ -265,7 +276,7 @@ export default function ModuloPlanos({ adminId }:{ adminId?:string }) {
   const usersFiltrados = profiles.filter(u => {
     if (userFilter === 'admins'  && u.role !== 'admin') return false
     if (userFilter === 'comuns'  && u.role === 'admin') return false
-    if (userFilter !== 'all' && userFilter !== 'admins' && userFilter !== 'comuns' && (u.plano||'gratuito') !== userFilter) return false
+    if (userFilter !== 'all' && userFilter !== 'admins' && userFilter !== 'comuns' && (u.role === 'admin' || (u.plano||'gratuito') !== userFilter)) return false
     if (userSearch) {
       const q = userSearch.toLowerCase()
       if (!u.email.toLowerCase().includes(q) && !(u.nome||'').toLowerCase().includes(q) && !(u.plano||'').toLowerCase().includes(q)) return false
@@ -327,9 +338,10 @@ export default function ModuloPlanos({ adminId }:{ adminId?:string }) {
           {/* Metrics */}
           <div style={{ display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(140px,1fr))',gap:10,marginBottom:24 }}>
             {[
-              { label:'Total Usuários',   value:totalUsers,  color:'#60a5fa', icon:'👥' },
+              { label:'Alunos',   value:totalUsers,  color:'#60a5fa', icon:'👥' },
               { label:'Gratuitos',        value:gratuitos,   color:'#6B7280', icon:'🆓' },
-              { label:'Pagos',            value:pagos,       color:'#34d399', icon:'✅' },
+              { label:'Cortesias',        value:cortesias,   color:'#D4A843', icon:'🎁' },
+              { label:'Pagantes',         value:pagos,       color:'#34d399', icon:'✅' },
               { label:'Conversão',        value:`${conversao}%`, color:'#a78bfa', icon:'📈' },
               { label:'MRR Estimado',     value:`R$${mrr.toFixed(2)}`, color:'#D4A843', icon:'💰' },
               { label:'Assin. Ativas',    value:ativasCount, color:'#34d399', icon:'⚡' },
@@ -349,8 +361,8 @@ export default function ModuloPlanos({ adminId }:{ adminId?:string }) {
             <div style={{ fontSize:10,fontWeight:700,letterSpacing:2,color:'#D4A843',marginBottom:16 }}>💰 MRR POR PLANO (assinaturas ativas)</div>
             <div style={{ display:'flex',flexDirection:'column',gap:10 }}>
               {PLANOS.filter(p=>p.pago).map(p => {
-                const ativos = assinaturas.filter(a => a.status==='ativo' && a.plano===p.key && a.user_id && a.valor)
-                const mrrP   = ativos.reduce((s,a)=>s+(a.valor||0),0)
+                const ativos = vigentes.filter(a => a.plano===p.key)
+                const mrrP   = ativos.reduce((s,a)=>s+mensal(a),0)
                 return (
                   <div key={p.key} style={{ display:'flex',alignItems:'center',gap:12 }}>
                     <div style={{ width:60,textAlign:'right' }}><PlanBadge plano={p.key}/></div>
@@ -367,7 +379,7 @@ export default function ModuloPlanos({ adminId }:{ adminId?:string }) {
 
           {/* Distribuição */}
           <div style={{ background:'#1a1a1a',border:'1px solid rgba(255,255,255,0.06)',borderRadius:14,padding:20,marginBottom:20 }}>
-            <div style={{ fontSize:10,fontWeight:700,letterSpacing:2,color:'#888',marginBottom:16 }}>📊 DISTRIBUIÇÃO DE USUÁRIOS POR PLANO</div>
+            <div style={{ fontSize:10,fontWeight:700,letterSpacing:2,color:'#888',marginBottom:16 }}>📊 DISTRIBUIÇÃO DE ALUNOS POR PLANO</div>
             <div style={{ display:'flex',flexDirection:'column',gap:10 }}>
               {PLANOS.map(p => {
                 const cnt = contPorPlano[p.key]||0
@@ -430,13 +442,13 @@ export default function ModuloPlanos({ adminId }:{ adminId?:string }) {
         <div>
           <div style={{ display:'flex',gap:8,marginBottom:14,flexWrap:'wrap',alignItems:'center' }}>
             <div style={{ display:'flex',gap:6,flexWrap:'wrap' }}>
-              {[{k:'all',l:'Todos'},{k:'gratuito',l:'Gratuito'},{k:'start',l:'Start'},{k:'pro',l:'Pro'},{k:'elite',l:'Elite'},{k:'admins',l:'Admins'},{k:'comuns',l:'Comuns'}].map(f=>(
+              {[{k:'all',l:'Todos'},{k:'gratuito',l:'Gratuito'},{k:'start',l:'Start'},{k:'pro',l:'Pro'},{k:'elite',l:'Elite'},{k:'admins',l:'Admins'},{k:'comuns',l:'Alunos'}].map(f=>(
                 <button key={f.k} onClick={()=>setUserFilter(f.k)}
                   style={{ padding:'5px 12px',borderRadius:100,fontSize:11,cursor:'pointer',
                     border:userFilter===f.k?`1px solid ${getPlanCor(f.k==='all'||f.k==='admins'||f.k==='comuns'?null:f.k)}`:'1px solid rgba(255,255,255,0.08)',
                     background:userFilter===f.k?`${getPlanCor(f.k==='all'||f.k==='admins'||f.k==='comuns'?null:f.k)}18`:'transparent',
                     color:userFilter===f.k?getPlanCor(f.k==='all'||f.k==='admins'||f.k==='comuns'?null:f.k):'#666' }}>
-                  {f.l} {f.k==='all'?profiles.length : f.k==='admins'?profiles.filter(p=>p.role==='admin').length : f.k==='comuns'?profiles.filter(p=>p.role!=='admin').length : profiles.filter(p=>(p.plano||'gratuito')===f.k).length}
+                  {f.l} {f.k==='all'?profiles.length : f.k==='admins'?profiles.filter(p=>p.role==='admin').length : f.k==='comuns'?profiles.filter(p=>p.role!=='admin').length : (contPorPlano[f.k]||0)}
                 </button>
               ))}
             </div>
@@ -450,8 +462,7 @@ export default function ModuloPlanos({ adminId }:{ adminId?:string }) {
           <div style={{ fontSize:12,color:'#555',marginBottom:12 }}>{usersFiltrados.length} usuário{usersFiltrados.length!==1?'s':''}</div>
           <div style={{ display:'flex',flexDirection:'column',gap:8 }}>
             {usersFiltrados.map(u => {
-              const assinAtiva = assinaturas.find(a=>a.user_id===u.id&&a.status==='ativo')
-              const inconsist  = assinAtiva && assinAtiva.plano !== u.plano
+              const inconsist  = inconsistencias.some(a=>a.user_id===u.id)
               return (
                 <div key={u.id} style={{ background:'#1a1a1a',border:`1px solid ${inconsist?'rgba(251,191,36,0.2)':'rgba(255,255,255,0.06)'}`,borderRadius:12,padding:'12px 16px',display:'flex',alignItems:'center',gap:12,flexWrap:'wrap',transition:'border-color 0.15s' }}
                   onMouseEnter={e=>e.currentTarget.style.borderColor='rgba(212,168,67,0.2)'}
@@ -464,14 +475,15 @@ export default function ModuloPlanos({ adminId }:{ adminId?:string }) {
                     <div style={{ fontSize:11,color:'#666' }}>{u.email}</div>
                   </div>
                   <div style={{ display:'flex',gap:8,alignItems:'center',flexWrap:'wrap' }}>
-                    <PlanBadge plano={u.plano||'gratuito'}/>
-                    {u.role==='admin'&&<span style={{ fontSize:9,padding:'2px 6px',borderRadius:4,background:'rgba(212,168,67,0.1)',color:'#D4A843',border:'1px solid rgba(212,168,67,0.2)' }}>ADMIN</span>}
+                    {u.role!=='admin'&&<PlanBadge plano={u.plano||'gratuito'}/>}
+                    {u.role!=='admin'&&(u.plano||'gratuito')!=='gratuito'&&<span style={{ fontSize:9,padding:'2px 6px',borderRadius:4,background:idsPagantes.has(u.id)?'rgba(52,211,153,0.1)':'rgba(255,255,255,0.05)',color:idsPagantes.has(u.id)?'#34d399':'#999',border:`1px solid ${idsPagantes.has(u.id)?'rgba(52,211,153,0.25)':'rgba(255,255,255,0.1)'}` }}>{idsPagantes.has(u.id)?'PAGANTE':'CORTESIA'}</span>}
+                    {u.role==='admin'&&<span style={{ fontSize:9,padding:'2px 6px',borderRadius:4,background:'rgba(212,168,67,0.1)',color:'#D4A843',border:'1px solid rgba(212,168,67,0.2)' }}>ADMIN · ACESSO TOTAL</span>}
                     {inconsist&&<span style={{ fontSize:9,padding:'2px 6px',borderRadius:4,background:'rgba(251,191,36,0.1)',color:'#fbbf24',border:'1px solid rgba(251,191,36,0.2)' }}>⚠️ INCONSIST.</span>}
                     {u.ultimo_acesso&&<span style={{ fontSize:10,color:'#555' }}>{u.ultimo_acesso}</span>}
                   </div>
-                  <button onClick={()=>setEditUser(u)} style={{ padding:'6px 14px',background:'rgba(212,168,67,0.08)',border:'1px solid rgba(212,168,67,0.2)',borderRadius:8,color:'#D4A843',fontSize:11,fontWeight:700,cursor:'pointer',flexShrink:0 }}>
+                  {u.role!=='admin'&&<button onClick={()=>setEditUser(u)} style={{ padding:'6px 14px',background:'rgba(212,168,67,0.08)',border:'1px solid rgba(212,168,67,0.2)',borderRadius:8,color:'#D4A843',fontSize:11,fontWeight:700,cursor:'pointer',flexShrink:0 }}>
                     Alterar Plano
-                  </button>
+                  </button>}
                 </div>
               )
             })}
@@ -489,19 +501,20 @@ export default function ModuloPlanos({ adminId }:{ adminId?:string }) {
             <div style={{ display:'flex',flexDirection:'column',gap:8 }}>
               {assinaturas.map(a=>{
                 const user = a.user_id ? profilesMap[a.user_id] : null
-                const isOrfa = !a.user_id
+                const isOrfa = !a.user_id && a.status === 'ativo'
+                const vencida = a.status === 'ativo' && !!a.fim && a.fim <= agoraISO
                 return (
                   <div key={a.id} style={{ background:'#1a1a1a',border:`1px solid ${isOrfa?'rgba(248,113,113,0.2)':'rgba(255,255,255,0.06)'}`,borderRadius:12,padding:'12px 16px',display:'flex',alignItems:'center',gap:12,flexWrap:'wrap' }}>
                     <div style={{ flex:1,minWidth:200 }}>
                       {isOrfa
                         ? <div style={{ fontSize:12,color:'#f87171',fontWeight:600 }}>⚠️ Assinatura Órfã (sem user_id)</div>
-                        : <><div style={{ fontSize:13,fontWeight:600,color:'#fff',marginBottom:2 }}>{user?.nome||user?.email||'Usuário não encontrado'}</div>
+                        : <><div style={{ fontSize:13,fontWeight:600,color:'#fff',marginBottom:2 }}>{user?.nome||user?.email||'Conta excluída'}{ehAdmin(a.user_id)&&<span style={{ marginLeft:8,fontSize:9,color:'#D4A843' }}>ADMIN</span>}</div>
                            <div style={{ fontSize:11,color:'#666' }}>{user?.email||a.user_id}</div></>
                       }
                     </div>
                     <PlanBadge plano={a.plano}/>
-                    <StatusBadge status={a.status}/>
-                    {a.valor&&<span style={{ fontSize:12,fontWeight:700,color:'#D4A843' }}>R${a.valor.toFixed(2)}</span>}
+                    <StatusBadge status={vencida?'vencida':a.status}/>
+                    {a.valor&&<span style={{ fontSize:12,fontWeight:700,color:'#D4A843' }}>R${Number(a.valor).toFixed(2)}</span>}
                     {a.fim&&<span style={{ fontSize:10,color:'#555' }}>até {a.fim.slice(0,10)}</span>}
                     {a.mp_payment_id&&<span style={{ fontSize:9,color:'#444',fontFamily:'monospace' }}>{a.mp_payment_id}</span>}
                     <span style={{ fontSize:10,color:'#555' }}>{a.created_at?.slice(0,10)}</span>

@@ -289,7 +289,7 @@ export default function ModuloUsuarios({ adminId }: { adminId?: string }) {
     const matchBusca = !busca ||
       (u.nome || '').toLowerCase().includes(termo) ||
       (u.email || '').toLowerCase().includes(termo)
-    const matchPlan = !filtroPlan || u.plano === filtroPlan
+    const matchPlan = !filtroPlan || (u.role !== 'admin' && (u.plano || 'gratuito') === filtroPlan) // admin não é cliente de nenhum plano
     const matchRole = !filtroRole || u.role === filtroRole
     return matchBusca && matchPlan && matchRole
   })
@@ -385,7 +385,9 @@ export default function ModuloUsuarios({ adminId }: { adminId?: string }) {
 
                   {/* Plano */}
                   <div style={{display:'flex',alignItems:'center'}}>
-                    <Badge label={u.plano||'—'} color={PLANO_COLOR[u.plano||'']||'#888'} bg={`${PLANO_COLOR[u.plano||'']||'#888'}18`}/>
+                    {u.role === 'admin'
+                      ? <span style={{fontSize:11,color:'#666'}}>Acesso total</span>
+                      : <Badge label={u.plano||'—'} color={PLANO_COLOR[u.plano||'']||'#888'} bg={`${PLANO_COLOR[u.plano||'']||'#888'}18`}/>}
                   </div>
 
                   {/* Role */}

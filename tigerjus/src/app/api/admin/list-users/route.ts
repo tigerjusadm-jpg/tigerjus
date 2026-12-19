@@ -42,6 +42,16 @@ export async function GET(req: NextRequest) {
       .limit(2000)
     if (error) return NextResponse.json({ error: error.message }, { status: 500 })
 
+    // ?assinaturas=1 → também as assinaturas e pagamentos de todos (a RLS só deixa cada um ver os próprios).
+    if (req.nextUrl.searchParams.get('assinaturas') === '1') {
+      const [ass, pag] = await Promise.all([
+        admin.from('assinaturas').select('*').order('created_at', { ascending: false }).limit(1000),
+        admin.from('payments').select('*').order('created_at', { ascending: false }).limit(50),
+      ])
+      if (ass.error) return NextResponse.json({ error: ass.error.message }, { status: 500 })
+      return NextResponse.json({ ok: true, users: data || [], assinaturas: ass.data || [], payments: pag.data || [] })
+    }
+
     return NextResponse.json({ ok: true, users: data || [] })
   } catch (e: any) {
     return NextResponse.json({ error: e?.message || 'Erro interno' }, { status: 500 })
