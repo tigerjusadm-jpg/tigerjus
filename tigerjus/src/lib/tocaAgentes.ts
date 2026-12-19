@@ -23,7 +23,7 @@ export const TIGRE_CENTRAL = {
 
 export const AGENTES_TOCA: AgenteToca[] = [
   { slug: 'comunicado', nome: 'Tigre · Comunicado', emoji: '🐯', imagem: '/toca/tigre.webp', status: 'desligado', implementado: true,
-    missao: 'Comunicado único para todos os alunos: convite para seguir o Instagram @tigerjus.oficial e entrar no site. Cada aluno recebe uma vez só.', quando: 'Só quando você clicar em "Enviar agora"' },
+    missao: 'Comunicado único para todos os alunos: convite para seguir o Instagram @tiger.jus e entrar no site. Cada aluno recebe uma vez só.', quando: 'Só quando você clicar em "Enviar agora"' },
   { slug: 'arara', nome: 'Arara', emoji: '🦜', imagem: '/toca/arara.webp', status: 'desligado', implementado: true,
     missao: 'Boas-vindas: apresenta o TigerJus e os primeiros passos.', quando: 'Dias 0, 1 e 3 após o cadastro, às 8h' },
   { slug: 'onca', nome: 'Onça', emoji: '🐆', imagem: '/toca/onca.webp', status: 'desligado', implementado: true,
@@ -42,6 +42,8 @@ export const AGENTES_TOCA: AgenteToca[] = [
     missao: 'Desafio de Mestre: posição no ranking e desafio da semana para quem já é Mestre TigerJus.', quando: 'Quarta-feira, às 8h' },
   { slug: 'macaco', nome: 'Macaco', emoji: '🐒', imagem: '/toca/macaco.webp', status: 'desligado', implementado: true,
     missao: 'Vigia da IA: relatório ao administrador com perguntas, custo e alunos perto do teto.', quando: 'Todo dia, às 8h (só se houve uso)' },
+  { slug: 'cortesia', nome: 'Tigre · Cortesia', emoji: '🐯', imagem: '/toca/tigre.webp', status: 'desligado', implementado: true,
+    missao: 'Plano Pro ou Elite de cortesia sem uso: avisa e dá 7 dias. Se a pessoa não entrar, a conta passa para o Start.', quando: 'Mais de 30 dias sem acessar, às 8h. Quem paga fica de fora' },
   { slug: 'lobo-guara', nome: 'Lobo-guará', emoji: '🐺', imagem: '/toca/lobo-guara.webp', status: 'desligado', implementado: true,
     missao: 'Elite: convida alunos do Gratuito, Start e Pro a migrar para o Elite (IA TIGER, Radar, Lei Seca).', quando: 'Alunos ativos, 1 vez a cada 15 dias, às 8h' },
 ]

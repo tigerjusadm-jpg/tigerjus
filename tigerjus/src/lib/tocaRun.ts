@@ -7,7 +7,7 @@
 //   - cada etapa (ex.: boas-vindas dia 1) é enviada uma única vez por aluno;
 //   - teto diário de 90 envios (o plano grátis do Resend permite 100/dia);
 //   - só roda agente marcado como ativo em public.toca_agentes.
-//   - avisos de serviço (Águia: vencimento) e o relatório ao administrador
+//   - avisos de serviço (Águia: vencimento; Cortesia: plano bonificado parado) e o relatório ao administrador
 //     (Macaco) são transacionais: não contam a regra das 20 horas nem o opt-out.
 //
 // Datas: profiles.ultimo_acesso é gravado em data UTC pelo /api/xp, por isso
@@ -18,8 +18,8 @@ import { enviarEmail, urlBase, type ConteudoEmail } from '@/lib/email'
 import { getNivelByXp, getNextNivel, normalizePlano } from '@/lib/planos'
 import { brl as valorBR, carregarPrecos, emLancamento, precoNormal, precoVigente } from '@/lib/precos'
 
-export type SlugAgente = 'arara' | 'onca' | 'coruja' | 'elefante' | 'aguia' | 'beija-flor' | 'tucano' | 'jacare' | 'macaco' | 'lobo-guara' | 'comunicado'
-export const AGENTES_IMPLEMENTADOS: SlugAgente[] = ['arara', 'onca', 'coruja', 'elefante', 'aguia', 'beija-flor', 'tucano', 'jacare', 'macaco', 'lobo-guara', 'comunicado']
+export type SlugAgente = 'arara' | 'onca' | 'coruja' | 'elefante' | 'aguia' | 'beija-flor' | 'tucano' | 'jacare' | 'macaco' | 'lobo-guara' | 'cortesia' | 'comunicado'
+export const AGENTES_IMPLEMENTADOS: SlugAgente[] = ['arara', 'onca', 'coruja', 'elefante', 'aguia', 'beija-flor', 'tucano', 'jacare', 'macaco', 'lobo-guara', 'cortesia', 'comunicado']
 
 const ASSINATURA: Record<SlugAgente, { emoji: string; nome: string }> = {
   arara: { emoji: '🦜', nome: 'Arara' },
@@ -32,11 +32,12 @@ const ASSINATURA: Record<SlugAgente, { emoji: string; nome: string }> = {
   jacare: { emoji: '🐊', nome: 'Jacaré' },
   macaco: { emoji: '🐒', nome: 'Macaco' },
   'lobo-guara': { emoji: '🐺', nome: 'Lobo-guará' },
+  cortesia: { emoji: '🐯', nome: 'Tigre' },
   comunicado: { emoji: '🐯', nome: 'Tigre' },
 }
 
 /** Avisos de serviço: não respeitam a regra das 20 h nem o opt-out de marketing. */
-const TRANSACIONAIS: SlugAgente[] = ['aguia', 'macaco']
+const TRANSACIONAIS: SlugAgente[] = ['aguia', 'macaco', 'cortesia']
 
 export const TETO_DIARIO = 90
 const INTERVALO_MIN_HORAS = 20
@@ -53,6 +54,8 @@ export type EnvioPlanejado = {
   tipo: string
   assunto: string
   conteudo: ConteudoEmail
+  /** Ação que precisa dar certo antes do e-mail sair (ex.: trocar o plano). false = não envia. */
+  antes?: () => Promise<boolean>
 }
 
 export type ResultadoAgente = {
@@ -586,6 +589,89 @@ async function planoLoboGuara(lista: Aluno[]): Promise<EnvioPlanejado[]> {
   return out
 }
 
+// Tigre · Cortesia — plano bonificado sem uso (regra do Jomar, 19/12/2026).
+// Vale só para Pro/Elite liberado sem pagamento. Quem paga nunca entra aqui.
+//   1) mais de 30 dias sem acessar → aviso com prazo de 7 dias;
+//   2) passou o prazo e não entrou → a conta vai para o Start e a pessoa é avisada.
+// Se entrar em qualquer momento, a contagem recomeça do zero.
+const CORTESIA_DIAS = 30
+const CORTESIA_PRAZO = 7
+// Plano liberado a partir desta data conta 30 dias da liberação (ninguém perde logo depois de ganhar).
+const CORTESIA_REGRA_DESDE = '2026-12-19T00:00:00Z'
+async function planoCortesia(lista: Aluno[]): Promise<EnvioPlanejado[]> {
+  const hoje = hojeUTC()
+  const db = supabaseAdmin()
+  const candidatos = lista.filter(a => ['pro', 'elite'].includes(normalizePlano(a.plano))
+    && diasEntre(a.ultimo_acesso || a.created_at.slice(0, 10), hoje) > CORTESIA_DIAS)
+  if (!candidatos.length) return []
+  const ids = candidatos.map(a => a.id)
+  const [pagos, logs, avisos] = await Promise.all([
+    db.from('assinaturas').select('user_id').in('user_id', ids).eq('status', 'ativo').gt('fim', new Date().toISOString()),
+    db.from('admin_audit_logs').select('target_id, metadata, created_at').in('target_id', ids).gte('created_at', CORTESIA_REGRA_DESDE),
+    db.from('email_envios').select('user_id, tipo, created_at').in('user_id', ids).eq('status', 'enviado').like('tipo', 'cortesia_aviso_%'),
+  ])
+  // Sem certeza de quem paga e de quem já foi avisado, não mexe em ninguém.
+  if (pagos.error || logs.error || avisos.error) throw new Error('Cortesia: falha ao consultar assinaturas, liberações ou avisos')
+  const pagantes = new Set((pagos.data || []).map(r => String(r.user_id)))
+  const liberado = new Map<string, string>()
+  for (const l of (logs.data || []) as { target_id: string; created_at: string; metadata: any }[]) {
+    const de = l.metadata?.campos?.plano?.de ?? l.metadata?.plano_anterior
+    const para = l.metadata?.campos?.plano?.para ?? l.metadata?.plano_novo
+    if (de !== para && ['pro', 'elite'].includes(String(para))) {
+      const dia = l.created_at.slice(0, 10)
+      if (dia > (liberado.get(l.target_id) || '')) liberado.set(l.target_id, dia)
+    }
+  }
+  const avisado = new Map((avisos.data || []).map(r => [`${r.user_id}|${r.tipo}`, String(r.created_at).slice(0, 10)]))
+
+  const out: EnvioPlanejado[] = []
+  for (const a of candidatos) {
+    if (pagantes.has(a.id)) continue
+    const lib = liberado.get(a.id)
+    if (lib && diasEntre(lib, hoje) <= CORTESIA_DIAS) continue
+    const nome = nomePlano(a.plano)
+    const chave = a.ultimo_acesso || 'nunca' // muda quando a pessoa entra: a contagem recomeça
+    const tipoAviso = `cortesia_aviso_${chave}`
+    const diaAviso = avisado.get(`${a.id}|${tipoAviso}`)
+
+    if (!diaAviso) {
+      const prazo = fmtData(somaDias(hoje, CORTESIA_PRAZO) + 'T12:00:00Z')
+      out.push({ aluno: a, tipo: tipoAviso, assunto: `Seu plano ${nome} de cortesia vale até ${prazo}. Entre para manter`, conteudo: {
+        nome: a.nome, titulo: `Seu plano ${nome} de cortesia está parado`,
+        paragrafos: [
+          `Você ganhou o plano ${nome} do TigerJus como cortesia, sem pagar nada, mas ${a.ultimo_acesso ? `faz mais de ${CORTESIA_DIAS} dias que não acessa a plataforma` : 'ainda não acessou a plataforma'}.`,
+          `Para manter o ${nome}, basta entrar na sua conta até ${prazo}. Se você não entrar até lá, ela passa para o plano Start, com 50 questões por dia, simulados completos e flashcards.`,
+          'Nada é cobrado em nenhum dos casos, e o seu histórico e o seu XP continuam salvos.',
+        ],
+        botao: { texto: `MANTER MEU PLANO ${nome.toUpperCase()}`, url: urlBase() + '/plataforma' },
+      } })
+      continue
+    }
+    if (diasEntre(diaAviso, hoje) <= CORTESIA_PRAZO) continue
+    out.push({ aluno: a, tipo: `cortesia_fim_${chave}`, assunto: 'Sua conta do TigerJus agora está no plano Start', conteudo: {
+      nome: a.nome, titulo: 'Sua conta passou para o plano Start',
+      paragrafos: [
+        `O plano ${nome} de cortesia foi encerrado porque a conta ficou mais de ${CORTESIA_DIAS} dias sem acesso. Nada foi cobrado.`,
+        'Você continua com o plano Start: 50 questões por dia, simulados completos e flashcards. O seu histórico e o seu XP estão salvos.',
+        'Quando quiser retomar os estudos, é só entrar.',
+      ],
+      botao: { texto: 'VOLTAR A ESTUDAR', url: urlBase() + '/plataforma' },
+    }, antes: async () => {
+      // Só troca se nada mudou desde a checagem: mesmo plano e nenhum acesso novo.
+      let q = db.from('profiles').update({ plano: 'start' }).eq('id', a.id).eq('plano', a.plano as string).neq('role', 'admin')
+      q = a.ultimo_acesso ? q.eq('ultimo_acesso', a.ultimo_acesso) : q.is('ultimo_acesso', null)
+      const { data, error } = await q.select('id')
+      if (error || !data?.length) return false
+      await db.from('admin_audit_logs').insert({
+        user_id: null, action_type: 'UPDATE', target_type: 'user', target_id: a.id,
+        metadata: { campos: { plano: { de: a.plano, para: 'start' } }, motivo: 'cortesia_sem_uso', ultimo_acesso: a.ultimo_acesso, avisado_em: diaAviso },
+      })
+      return true
+    } })
+  }
+  return out
+}
+
 // Tigre — comunicado único para todos os alunos cadastrados. Só roda quando o admin
 // clica em "Enviar agora" (não está em nenhum cron). Cada comunicado vai uma vez por aluno.
 // Para um comunicado novo, troque o ID e o texto abaixo.
@@ -600,21 +686,21 @@ async function planoLoboGuara(lista: Aluno[]): Promise<EnvioPlanejado[]> {
 //     'Seu XP, seu nível e seu histórico continuam lá, esperando você.'
 //   botão: 'CONHECER O NOVO TIGERJUS' → /dashboard
 const COMUNICADO_ID = 'instagram_dez2026'
-const INSTAGRAM_URL = 'https://www.instagram.com/tigerjus.oficial'
+const INSTAGRAM_URL = 'https://www.instagram.com/tiger.jus/'
 async function planoComunicado(lista: Aluno[]): Promise<EnvioPlanejado[]> {
   const tipo = `comunicado_${COMUNICADO_ID}`
   const ja = await tiposJaEnviados(lista.map(a => a.id), tipo)
   const site = urlBase()
   const siteTexto = site.replace(/^https?:\/\//, '')
   return lista.filter(a => !ja.has(`${a.id}|${tipo}`)).map(a => ({
-    aluno: a, tipo, assunto: '🐯 Siga @tigerjus.oficial no Instagram e venha estudar no TigerJus', conteudo: {
+    aluno: a, tipo, assunto: '🐯 Siga @tiger.jus no Instagram e venha estudar no TigerJus', conteudo: {
       nome: a.nome, titulo: 'O TigerJus no Instagram e no site',
       paragrafos: [
-        'O TigerJus agora está no Instagram: @tigerjus.oficial. Lá você vai encontrar dicas rápidas para a 1ª fase da OAB, questões comentadas e as novidades da plataforma em primeira mão.',
+        'O TigerJus agora está no Instagram: @tiger.jus. Lá você vai encontrar dicas rápidas para a 1ª fase da OAB, questões comentadas e as novidades da plataforma em primeira mão.',
         `E a sua preparação continua em ${siteTexto}: questões reais da FGV com comentários, simulados, Lei Seca e o Radar OAB, tudo num lugar só.`,
         'Siga o perfil, entre no site e faça parte da Selva TigerJus. Cada dia de estudo é um passo a mais rumo à aprovação.',
       ],
-      botao: { texto: 'SEGUIR @TIGERJUS.OFICIAL', url: INSTAGRAM_URL },
+      botao: { texto: 'SEGUIR @TIGER.JUS', url: INSTAGRAM_URL },
       botao2: { texto: 'ENTRAR NO TIGERJUS', url: site },
     } }))
 }
@@ -630,6 +716,7 @@ export async function planejar(agente: SlugAgente, opcoes: { forcar?: boolean } 
   if (agente === 'tucano') return planoTucano(lista)
   if (agente === 'jacare') return planoJacare(lista, opcoes.forcar)
   if (agente === 'lobo-guara') return planoLoboGuara(lista)
+  if (agente === 'cortesia') return planoCortesia(lista)
   if (agente === 'comunicado') return planoComunicado(lista)
   return planoElefante(lista, opcoes.forcar)
 }
@@ -660,6 +747,7 @@ export async function executarAgente(agente: SlugAgente, opcoes: { simular?: boo
     // Prazo da execução (o cron tem 60 s): o que sobrar sai na próxima rodada.
     if (opcoes.ate && Date.now() > opcoes.ate) { base.ignorados++; continue }
     if (usados >= TETO_DIARIO && !transacional && agente !== 'comunicado') { base.ignorados++; continue }
+    if (p.antes && !(await p.antes())) { base.ignorados++; continue }
     const r = await enviarEmail({
       para: p.aluno.email, assunto: p.assunto, tipo: p.tipo, agente, userId: p.aluno.id || undefined,
       marketing: !transacional,
@@ -760,6 +848,7 @@ export async function enviarPrevia(agente: SlugAgente, para: string, adminId: st
   if (agente === 'coruja') plano = await planoCoruja([exemplo])
   if (agente === 'onca') plano = await planoOnca([{ ...exemplo, ultimo_acesso: new Date(Date.now() - 3 * 86_400_000).toISOString().slice(0, 10) }])
   if (agente === 'beija-flor') plano = await planoBeijaFlor([{ ...exemplo, id: '00000000-0000-0000-0000-000000000000', streak: 0, xp: 4200 }])
+  if (agente === 'cortesia') plano = await planoCortesia([{ ...exemplo, id: '00000000-0000-0000-0000-000000000000', plano: 'pro', ultimo_acesso: somaDias(hojeUTC(), -35) }])
   if (agente === 'comunicado') plano = await planoComunicado([{ ...exemplo, id: '00000000-0000-0000-0000-000000000000', plano: 'pro' }])
   if (agente === 'lobo-guara') plano = await planoLoboGuara([{ ...exemplo, id: '00000000-0000-0000-0000-000000000000', plano: 'pro', created_at: new Date(Date.now() - 30 * 86_400_000).toISOString() }])
   if (agente === 'tucano') plano = await planoTucano([{ ...exemplo, id: '00000000-0000-0000-0000-000000000000', referral_code: 'EXEMPLO1', created_at: new Date(Date.now() - 30 * 86_400_000).toISOString() }])
