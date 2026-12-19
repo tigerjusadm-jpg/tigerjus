@@ -39,6 +39,9 @@ function LoginForm() {
   // Conta criada, mas e-mail ainda não confirmado: mostra o botão de reenviar o link.
   const [semConfirmar, setSemConfirmar] = useState(false)
   const [reenviando, setReenviando] = useState(false)
+  // Navegador de dentro do Instagram/Facebook: o Google às vezes não abre ali, então o e-mail vem primeiro.
+  const [dentroDeApp, setDentroDeApp] = useState(false)
+  useEffect(() => { setDentroDeApp(/Instagram|FBAN|FBAV|FB_IAB/i.test(navigator.userAgent)) }, [])
   const [resetEtapa, setResetEtapa] = useState<'email'|'codigo'>('email')
   const [codigo, setCodigo] = useState('')
   const [novaSenha, setNovaSenha] = useState('')
@@ -123,6 +126,23 @@ function LoginForm() {
     // ── REFERRAL: inclui o ref_code nos metadados do usuário ──────────────
     // Prioriza o da URL; fallback para o que estava salvo no localStorage
     const finalRefCode = refCode || localStorage.getItem('tj_ref') || null
+
+    // Entrada direta (quando ligada no painel): cria a conta e já entra, sem esperar e-mail.
+    try {
+      const res = await fetch('/api/auth/cadastro', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ nome, email, senha, telefone, ref: finalRefCode }) })
+      const j = await res.json().catch(() => ({}))
+      if (res.ok) {
+        await rastrear('cadastro_enviado')
+        const { error: e } = await supabase.auth.signInWithPassword({ email: email.trim().toLowerCase(), password: senha })
+        setLoading(false)
+        if (e) { setMode('login'); setErro('Sua conta foi criada. Toque em ENTRAR para acessar.'); return }
+        localStorage.removeItem('tj_ref')
+        router.push(redirect || '/plataforma')
+        return
+      }
+      if (j.error === 'existe') { setMode('login'); setErro('Este e-mail já tem conta. Entre com a sua senha ou toque em "Esqueci minha senha".'); setLoading(false); return }
+      // desligado, limite ou falha: segue pelo cadastro normal
+    } catch { /* sem resposta: segue pelo cadastro normal */ }
 
     const { data, error } = await supabase.auth.signUp({
       email,
@@ -226,6 +246,36 @@ function LoginForm() {
     else handleReset()
   }
 
+  const divisorOu = (
+                  <div style={{display:'flex',alignItems:'center',gap:12,margin:'4px 0 16px'}}>
+                    <div style={{flex:1,height:1,background:'rgba(255,255,255,0.1)'}} />
+                    <span style={{fontSize:11,fontWeight:700,letterSpacing:'1.5px',textTransform:'uppercase',color:'var(--text-muted)'}}>ou</span>
+                    <div style={{flex:1,height:1,background:'rgba(255,255,255,0.1)'}} />
+                  </div>
+  )
+  const blocoGoogle = mode !== 'reset' && !sucesso && (
+    <>
+      {dentroDeApp && divisorOu}
+                  <button
+                    type="button"
+                    onClick={handleGoogle}
+                    disabled={loading}
+                    style={{width:'100%',display:'flex',alignItems:'center',justifyContent:'center',gap:10,padding:14,borderRadius:12,border:'1px solid rgba(255,255,255,0.15)',background:'rgba(255,255,255,0.04)',color:'#F5F0E8',fontSize:14,fontWeight:600,fontFamily:'var(--font-body)',cursor:loading?'default':'pointer',opacity:loading?0.6:1,transition:'all 0.2s'}}
+                  >
+                    <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true" style={{flexShrink:0}}>
+                      <path fill="#4285F4" d="M17.64 9.2045c0-.6381-.0573-1.2518-.1636-1.8409H9v3.4814h4.8436c-.2086 1.125-.8427 2.0782-1.7959 2.7164v2.2581h2.9087c1.7018-1.5668 2.6836-3.874 2.6836-6.615z"/>
+                      <path fill="#34A853" d="M9 18c2.43 0 4.4673-.806 5.9564-2.1805l-2.9087-2.2581c-.8059.54-1.8368.8591-3.0477.8591-2.344 0-4.3282-1.5831-5.036-3.7104H.9574v2.3318C2.4382 15.9832 5.4818 18 9 18z"/>
+                      <path fill="#FBBC05" d="M3.964 10.71c-.18-.54-.2823-1.1168-.2823-1.71s.1023-1.17.2823-1.71V4.9582H.9573A8.9965 8.9965 0 0 0 0 9c0 1.4523.3477 2.8268.9573 4.0418L3.964 10.71z"/>
+                      <path fill="#EA4335" d="M9 3.5795c1.3214 0 2.5077.4541 3.4405 1.346l2.5813-2.5814C13.4632.8918 11.426 0 9 0 5.4818 0 2.4382 2.0168.9573 4.9582L3.964 7.29C4.6718 5.1627 6.656 3.5795 9 3.5795z"/>
+                    </svg>
+                    {mode === 'cadastro' ? 'Criar conta com Google' : 'Entrar com Google'}
+                  </button>
+      {dentroDeApp
+        ? <div style={{fontSize:12,color:'var(--text-muted)',textAlign:'center',marginTop:10,lineHeight:1.5}}>Se o Google não abrir por aqui, use o e-mail e a senha acima.</div>
+        : <div style={{marginTop:16}}>{divisorOu}</div>}
+    </>
+  )
+
   return (
     <div className="tj-auth" style={{minHeight:'100vh',background:'var(--deep-black)',display:'flex',flexDirection:'column',alignItems:'center',justifyContent:'center',padding:24,position:'relative'}}>
       <TemaClaroPublico />
@@ -278,6 +328,8 @@ function LoginForm() {
               {reenviando ? '⏳ Enviando...' : '📩 Reenviar e-mail de confirmação'}
             </button>
           )}
+
+          {!dentroDeApp && blocoGoogle}
 
           {mode === 'cadastro' && !sucesso && (
             <div style={{marginBottom:16}}>
@@ -351,30 +403,7 @@ function LoginForm() {
                 {loading ? '⏳ Aguarde...' : mode === 'login' ? 'ENTRAR' : mode === 'cadastro' ? 'CRIAR CONTA' : 'ENVIAR CÓDIGO'}
               </button>
 
-              {mode !== 'reset' && (
-                <>
-                  <div style={{display:'flex',alignItems:'center',gap:12,margin:'4px 0 16px'}}>
-                    <div style={{flex:1,height:1,background:'rgba(255,255,255,0.1)'}} />
-                    <span style={{fontSize:11,fontWeight:700,letterSpacing:'1.5px',textTransform:'uppercase',color:'var(--text-muted)'}}>ou</span>
-                    <div style={{flex:1,height:1,background:'rgba(255,255,255,0.1)'}} />
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={handleGoogle}
-                    disabled={loading}
-                    style={{width:'100%',display:'flex',alignItems:'center',justifyContent:'center',gap:10,padding:14,borderRadius:12,border:'1px solid rgba(255,255,255,0.15)',background:'rgba(255,255,255,0.04)',color:'#F5F0E8',fontSize:14,fontWeight:600,fontFamily:'var(--font-body)',cursor:loading?'default':'pointer',opacity:loading?0.6:1,transition:'all 0.2s'}}
-                  >
-                    <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true" style={{flexShrink:0}}>
-                      <path fill="#4285F4" d="M17.64 9.2045c0-.6381-.0573-1.2518-.1636-1.8409H9v3.4814h4.8436c-.2086 1.125-.8427 2.0782-1.7959 2.7164v2.2581h2.9087c1.7018-1.5668 2.6836-3.874 2.6836-6.615z"/>
-                      <path fill="#34A853" d="M9 18c2.43 0 4.4673-.806 5.9564-2.1805l-2.9087-2.2581c-.8059.54-1.8368.8591-3.0477.8591-2.344 0-4.3282-1.5831-5.036-3.7104H.9574v2.3318C2.4382 15.9832 5.4818 18 9 18z"/>
-                      <path fill="#FBBC05" d="M3.964 10.71c-.18-.54-.2823-1.1168-.2823-1.71s.1023-1.17.2823-1.71V4.9582H.9573A8.9965 8.9965 0 0 0 0 9c0 1.4523.3477 2.8268.9573 4.0418L3.964 10.71z"/>
-                      <path fill="#EA4335" d="M9 3.5795c1.3214 0 2.5077.4541 3.4405 1.346l2.5813-2.5814C13.4632.8918 11.426 0 9 0 5.4818 0 2.4382 2.0168.9573 4.9582L3.964 7.29C4.6718 5.1627 6.656 3.5795 9 3.5795z"/>
-                    </svg>
-                    {mode === 'cadastro' ? 'Criar conta com Google' : 'Entrar com Google'}
-                  </button>
-                </>
-              )}
+              {dentroDeApp && blocoGoogle}
             </>
           )}
 
