@@ -7,7 +7,7 @@
 //   - cada etapa (ex.: boas-vindas dia 1) é enviada uma única vez por aluno;
 //   - teto diário de 90 envios (o plano grátis do Resend permite 100/dia);
 //   - só roda agente marcado como ativo em public.toca_agentes.
-//   - avisos de serviço (Águia: vencimento; Cortesia: plano bonificado parado) e o relatório ao administrador
+//   - avisos de serviço (Águia: vencimento; Cortesia: plano bonificado parado ou no fim do prazo) e o relatório ao administrador
 //     (Macaco) são transacionais: não contam a regra das 20 horas nem o opt-out.
 //
 // Datas: profiles.ultimo_acesso é gravado em data UTC pelo /api/xp, por isso
@@ -47,7 +47,7 @@ const PAUSA_MS = 600 // Resend: até 2 requisições por segundo
 type Aluno = {
   id: string; email: string; nome: string | null; plano: string | null
   streak: number | null; ultimo_acesso: string | null; created_at: string
-  xp?: number | null; referral_code?: string | null
+  xp?: number | null; referral_code?: string | null; cortesia_ate?: string | null
 }
 
 export type EnvioPlanejado = {
@@ -99,7 +99,7 @@ const nomePlano = (p?: string | null) => ({ start: 'Start', plus: 'Pro', pro: 'P
 async function alunos(): Promise<Aluno[]> {
   const { data } = await supabaseAdmin()
     .from('profiles')
-    .select('id, email, nome, plano, streak, ultimo_acesso, created_at, role, xp, referral_code')
+    .select('id, email, nome, plano, streak, ultimo_acesso, created_at, role, xp, referral_code, cortesia_ate')
     .neq('role', 'admin')
     .not('email', 'is', null)
   // Sócios não são alunos: ficam fora de todos os agentes (inclusive da regra da cortesia).
@@ -591,6 +591,98 @@ async function planoLoboGuara(lista: Aluno[]): Promise<EnvioPlanejado[]> {
   return out
 }
 
+// Tigre · Cortesia — fim do prazo (regra do Jomar, 19/12/2026). Toda cortesia vale 30 dias;
+// a data fica em profiles.cortesia_ate, gravada pelo banco quando o plano é liberado sem pagamento.
+//   1) 7 dias antes → aviso com o convite para assinar o mesmo plano ou subir um;
+//   2) passou a data → a conta vai para o grátis e a pessoa é avisada.
+const CORTESIA_AVISO_ANTES = 7
+const PLANO_ACIMA: Record<string, string> = { start: 'pro', pro: 'elite' }
+const O_QUE_TEM: Record<string, string> = {
+  start: '50 questões por dia, simulados completos, flashcards e resumos rápidos',
+  pro: '100 questões por dia, simulados completos, resumos completos, Índice, trilhas e PDF',
+  elite: 'questões sem limite, IA TIGER, Radar e Lei Seca de memorização',
+}
+const diaBrasilia = (iso: string) => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date(iso))
+/** Dias até o fim da cortesia (negativo = já passou). null = sem prazo. */
+function diasDeCortesia(a: Aluno): number | null {
+  return a.cortesia_ate ? diasEntre(hojeBrasilia(), diaBrasilia(a.cortesia_ate)) : null
+}
+
+async function planoCortesiaPrazo(lista: Aluno[]): Promise<EnvioPlanejado[]> {
+  const db = supabaseAdmin()
+  const candidatos = lista.filter(a => {
+    const d = diasDeCortesia(a)
+    return normalizePlano(a.plano) !== 'gratuito' && d !== null && d <= CORTESIA_AVISO_ANTES
+  })
+  if (!candidatos.length) return []
+  const ids = candidatos.map(a => a.id)
+  const [pagos, avisos, precos] = await Promise.all([
+    db.from('assinaturas').select('user_id').in('user_id', ids).eq('status', 'ativo').gt('valor', 0).gt('fim', new Date().toISOString()),
+    db.from('email_envios').select('user_id, tipo').in('user_id', ids).eq('status', 'enviado').like('tipo', 'cortesia_vence_%'),
+    carregarPrecos(db),
+  ])
+  // Sem certeza de quem paga e de quem já foi avisado, não mexe em ninguém.
+  if (pagos.error || avisos.error) throw new Error('Cortesia (prazo): falha ao consultar assinaturas ou avisos')
+  const pagantes = new Set((pagos.data || []).map(r => String(r.user_id)))
+  const avisado = new Set((avisos.data || []).map(r => `${r.user_id}|${r.tipo}`))
+  const checkout = (p: string) => `${urlBase()}/checkout?plan=${p}`
+  const preco = (p: string) => { const v = precoVigente(precos, p); return v ? ` por ${brl(v)} ao mês` : '' }
+
+  const out: EnvioPlanejado[] = []
+  for (const a of candidatos) {
+    if (pagantes.has(a.id)) continue
+    const plano = normalizePlano(a.plano)
+    const nome = nomePlano(plano)
+    const acima = PLANO_ACIMA[plano]
+    const dia = diaBrasilia(a.cortesia_ate as string)
+    const data = fmtData(a.cortesia_ate as string)
+    const faltam = diasDeCortesia(a) as number
+    const botoes = {
+      botao: { texto: `ASSINAR O ${nome.toUpperCase()}`, url: checkout(plano) },
+      ...(acima ? { botao2: { texto: `SUBIR PARA O ${nomePlano(acima).toUpperCase()}`, url: checkout(acima) } } : {}),
+    }
+    const oferta = [
+      `Para ${faltam >= 0 ? `continuar no ${nome}` : `voltar ao ${nome}`}, assine${preco(plano)}: ${O_QUE_TEM[plano]}.`,
+      ...(acima ? [`Ou suba para o ${nomePlano(acima)}${preco(acima)}: ${O_QUE_TEM[acima]}.`] : []),
+    ]
+
+    if (faltam >= 0) {
+      const tipo = `cortesia_vence_${dia}`
+      if (avisado.has(`${a.id}|${tipo}`)) continue
+      const quando = faltam === 0 ? 'hoje' : faltam === 1 ? 'amanhã' : `em ${faltam} dias`
+      out.push({ aluno: a, tipo, assunto: `Seu plano ${nome} de cortesia termina ${quando}`, conteudo: {
+        nome: a.nome, titulo: `Seu ${nome} de cortesia vale até ${data}`,
+        paragrafos: [
+          `O plano ${nome} que você ganhou do TigerJus termina ${quando}, em ${data}.`,
+          ...oferta,
+          'Se preferir não assinar, nada é cobrado: depois dessa data, a conta passa para o plano grátis, que tem 15 questões no total, contando as que você já respondeu. O seu histórico e o seu XP continuam salvos.',
+        ],
+        ...botoes,
+      } })
+      continue
+    }
+    out.push({ aluno: a, tipo: `cortesia_venceu_${dia}`, assunto: `Seu plano ${nome} de cortesia terminou`, conteudo: {
+      nome: a.nome, titulo: 'Sua conta passou para o plano grátis',
+      paragrafos: [
+        `O plano ${nome} que você ganhou de cortesia terminou em ${data}. Nada foi cobrado, e o seu histórico e o seu XP estão salvos.`,
+        ...oferta,
+      ],
+      ...botoes,
+    }, antes: async () => {
+      // Só rebaixa se nada mudou desde a checagem: mesmo plano e mesma data (não pagou nem teve a cortesia renovada).
+      const { data: ok, error } = await db.from('profiles').update({ plano: 'gratuito' })
+        .eq('id', a.id).eq('plano', a.plano as string).eq('cortesia_ate', a.cortesia_ate as string).neq('role', 'admin').select('id')
+      if (error || !ok?.length) return false
+      await db.from('admin_audit_logs').insert({
+        user_id: null, action_type: 'UPDATE', target_type: 'user', target_id: a.id,
+        metadata: { campos: { plano: { de: a.plano, para: 'gratuito' } }, motivo: 'cortesia_prazo_encerrado', cortesia_ate: a.cortesia_ate },
+      })
+      return true
+    } })
+  }
+  return out
+}
+
 // Tigre · Cortesia — plano bonificado sem uso (regra do Jomar, 19/12/2026).
 // Vale só para Pro/Elite liberado sem pagamento. Quem paga nunca entra aqui.
 //   1) mais de 30 dias sem acessar → aviso com prazo de 7 dias;
@@ -603,7 +695,9 @@ const CORTESIA_REGRA_DESDE = '2026-12-19T00:00:00Z'
 async function planoCortesia(lista: Aluno[]): Promise<EnvioPlanejado[]> {
   const hoje = hojeUTC()
   const db = supabaseAdmin()
+  // Nos últimos 7 dias da cortesia vale só o aviso de fim do prazo (nunca dois avisos juntos).
   const candidatos = lista.filter(a => ['pro', 'elite'].includes(normalizePlano(a.plano))
+    && (diasDeCortesia(a) ?? 99) > CORTESIA_AVISO_ANTES
     && diasEntre(a.ultimo_acesso || a.created_at.slice(0, 10), hoje) > CORTESIA_DIAS)
   if (!candidatos.length) return []
   const ids = candidatos.map(a => a.id)
@@ -638,11 +732,11 @@ async function planoCortesia(lista: Aluno[]): Promise<EnvioPlanejado[]> {
 
     if (!diaAviso) {
       const prazo = fmtData(somaDias(hoje, CORTESIA_PRAZO) + 'T12:00:00Z')
-      out.push({ aluno: a, tipo: tipoAviso, assunto: `Seu plano ${nome} de cortesia vale até ${prazo}. Entre para manter`, conteudo: {
+      out.push({ aluno: a, tipo: tipoAviso, assunto: `Entre até ${prazo} para manter o seu plano ${nome} de cortesia`, conteudo: {
         nome: a.nome, titulo: `Seu plano ${nome} de cortesia está parado`,
         paragrafos: [
           `Você ganhou o plano ${nome} do TigerJus como cortesia, sem pagar nada, mas ${a.ultimo_acesso ? `faz mais de ${CORTESIA_DIAS} dias que não acessa a plataforma` : 'ainda não acessou a plataforma'}.`,
-          `Para manter o ${nome}, basta entrar na sua conta até ${prazo}. Se você não entrar até lá, ela passa para o plano Start, com 50 questões no total, flashcards e resumos rápidos.`,
+          `Para manter o ${nome}${a.cortesia_ate ? ` até o fim da cortesia, em ${fmtData(a.cortesia_ate)}` : ''}, basta entrar na sua conta até ${prazo}. Se você não entrar até lá, ela passa para o plano Start, com 50 questões no total, flashcards e resumos rápidos.`,
           'Nada é cobrado em nenhum dos casos, e o seu histórico e o seu XP continuam salvos.',
         ],
         botao: { texto: `MANTER MEU PLANO ${nome.toUpperCase()}`, url: urlBase() + '/plataforma' },
@@ -654,7 +748,7 @@ async function planoCortesia(lista: Aluno[]): Promise<EnvioPlanejado[]> {
       nome: a.nome, titulo: 'Sua conta passou para o plano Start',
       paragrafos: [
         `O plano ${nome} de cortesia foi encerrado porque a conta ficou mais de ${CORTESIA_DIAS} dias sem acesso. Nada foi cobrado.`,
-        'Você continua com o plano Start: 50 questões no total, flashcards e resumos rápidos. O seu histórico e o seu XP estão salvos.',
+        `Você continua com o plano Start${a.cortesia_ate ? ` até ${fmtData(a.cortesia_ate)}` : ''}: 50 questões no total, flashcards e resumos rápidos. O seu histórico e o seu XP estão salvos.`,
         'Quando quiser retomar os estudos, é só entrar.',
       ],
       botao: { texto: 'VOLTAR A ESTUDAR', url: urlBase() + '/plataforma' },
@@ -718,7 +812,7 @@ export async function planejar(agente: SlugAgente, opcoes: { forcar?: boolean } 
   if (agente === 'tucano') return planoTucano(lista)
   if (agente === 'jacare') return planoJacare(lista, opcoes.forcar)
   if (agente === 'lobo-guara') return planoLoboGuara(lista)
-  if (agente === 'cortesia') return planoCortesia(lista)
+  if (agente === 'cortesia') return [...await planoCortesiaPrazo(lista), ...await planoCortesia(lista)]
   if (agente === 'comunicado') return planoComunicado(lista)
   return planoElefante(lista, opcoes.forcar)
 }

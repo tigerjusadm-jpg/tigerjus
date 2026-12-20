@@ -159,6 +159,7 @@ function PlanoDrawer({ user, adminId, onClose, onSaved }:{
               <option value="erro_sistema">Correção de erro do sistema</option>
               <option value="outro">Outro</option>
             </select>
+            <div style={{ marginTop:6,fontSize:11,color:'#666' }}>Plano liberado sem pagamento vale 30 dias. A pessoa é avisada 7 dias antes do fim.</div>
           </div>
           <div>
             <label style={{ fontSize:10,fontWeight:700,letterSpacing:2,textTransform:'uppercase',color:'#555',display:'block',marginBottom:6 }}>OBSERVAÇÃO INTERNA (opcional)</label>

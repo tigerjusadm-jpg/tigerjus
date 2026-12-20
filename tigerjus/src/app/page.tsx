@@ -319,7 +319,7 @@ export default function HomePage() {
             })}
           </div>
           <p className="lp-planos-nota">Pagamento via Pix · Acesso liberado após a confirmação do pagamento · Sem renovação automática · <Link href="/assinatura" className="lp-link">Cancele quando quiser</Link></p>
-          <p className="lp-planos-nota lp-planos-limite">As 15 questões do plano grátis são para experimentar e não renovam. No Start e no Pro, o limite diário renova à meia-noite (horário de Brasília), conta também as questões dos simulados, e um simulado já iniciado pode ser concluído. Contas liberadas como cortesia têm a mesma quantidade no total, sem renovação diária.</p>
+          <p className="lp-planos-nota lp-planos-limite">As 15 questões do plano grátis são para experimentar e não renovam. No Start e no Pro, o limite diário renova à meia-noite (horário de Brasília), conta também as questões dos simulados, e um simulado já iniciado pode ser concluído. Contas liberadas como cortesia valem 30 dias e têm a mesma quantidade no total, sem renovação diária.</p>
           <p className="lp-planos-nota lp-planos-limite">A IA TIGER é exclusiva do plano Elite e tem limite diário de uso, renovado à meia-noite (horário de Brasília). Ao atingir o limite do dia, o assistente volta após a renovação, sem cobrança adicional.</p>
         </div>
       </section>

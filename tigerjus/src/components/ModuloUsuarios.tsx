@@ -24,7 +24,10 @@ interface Profile {
   free_questions_used: number | null
   last_quiz_reset: string | null
   last_ia_reset: string | null
+  cortesia_ate?: string | null
 }
+
+const dataBR = (iso: string) => new Date(iso).toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo' })
 
 const PLANOS = ['gratuito', 'start', 'pro', 'elite'] as const
 const ROLES  = ['user', 'admin'] as const
@@ -116,6 +119,14 @@ function UserDrawer({ user, adminId, onClose, onSaved }: DrawerProps) {
     }
   }
 
+  const renovarCortesia = async () => {
+    setSaving(true)
+    const { ok, error } = await callAdminApi({ action: 'renovar_cortesia', targetId: user.id })
+    setSaving(false)
+    if (ok) { setMsg('✅ Cortesia renovada por mais 30 dias!'); setTimeout(() => { setMsg(''); onSaved() }, 1500) }
+    else setMsg(`❌ ${error || 'Erro ao renovar.'}`)
+  }
+
   const label: Record<string, string> = {
     free_questions_used: 'Questões usadas (zerar libera a cota de novo)',
     free_ia_used: 'Perguntas IA usadas',
@@ -178,6 +189,14 @@ function UserDrawer({ user, adminId, onClose, onSaved }: DrawerProps) {
               style={{width:'100%',background:'#1a1a1a',border:'1px solid rgba(255,255,255,0.1)',borderRadius:8,padding:'9px 12px',color:'#fff',fontSize:13,outline:'none',colorScheme:'dark',fontFamily:'inherit'}}>
               {PLANOS.map(p => <option key={p} value={p}>{p.charAt(0).toUpperCase() + p.slice(1)}</option>)}
             </select>
+            {user.cortesia_ate ? (
+              <div style={{marginTop:8,padding:'10px 12px',background:'rgba(212,168,67,0.08)',border:'1px solid rgba(212,168,67,0.25)',borderRadius:8,display:'flex',alignItems:'center',justifyContent:'space-between',gap:10}}>
+                <span style={{fontSize:12,color:'#D4A843'}}>🎁 Cortesia até <strong>{dataBR(user.cortesia_ate)}</strong></span>
+                <button onClick={renovarCortesia} disabled={saving} style={{background:'rgba(212,168,67,0.15)',border:'1px solid rgba(212,168,67,0.4)',borderRadius:6,padding:'5px 10px',color:'#D4A843',fontSize:11,fontWeight:700,cursor:'pointer',whiteSpace:'nowrap'}}>Renovar 30 dias</button>
+              </div>
+            ) : (
+              <div style={{marginTop:6,fontSize:11,color:'#666'}}>Plano liberado sem pagamento vale 30 dias. A pessoa é avisada 7 dias antes do fim.</div>
+            )}
           </div>
 
           {/* Role */}
@@ -385,10 +404,11 @@ export default function ModuloUsuarios({ adminId }: { adminId?: string }) {
                   </div>
 
                   {/* Plano */}
-                  <div style={{display:'flex',alignItems:'center'}}>
+                  <div style={{display:'flex',alignItems:'center',flexWrap:'wrap',gap:'2px 6px'}}>
                     {ehEquipe(u)
                       ? <span style={{fontSize:11,color:'#666'}}>{u.role === 'admin' ? 'Acesso total' : 'Sócio'}</span>
                       : <Badge label={u.plano||'—'} color={PLANO_COLOR[u.plano||'']||'#888'} bg={`${PLANO_COLOR[u.plano||'']||'#888'}18`}/>}
+                    {u.cortesia_ate && !ehEquipe(u) && <span style={{fontSize:10,color:'#D4A843',whiteSpace:'nowrap'}}>🎁 até {dataBR(u.cortesia_ate).slice(0,5)}</span>}
                   </div>
 
                   {/* Role */}

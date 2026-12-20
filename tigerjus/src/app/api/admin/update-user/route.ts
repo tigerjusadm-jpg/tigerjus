@@ -76,6 +76,21 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ ok: true })
     }
 
+    // ── Renovar a cortesia: mais 30 dias a partir de hoje ──
+    if (action === 'renovar_cortesia') {
+      const { data: antes } = await admin.from('profiles').select('cortesia_ate').eq('id', targetId).single()
+      if (!antes?.cortesia_ate) return NextResponse.json({ error: 'Esta conta não tem cortesia em vigor.' }, { status: 400 })
+      const { data: ate, error: fErr } = await admin.rpc('_fim_cortesia', { p_dias: 30 })
+      if (fErr || !ate) return NextResponse.json({ error: fErr?.message || 'Falha ao calcular o prazo.' }, { status: 500 })
+      const { error } = await admin.from('profiles').update({ cortesia_ate: ate }).eq('id', targetId)
+      if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+      await admin.from('admin_audit_logs').insert({
+        user_id: user.id, action_type: 'UPDATE', target_type: 'user', target_id: targetId,
+        metadata: { campos: { cortesia_ate: { de: antes.cortesia_ate, para: ate } }, motivo: 'cortesia_renovada' },
+      })
+      return NextResponse.json({ ok: true })
+    }
+
     // ── Zerar um contador ──
     if (action === 'reset') {
       const { field } = body
