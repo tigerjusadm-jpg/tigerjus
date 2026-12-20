@@ -769,7 +769,7 @@ async function planoCortesia(lista: Aluno[]): Promise<EnvioPlanejado[]> {
 }
 
 // Tigre — comunicado único para todos os alunos cadastrados. Só roda quando o admin
-// clica em "Enviar agora" (não está em nenhum cron). Cada comunicado vai uma vez por aluno.
+// clica em "Enviar agora" ou, no dia marcado em COMUNICADO_DIA, pelo cron. Cada comunicado vai uma vez por aluno.
 // Para um comunicado novo, troque o ID e o texto abaixo.
 //
 // Comunicado anterior, ainda NÃO enviado (guardado para usar depois):
@@ -781,23 +781,28 @@ async function planoCortesia(lista: Aluno[]): Promise<EnvioPlanejado[]> {
 //     demais: 'E a prova da 1ª fase do 47º Exame de Ordem já está na plataforma: as 80 questões, com o gabarito oficial da FGV, no plano Elite.'
 //     'Seu XP, seu nível e seu histórico continuam lá, esperando você.'
 //   botão: 'CONHECER O NOVO TIGERJUS' → /dashboard
-const COMUNICADO_ID = 'instagram_dez2026'
-const INSTAGRAM_URL = 'https://www.instagram.com/tiger.jus/'
+//
+// Já enviado: 'instagram_dez2026' (16/12/2026) — convite para seguir @tiger.jus no Instagram.
+const COMUNICADO_ID = 'pix_resolvido_dez2026'
+/** Dia (Brasília) em que o comunicado pode sair sozinho pelo cron. Fora dele, só pelo "Enviar agora". */
+export const COMUNICADO_DIA = '2026-12-20'
+export const comunicadoHoje = () => hojeBrasilia() === COMUNICADO_DIA
 async function planoComunicado(lista: Aluno[]): Promise<EnvioPlanejado[]> {
   const tipo = `comunicado_${COMUNICADO_ID}`
-  const ja = await tiposJaEnviados(lista.map(a => a.id), tipo)
+  const [ja, precos] = await Promise.all([tiposJaEnviados(lista.map(a => a.id), tipo), carregarPrecos(supabaseAdmin())])
+  const valores = ['start', 'pro', 'elite'].map(p => [nomePlano(p), precoVigente(precos, p)] as const)
+    .filter(([, v]) => v).map(([n, v]) => `${n} por ${brl(v as number)}`)
   const site = urlBase()
-  const siteTexto = site.replace(/^https?:\/\//, '')
   return lista.filter(a => !ja.has(`${a.id}|${tipo}`)).map(a => ({
-    aluno: a, tipo, assunto: '🐯 Siga @tiger.jus no Instagram e venha estudar no TigerJus', conteudo: {
-      nome: a.nome, titulo: 'O TigerJus no Instagram e no site',
+    aluno: a, tipo, assunto: '✅ Resolvido: o pagamento por Pix do TigerJus está funcionando', conteudo: {
+      nome: a.nome, titulo: 'O pagamento por Pix já está funcionando',
       paragrafos: [
-        'O TigerJus agora está no Instagram: @tiger.jus. Lá você vai encontrar dicas rápidas para a 1ª fase da OAB, questões comentadas e as novidades da plataforma em primeira mão.',
-        `E a sua preparação continua em ${siteTexto}: questões reais da FGV com comentários, simulados, Lei Seca e o Radar OAB, tudo num lugar só.`,
-        'Siga o perfil, entre no site e faça parte da Selva TigerJus. Cada dia de estudo é um passo a mais rumo à aprovação.',
+        'O pagamento do TigerJus teve uma falha na hora de gerar o Pix, e ela já foi resolvida. Se você tentou assinar e apareceu um erro, pode tentar de novo: o QR Code aparece na hora.',
+        ...(valores.length ? [`Os planos são: ${valores.slice(0, -1).join(', ')}${valores.length > 1 ? ' e ' : ''}${valores[valores.length - 1]} ao mês. Não há renovação automática, e o acesso é liberado assim que o pagamento é confirmado.`] : []),
+        'Quem viu o erro não foi cobrado. Se precisar de ajuda para assinar, é só responder a este e-mail.',
       ],
-      botao: { texto: 'SEGUIR @TIGER.JUS', url: INSTAGRAM_URL },
-      botao2: { texto: 'ENTRAR NO TIGERJUS', url: site },
+      botao: { texto: 'VER OS PLANOS', url: site + '/#planos' },
+      botao2: { texto: 'ENTRAR NO TIGERJUS', url: site + '/plataforma' },
     } }))
 }
 

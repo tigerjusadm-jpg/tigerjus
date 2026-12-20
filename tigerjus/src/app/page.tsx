@@ -4,6 +4,7 @@ import { useState, useEffect, Fragment } from 'react'
 import { useRouter } from 'next/navigation'
 import { useAppSettings } from '@/contexts/AppSettingsContext'
 import { supabase } from '@/lib/supabase'
+import AvisoCanto from '@/components/AvisoCanto'
 import LandingTopBanner from '@/components/LandingTopBanner'
 import HeroAnimacao from '@/components/tigre/HeroAnimacao'
 import InstalarApp from '@/components/tigre/InstalarApp'
@@ -387,6 +388,7 @@ export default function HomePage() {
           </div>
         }
       />
+      <AvisoCanto onAbrir={() => document.getElementById('planos')?.scrollIntoView({ behavior: 'smooth' })} />
     </div>
   )
 }

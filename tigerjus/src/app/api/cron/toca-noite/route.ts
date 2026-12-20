@@ -4,7 +4,7 @@
 // aluno receba os dois no mesmo dia.
 import { NextRequest, NextResponse } from 'next/server'
 import { cronAutorizado } from '@/lib/cronAuth'
-import { enviarResumoAdmin, executarAgente } from '@/lib/tocaRun'
+import { comunicadoHoje, enviarResumoAdmin, executarAgente } from '@/lib/tocaRun'
 
 export const dynamic = 'force-dynamic'
 export const maxDuration = 60
@@ -13,7 +13,8 @@ export async function GET(req: NextRequest) {
   if (!cronAutorizado(req)) return NextResponse.json({ error: 'Não autorizado' }, { status: 401 })
   const ate = Date.now() + 50_000
   const resultados = []
-  for (const agente of ['coruja', 'beija-flor'] as const) {
+  // No dia do comunicado, envia a quem ainda não recebeu (reserva do cron próprio).
+  for (const agente of [...(comunicadoHoje() ? ['comunicado'] as const : []), 'coruja', 'beija-flor'] as const) {
     try {
       const r = await executarAgente(agente, { ate })
       resultados.push(r)

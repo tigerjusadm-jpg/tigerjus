@@ -1,5 +1,6 @@
 'use client'
 import PageHero from '@/components/tigre/PageHero'
+import AvisoCanto from '@/components/AvisoCanto'
 import TjIcon, { type NomeIcone } from '@/components/tigre/TjIcon'
 import { useState, useEffect, useRef, createContext, useContext } from 'react'
 import { useRouter } from 'next/navigation'
@@ -3803,6 +3804,7 @@ export default function TigerJusApp() {
       {showPremiumGate&&<PremiumGate onClose={()=>setShowPremiumGate(false)} onUpgrade={showUpgrade}/>}
       {showUpgradeModal&&<UpgradeModal motivo={motivoUpgrade} cota={cota} onClose={()=>{setShowUpgradeModal(false);setMotivoUpgrade(null)}} onSelect={handleUpgradeSelect} planoAtual={profile?.plano} ehAdmin={isAdmin(profile?.role)}/>}
       {showRadar&&canAccessElite&&<RadarModal streak={profile?.streak} onClose={()=>setShowRadar(false)} podePDF={podePDF} freeQ={freeQ} setFreeQ={setFreeQ} showUpgrade={showUpgrade} onXp={handleXp} onEstudar={(d)=>{_radarTarget=d;_radarTargetTab='quiz';setShowRadar(false);setPage('disciplines')}}/>}
+      {profile&&!settings.maintenance_mode&&<AvisoCanto app onAbrir={()=>showUpgrade()}/>}
       {settings.whatsapp_url&&!settings.maintenance_mode&&(
         <a className="tj-whats" href={settings.whatsapp_url} target="_blank" rel="noopener noreferrer" title="Falar com suporte" style={{position:'fixed',bottom:24,right:24,zIndex:150,width:52,height:52,borderRadius:'50%',background:'#25D366',display:'flex',alignItems:'center',justifyContent:'center',boxShadow:'0 4px 20px rgba(37,211,102,0.4)',textDecoration:'none',fontSize:24,transition:'transform 0.2s'}} onMouseEnter={e=>(e.currentTarget.style.transform='scale(1.1)')} onMouseLeave={e=>(e.currentTarget.style.transform='scale(1)')}>💬</a>
       )}
