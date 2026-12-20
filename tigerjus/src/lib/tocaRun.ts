@@ -793,17 +793,22 @@ async function planoComunicado(lista: Aluno[]): Promise<EnvioPlanejado[]> {
   const valores = ['start', 'pro', 'elite'].map(p => [nomePlano(p), precoVigente(precos, p)] as const)
     .filter(([, v]) => v).map(([n, v]) => `${n} por ${brl(v as number)}`)
   const site = urlBase()
-  return lista.filter(a => !ja.has(`${a.id}|${tipo}`)).map(a => ({
-    aluno: a, tipo, assunto: '✅ Resolvido: o pagamento por Pix do TigerJus está funcionando', conteudo: {
-      nome: a.nome, titulo: 'O pagamento por Pix já está funcionando',
+  return lista.filter(a => !ja.has(`${a.id}|${tipo}`)).map(a => {
+    // Os botões vão direto para o pagamento: o plano da pessoa (ou o Start) e o de cima.
+    const plano = normalizePlano(a.plano) === 'gratuito' ? 'start' : normalizePlano(a.plano)
+    const acima = PLANO_ACIMA[plano]
+    const assinar = (p: string) => ({ texto: `ASSINAR O ${nomePlano(p).toUpperCase()}`, url: `${site}/checkout?plan=${p}` })
+    return { aluno: a, tipo, assunto: '✅ Pix resolvido: assine o TigerJus agora', conteudo: {
+      nome: a.nome, titulo: 'O QR Code do Pix está resolvido',
       paragrafos: [
-        'O pagamento do TigerJus teve uma falha na hora de gerar o Pix, e ela já foi resolvida. Se você tentou assinar e apareceu um erro, pode tentar de novo: o QR Code aparece na hora.',
-        ...(valores.length ? [`Os planos são: ${valores.slice(0, -1).join(', ')}${valores.length > 1 ? ' e ' : ''}${valores[valores.length - 1]} ao mês. Não há renovação automática, e o acesso é liberado assim que o pagamento é confirmado.`] : []),
-        'Quem viu o erro não foi cobrado. Se precisar de ajuda para assinar, é só responder a este e-mail.',
+        'O pagamento por Pix do TigerJus já está funcionando. É só escolher o seu plano, pagar e começar a estudar.',
+        ...(valores.length ? [`${valores.slice(0, -1).join(', ')}${valores.length > 1 ? ' e ' : ''}${valores[valores.length - 1]} ao mês.`] : []),
+        'Assine agora e estude como um Tigre.',
       ],
-      botao: { texto: 'VER OS PLANOS', url: site + '/#planos' },
-      botao2: { texto: 'ENTRAR NO TIGERJUS', url: site + '/plataforma' },
-    } }))
+      botao: assinar(plano),
+      ...(acima ? { botao2: assinar(acima) } : {}),
+    } }
+  })
 }
 
 export async function planejar(agente: SlugAgente, opcoes: { forcar?: boolean } = {}): Promise<EnvioPlanejado[]> {
