@@ -2175,7 +2175,30 @@ function FlashCards({disciplina}:{disciplina:string}){
   )
 }
 
+// ── Tamanho da letra no simulado (A− / A+) ─────────────────────────────────────
+// Aumenta enunciado, alternativas e comentário. A escolha fica salva no aparelho.
+const ESCALAS_FONTE=[1,1.15,1.3,1.5,1.75]
+const FONTE_KEY='tj-fonte-simulado'
+function useEscalaFonte():[number,(n:number)=>void]{
+  const [escala,setEscala]=useState(1)
+  useEffect(()=>{try{const v=Number(localStorage.getItem(FONTE_KEY));if(ESCALAS_FONTE.includes(v))setEscala(v)}catch{}},[])
+  const mudar=(n:number)=>{setEscala(n);try{localStorage.setItem(FONTE_KEY,String(n))}catch{}}
+  return [escala,mudar]
+}
+function ControleFonte({escala,onMudar}:{escala:number;onMudar:(n:number)=>void}){
+  const i=ESCALAS_FONTE.indexOf(escala);const min=i<=0;const max=i>=ESCALAS_FONTE.length-1
+  const botao=(off:boolean)=>({minWidth:44,height:40,borderRadius:10,border:'1px solid rgba(212,168,67,0.4)',background:'rgba(212,168,67,0.08)',color:'var(--gold)',fontWeight:800,fontFamily:'var(--font-body)',lineHeight:1,cursor:off?'default':'pointer',opacity:off?0.35:1})
+  return(
+    <div role="group" aria-label="Tamanho da letra" style={{marginLeft:'auto',display:'flex',alignItems:'center',gap:6}}>
+      <button type="button" aria-label="Diminuir a letra" title="Diminuir a letra" disabled={min} onClick={()=>onMudar(ESCALAS_FONTE[i-1])} style={{...botao(min),fontSize:14}}>A−</button>
+      <span aria-live="polite" style={{fontSize:11,fontWeight:700,color:'var(--text-muted)',minWidth:36,textAlign:'center'}}>{Math.round(escala*100)}%</span>
+      <button type="button" aria-label="Aumentar a letra" title="Aumentar a letra" disabled={max} onClick={()=>onMudar(ESCALAS_FONTE[i+1])} style={{...botao(max),fontSize:19}}>A+</button>
+    </div>
+  )
+}
+
 function SimuladosPage({ showUpgrade, freeQ, setFreeQ, onXp, profile, isPago, canAccessElite, intentMini, onConsumeIntent }: any) {
+  const [escalaFonte,mudarFonte]=useEscalaFonte()
   const [running,setRunning]=useState(false)
   const [cur,setCur]=useState(0)
   const [sel,setSel]=useState<number|null>(null)
@@ -2412,13 +2435,13 @@ function SimuladosPage({ showUpgrade, freeQ, setFreeQ, onXp, profile, isPago, ca
           </div>
           <div style={{background:'rgba(255,255,255,0.06)',borderRadius:100,height:4,marginBottom:22,overflow:'hidden'}}><div style={{width:`${pct}%`,height:'100%',background:'linear-gradient(90deg,var(--gold),var(--orange))',borderRadius:100,transition:'width 0.4s'}}/></div>
           <div className="tj-skin" style={{border:'1.5px solid transparent',background:'var(--tj-card-fill) padding-box,var(--tj-card-edge) border-box',borderRadius:20,padding:'22px'}}>
-            <div style={{display:'flex',gap:8,marginBottom:14,alignItems:'center'}}><Ico3D nome="balanca" size={22}/><span style={{fontSize:10,fontWeight:700,letterSpacing:2,textTransform:'uppercase',color:'var(--gold)'}}>{q.disc}</span><span style={{fontSize:10,color:'var(--text-muted)'}}>· OAB Oficial</span></div>
-            <div style={{fontSize:'clamp(14px,3vw,17px)',fontWeight:600,lineHeight:1.7,marginBottom:22}}>{q.q}</div>
+            <div style={{display:'flex',gap:8,marginBottom:14,alignItems:'center',flexWrap:'wrap'}}><Ico3D nome="balanca" size={22}/><span style={{fontSize:10,fontWeight:700,letterSpacing:2,textTransform:'uppercase',color:'var(--gold)'}}>{q.disc}</span><span style={{fontSize:10,color:'var(--text-muted)'}}>· OAB Oficial</span><ControleFonte escala={escalaFonte} onMudar={mudarFonte}/></div>
+            <div style={{fontSize:`calc(clamp(14px,3vw,17px) * ${escalaFonte})`,fontWeight:600,lineHeight:1.7,overflowWrap:'anywhere',marginBottom:22}}>{q.q}</div>
             <div style={{display:'flex',flexDirection:'column',gap:10}}>
-              {q.opts.map((opt:string,i:number)=>{let bg='rgba(255,255,255,0.03)',bc='rgba(255,255,255,0.08)',color='var(--tj-text)';if(checking&&i===sel){bg='rgba(212,168,67,0.08)';bc='rgba(212,168,67,0.6)';color='var(--gold)'}if(answered){if(i===q.correct){bg='rgba(76,175,125,0.1)';bc='var(--success)';color='var(--success)'}else if(i===sel){bg='rgba(232,66,26,0.1)';bc='var(--danger)';color='var(--danger)'}}return(<button key={i} onClick={()=>pick(i)} style={{display:'flex',alignItems:'flex-start',gap:12,background:bg,border:`1px solid ${bc}`,borderRadius:12,padding:'13px 15px',cursor:'pointer',transition:'all 0.2s',textAlign:'left',width:'100%',fontFamily:'var(--font-body)',fontSize:'clamp(13px,2.5vw,14px)',color}}><span style={{width:26,height:26,borderRadius:'50%',flexShrink:0,display:'flex',alignItems:'center',justifyContent:'center',fontSize:11,fontWeight:800,background:'rgba(255,255,255,0.06)',color:'var(--tj-text)'}}>{String.fromCharCode(65+i)}</span><span style={{flex:1}}>{opt}</span></button>)})}
+              {q.opts.map((opt:string,i:number)=>{let bg='rgba(255,255,255,0.03)',bc='rgba(255,255,255,0.08)',color='var(--tj-text)';if(checking&&i===sel){bg='rgba(212,168,67,0.08)';bc='rgba(212,168,67,0.6)';color='var(--gold)'}if(answered){if(i===q.correct){bg='rgba(76,175,125,0.1)';bc='var(--success)';color='var(--success)'}else if(i===sel){bg='rgba(232,66,26,0.1)';bc='var(--danger)';color='var(--danger)'}}return(<button key={i} onClick={()=>pick(i)} style={{display:'flex',alignItems:'flex-start',gap:12,background:bg,border:`1px solid ${bc}`,borderRadius:12,padding:'13px 15px',cursor:'pointer',transition:'all 0.2s',textAlign:'left',width:'100%',fontFamily:'var(--font-body)',fontSize:`calc(clamp(13px,2.5vw,14px) * ${escalaFonte})`,color}}><span style={{width:26,height:26,borderRadius:'50%',flexShrink:0,display:'flex',alignItems:'center',justifyContent:'center',fontSize:11,fontWeight:800,background:'rgba(255,255,255,0.06)',color:'var(--tj-text)'}}>{String.fromCharCode(65+i)}</span><span style={{flex:1}}>{opt}</span></button>)})}
             </div>
-            {answered&&q.exp&&<div style={{marginTop:20,padding:16,background:'rgba(212,168,67,0.06)',border:'1px solid rgba(212,168,67,0.15)',borderRadius:12,fontSize:13,lineHeight:1.7,color:'var(--text-muted)'}}>{sel===q.correct?'✅ ':'❌ '}<strong style={{color:'var(--gold)'}}>{sel===q.correct?'Correto!':'Incorreto.'}</strong> <ComentarioComLei texto={q.exp}/></div>}
-            {answered&&<TarjaAtualizacao questaoId={q.id}/>}
+            {answered&&q.exp&&<div style={{marginTop:20,padding:16,background:'rgba(212,168,67,0.06)',border:'1px solid rgba(212,168,67,0.15)',borderRadius:12,fontSize:13*escalaFonte,overflowWrap:'anywhere',lineHeight:1.7,color:'var(--text-muted)'}}>{sel===q.correct?'✅ ':'❌ '}<strong style={{color:'var(--gold)'}}>{sel===q.correct?'Correto!':'Incorreto.'}</strong> <ComentarioComLei texto={q.exp}/></div>}
+            {answered&&<div style={{zoom:escalaFonte}}><TarjaAtualizacao questaoId={q.id}/></div>}
             {answered&&<button className="btn-primary" style={{width:'100%',marginTop:18}} onClick={next}>{cur+1>=selectedSimulado.questions.length?'VER RESULTADO':'PRÓXIMA →'}</button>}
           </div>
         </div>
