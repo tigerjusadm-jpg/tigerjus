@@ -7,7 +7,7 @@
 import { cache } from 'react'
 import { supabaseAdmin } from '@/lib/supabase'
 
-export const LIMITE = 10
+export const LIMITE = 2
 export const SITE = 'https://www.tigerjus.com.br'
 
 export type Disciplina = { slug: string; nome: string; banco: string[] }
