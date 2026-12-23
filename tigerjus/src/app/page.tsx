@@ -120,7 +120,7 @@ function UpgradeModal({ onClose }: { onClose: () => void }) {
                   </li>
                 ))}
               </ul>
-              <Link href={`/checkout?plan=${plan.id}&ciclo=${ciclo}`} className={(plan as any).featured?'btn-primary':'btn-secondary'} style={{display:'block',textAlign:'center',textDecoration:'none',padding:'12px',fontSize:13}} onClick={onClose}>
+              <Link href={`/checkout?plan=${plan.id}&ciclo=${ciclo}&novo=1`} className={(plan as any).featured?'btn-primary':'btn-secondary'} style={{display:'block',textAlign:'center',textDecoration:'none',padding:'12px',fontSize:13}} onClick={onClose}>
                 {(plan as any).featured?'ASSINAR AGORA':'ASSINAR'}
               </Link>
             </div>
@@ -314,7 +314,7 @@ export default function HomePage() {
                   </ul>
                   {plan.id === 'free'
                     ? <Link href="/login?modo=cadastro" className="lp-btn lp-btn-linha">ESCOLHER GRÁTIS</Link>
-                    : <Link href={`/checkout?plan=${plan.id}&ciclo=${ciclo}`} className={`lp-btn ${destaque ? 'lp-btn-ouro' : 'lp-btn-linha'}`}>{destaque ? 'ASSINAR AGORA' : 'ASSINAR'}</Link>}
+                    : <Link href={`/checkout?plan=${plan.id}&ciclo=${ciclo}&novo=1`} className={`lp-btn ${destaque ? 'lp-btn-ouro' : 'lp-btn-linha'}`}>{destaque ? 'ASSINAR AGORA' : 'ASSINAR'}</Link>}
                 </div>
               )
             })}

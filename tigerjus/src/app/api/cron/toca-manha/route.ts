@@ -12,7 +12,7 @@ export async function GET(req: NextRequest) {
   if (!cronAutorizado(req)) return NextResponse.json({ error: 'Não autorizado' }, { status: 401 })
   const resultados = []
   const ate = Date.now() + 50_000 // folga dentro dos 60 s da função
-  for (const agente of ['aguia', 'cortesia', 'macaco', 'arara', 'onca', 'elefante', 'jacare', 'lobo-guara', 'tucano'] as const) {
+  for (const agente of ['aguia', 'cortesia', 'macaco', 'pix-pendente', 'arara', 'onca', 'elefante', 'jacare', 'lobo-guara', 'tucano'] as const) {
     try {
       resultados.push(await executarAgente(agente, { ate }))
     } catch (e) {

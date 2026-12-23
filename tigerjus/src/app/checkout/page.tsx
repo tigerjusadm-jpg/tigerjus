@@ -27,7 +27,9 @@ function CheckoutContent() {
   // Destino de volta após login, preservando plano e ciclo escolhidos.
   const irParaLogin = () => {
     const back = `/checkout?plan=${planId}&ciclo=${ciclo}`
-    router.replace(`/login?redirect=${encodeURIComponent(back)}`)
+    // Quem vem da tabela de planos (novo=1) sem estar logado cai direto em "Criar conta".
+    const modo = params.get('novo') ? '&modo=cadastro' : ''
+    router.replace(`/login?redirect=${encodeURIComponent(back)}${modo}`)
   }
 
   // Valor exibido conforme o ciclo = o mesmo que o servidor cobra (lib/precos.ts):

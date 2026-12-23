@@ -19,8 +19,8 @@ import { enviarEmail, urlBase, type ConteudoEmail } from '@/lib/email'
 import { getNivelByXp, getNextNivel, normalizePlano } from '@/lib/planos'
 import { brl as valorBR, carregarPrecos, emLancamento, precoNormal, precoVigente } from '@/lib/precos'
 
-export type SlugAgente = 'arara' | 'onca' | 'coruja' | 'elefante' | 'aguia' | 'beija-flor' | 'tucano' | 'jacare' | 'macaco' | 'lobo-guara' | 'cortesia' | 'comunicado'
-export const AGENTES_IMPLEMENTADOS: SlugAgente[] = ['arara', 'onca', 'coruja', 'elefante', 'aguia', 'beija-flor', 'tucano', 'jacare', 'macaco', 'lobo-guara', 'cortesia', 'comunicado']
+export type SlugAgente = 'arara' | 'onca' | 'coruja' | 'elefante' | 'aguia' | 'beija-flor' | 'tucano' | 'jacare' | 'macaco' | 'lobo-guara' | 'cortesia' | 'comunicado' | 'pix-pendente'
+export const AGENTES_IMPLEMENTADOS: SlugAgente[] = ['arara', 'onca', 'coruja', 'elefante', 'aguia', 'beija-flor', 'tucano', 'jacare', 'macaco', 'lobo-guara', 'cortesia', 'comunicado', 'pix-pendente']
 
 const ASSINATURA: Record<SlugAgente, { emoji: string; nome: string }> = {
   arara: { emoji: '🦜', nome: 'Arara' },
@@ -35,6 +35,7 @@ const ASSINATURA: Record<SlugAgente, { emoji: string; nome: string }> = {
   'lobo-guara': { emoji: '🐺', nome: 'Lobo-guará' },
   cortesia: { emoji: '🐯', nome: 'Tigre' },
   comunicado: { emoji: '🐯', nome: 'Tigre' },
+  'pix-pendente': { emoji: '🐯', nome: 'Tigre' },
 }
 
 /** Avisos de serviço: não respeitam a regra das 20 h nem o opt-out de marketing. */
@@ -811,6 +812,46 @@ async function planoComunicado(lista: Aluno[]): Promise<EnvioPlanejado[]> {
   })
 }
 
+// Pix pendente — recupera quem gerou o Pix e não pagou (entre 1 h e 72 h atrás).
+// No máximo 1 aviso a cada 7 dias por aluno; respeita opt-out e a regra das 20 horas.
+async function planoPixPendente(lista: Aluno[]): Promise<EnvioPlanejado[]> {
+  const ids = lista.map(a => a.id)
+  if (!ids.length) return []
+  const db = supabaseAdmin()
+  const agora = Date.now()
+  const DIA = 86_400_000
+  const [{ data: pendentes }, { data: ativas }, { data: avisados }] = await Promise.all([
+    db.from('assinaturas').select('user_id, plano, inicio, fim').eq('status', 'pendente')
+      .gte('inicio', new Date(agora - 3 * DIA).toISOString())
+      .lte('inicio', new Date(agora - 3_600_000).toISOString())
+      .order('inicio', { ascending: false }),
+    db.from('assinaturas').select('user_id').eq('status', 'ativo').gt('fim', new Date(agora + 3 * DIA).toISOString()),
+    db.from('email_envios').select('user_id').eq('status', 'enviado').like('tipo', 'pix_pendente_%')
+      .gte('created_at', new Date(agora - 7 * DIA).toISOString()),
+  ])
+  // Quem já tem acesso pago em vigor ou já foi avisado fica de fora.
+  const fora = new Set([...(ativas || []), ...(avisados || [])].map(r => String(r.user_id)))
+  const porId = new Map(lista.map(a => [a.id, a]))
+  const out: EnvioPlanejado[] = []
+  for (const p of (pendentes || []) as { user_id: string; plano: string; inicio: string; fim: string }[]) {
+    const a = porId.get(p.user_id)
+    if (!a || fora.has(a.id)) continue
+    fora.add(a.id) // só a tentativa mais recente
+    const plano = String(p.plano).toLowerCase() === 'plus' ? 'pro' : String(p.plano).toLowerCase()
+    const ciclo = Date.parse(p.fim) - Date.parse(p.inicio) > 60 * DIA ? 'anual' : 'mensal'
+    out.push({ aluno: a, tipo: `pix_pendente_${hojeUTC()}`, assunto: `🐯 Seu Pix do plano ${nomePlano(plano)} ficou pendente`, conteudo: {
+      nome: a.nome, titulo: 'Falta só o pagamento',
+      paragrafos: [
+        `Você começou a assinatura do plano ${nomePlano(plano)}, mas o pagamento ainda não foi confirmado.`,
+        'Se quiser continuar, gere um novo Pix pelo botão abaixo. O acesso é liberado após a confirmação e não há renovação automática.',
+        'Se você já pagou ou desistiu, pode ignorar esta mensagem.',
+      ],
+      botao: { texto: 'GERAR NOVO PIX', url: `${urlBase()}/checkout?plan=${encodeURIComponent(plano)}&ciclo=${ciclo}` },
+    } })
+  }
+  return out
+}
+
 export async function planejar(agente: SlugAgente, opcoes: { forcar?: boolean } = {}): Promise<EnvioPlanejado[]> {
   if (agente === 'macaco') return planoMacaco()
   const lista = await alunos()
@@ -824,6 +865,7 @@ export async function planejar(agente: SlugAgente, opcoes: { forcar?: boolean } 
   if (agente === 'lobo-guara') return planoLoboGuara(lista)
   if (agente === 'cortesia') return [...await planoCortesiaPrazo(lista), ...await planoCortesia(lista)]
   if (agente === 'comunicado') return planoComunicado(lista)
+  if (agente === 'pix-pendente') return planoPixPendente(lista)
   return planoElefante(lista, opcoes.forcar)
 }
 
@@ -975,6 +1017,12 @@ export async function enviarPrevia(agente: SlugAgente, para: string, adminId: st
         'Se renovar agora, o novo período começa só quando o atual terminar. Você não perde nenhum dia.',
       ] } }]
   }
+  if (agente === 'pix-pendente') plano = [{ aluno: exemplo, tipo: 'previa', assunto: '🐯 Seu Pix do plano Pro ficou pendente', conteudo: {
+    nome: exemplo.nome, titulo: 'Falta só o pagamento', botao: { texto: 'GERAR NOVO PIX', url: urlBase() + '/checkout?plan=pro&ciclo=mensal' }, paragrafos: [
+      'Você começou a assinatura do plano Pro, mas o pagamento ainda não foi confirmado.',
+      'Se quiser continuar, gere um novo Pix pelo botão abaixo. O acesso é liberado após a confirmação e não há renovação automática.',
+      'Se você já pagou ou desistiu, pode ignorar esta mensagem.',
+    ] } }]
   const p = plano[0] || {
     aluno: exemplo,
     tipo: 'previa',

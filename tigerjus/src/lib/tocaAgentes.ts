@@ -24,6 +24,8 @@ export const TIGRE_CENTRAL = {
 export const AGENTES_TOCA: AgenteToca[] = [
   { slug: 'comunicado', nome: 'Tigre · Comunicado', emoji: '🐯', imagem: '/toca/tigre.webp', status: 'desligado', implementado: true,
     missao: 'Comunicado único para todos os alunos: convite para seguir o Instagram @tiger.jus e entrar no site. Cada aluno recebe uma vez só.', quando: 'Só quando você clicar em "Enviar agora"' },
+  { slug: 'pix-pendente', nome: 'Tigre · Pix pendente', emoji: '🐯', imagem: '/toca/tigre.webp', status: 'desligado', implementado: true,
+    missao: 'Recuperação de venda: lembra quem gerou o Pix e não pagou. No máximo 1 aviso a cada 7 dias.', quando: 'Às 8h e às 18h, de 1 h a 72 h depois do Pix' },
   { slug: 'arara', nome: 'Arara', emoji: '🦜', imagem: '/toca/arara.webp', status: 'desligado', implementado: true,
     missao: 'Boas-vindas: apresenta o TigerJus e os primeiros passos.', quando: 'Dias 0, 1 e 3 após o cadastro, às 8h' },
   { slug: 'onca', nome: 'Onça', emoji: '🐆', imagem: '/toca/onca.webp', status: 'desligado', implementado: true,

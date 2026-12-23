@@ -14,7 +14,7 @@ export async function GET(req: NextRequest) {
   const ate = Date.now() + 50_000
   const resultados = []
   // No dia do comunicado, envia a quem ainda não recebeu (reserva do cron próprio).
-  for (const agente of [...(comunicadoHoje() ? ['comunicado'] as const : []), 'coruja', 'beija-flor'] as const) {
+  for (const agente of [...(comunicadoHoje() ? ['comunicado'] as const : []), 'pix-pendente', 'coruja', 'beija-flor'] as const) {
     try {
       const r = await executarAgente(agente, { ate })
       resultados.push(r)
