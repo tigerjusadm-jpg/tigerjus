@@ -4,6 +4,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { cronAutorizado } from '@/lib/cronAuth'
 import { enviarResumoAdmin, executarAgente } from '@/lib/tocaRun'
+import { enviarPlacarComercial } from '@/lib/placarComercial'
 
 export const dynamic = 'force-dynamic'
 export const maxDuration = 60
@@ -12,6 +13,12 @@ export async function GET(req: NextRequest) {
   if (!cronAutorizado(req)) return NextResponse.json({ error: 'Não autorizado' }, { status: 401 })
   const resultados = []
   const ate = Date.now() + 50_000 // folga dentro dos 60 s da função
+  // Placar de vendas ao administrador (a cada DIAS_PLACAR dias). Falha aqui não atrapalha os agentes.
+  try {
+    console.log('[placar]', JSON.stringify(await enviarPlacarComercial()))
+  } catch (e) {
+    console.error('[placar] falha:', e)
+  }
   for (const agente of ['aguia', 'cortesia', 'macaco', 'arara', 'onca', 'elefante', 'jacare', 'lobo-guara', 'tucano'] as const) {
     try {
       resultados.push(await executarAgente(agente, { ate }))
