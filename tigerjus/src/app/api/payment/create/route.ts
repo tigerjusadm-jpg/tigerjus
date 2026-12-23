@@ -111,6 +111,7 @@ export async function POST(req: NextRequest) {
         payment_id: mpData.id,
         status: mpData.status,
         pix: {
+          expira_em: mpData.date_of_expiration || null,
           qr_code: mpData.point_of_interaction?.transaction_data?.qr_code,
           qr_code_base64: mpData.point_of_interaction?.transaction_data?.qr_code_base64,
           copy_paste: mpData.point_of_interaction?.transaction_data?.qr_code,

@@ -46,7 +46,6 @@ function CheckoutContent() {
 
   const [tab, setTab] = useState<'pix'|'card'>('pix')
   const [pixData, setPixData] = useState<any>(null)
-  const [pixTimer, setPixTimer] = useState(600)
   const [pixDone, setPixDone] = useState(false)
   const [card, setCard] = useState({ number:'', name:'', expiry:'', cvv:'' })
   const [cardLoading, setCardLoading] = useState(false)
@@ -94,13 +93,11 @@ function CheckoutContent() {
       })
   }, [ehAnual])
 
-  useEffect(() => {
-    if (!pixData || pixDone) return
-    const t = setInterval(() => setPixTimer(p => { if(p<=1){clearInterval(t);return 0;} return p-1 }), 1000)
-    return () => clearInterval(t)
-  }, [pixData, pixDone])
-
-  const fmt = (s: number) => `${String(Math.floor(s/60)).padStart(2,'0')}:${String(s%60).padStart(2,'0')}`
+  // Validade real do Pix, informada pelo Mercado Pago (antes havia um cronômetro fixo de 10 min
+  // que zerava com o código ainda válido e fazia o aluno desistir).
+  const expira = pixData?.expira_em ? new Date(pixData.expira_em) : null
+  const validade = expira && !isNaN(expira.getTime())
+    ? expira.toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : ''
 
   // Salva o WhatsApp no perfil. Retorna false se inválido.
   const salvarWhats = async () => {
@@ -321,8 +318,7 @@ function CheckoutContent() {
                     {copied ? '✅ Código copiado!' : '📋 COPIAR CÓDIGO PIX'}
                   </button>
 
-                  <div style={{fontSize:12,color:'var(--text-muted)'}}>Expira em:</div>
-                  <div style={{fontFamily:'var(--font-mono)',fontSize:32,fontWeight:700,color:pixTimer<60?'var(--danger)':'var(--gold)',marginBottom:12}}>{fmt(pixTimer)}</div>
+                  {validade && <div style={{fontSize:12,color:'var(--text-muted)',marginBottom:12}}>Código válido até <strong style={{color:'var(--gold)'}}>{validade}</strong> (horário de Brasília)</div>}
                   <div style={{display:'flex',alignItems:'center',justifyContent:'center',gap:8,fontSize:13,color:'var(--text-muted)'}}>
                     <div style={{width:8,height:8,borderRadius:'50%',background:'var(--gold)',animation:'pulse 1.5s infinite',flexShrink:0}} />
                     Aguardando confirmação...

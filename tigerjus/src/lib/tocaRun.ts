@@ -15,6 +15,8 @@
 
 import { supabaseAdmin } from '@/lib/supabase'
 import { ehEquipe } from '@/lib/socios'
+import { cotaDoAluno } from '@/lib/cota'
+import { rank } from '@/lib/trocaPlano'
 import { enviarEmail, urlBase, type ConteudoEmail } from '@/lib/email'
 import { getNivelByXp, getNextNivel, normalizePlano } from '@/lib/planos'
 import { brl as valorBR, carregarPrecos, emLancamento, precoNormal, precoVigente } from '@/lib/precos'
@@ -232,25 +234,29 @@ async function planoArara(lista: Aluno[]): Promise<EnvioPlanejado[]> {
 async function planoOnca(lista: Aluno[]): Promise<EnvioPlanejado[]> {
   const hoje = hojeUTC()
   const ja = await tiposJaEnviados(lista.map(a => a.id), 'reativacao_')
-  const alvo = lista.filter(a => a.ultimo_acesso && [3, 7, 14].includes(diasEntre(a.ultimo_acesso, hoje)))
+  // Cada etapa tem um dia de folga (3–4, 7–8, 14–15): se a regra das 20 horas barrar no dia
+  // certo (ex.: o Beija-flor escreveu na véspera), o aviso sai no dia seguinte em vez de se perder.
+  const etapaDe = (d: number) => [3, 7, 14].find(e => d === e || d === e + 1)
+  const alvo = lista.filter(a => a.ultimo_acesso && etapaDe(diasEntre(a.ultimo_acesso, hoje)))
   const desdeIso = new Date(Date.now() - 60 * 86_400_000).toISOString()
   const perf = await desempenho(alvo.map(a => a.id), desdeIso)
   const app = urlBase() + '/dashboard'
   const out: EnvioPlanejado[] = []
   for (const a of alvo) {
     const dias = diasEntre(a.ultimo_acesso as string, hoje)
-    const tipo = `reativacao_${dias}d_${a.ultimo_acesso}`
+    const etapa = etapaDe(dias) as number
+    const tipo = `reativacao_${etapa}d_${a.ultimo_acesso}`
     if (ja.has(`${a.id}|${tipo}`)) continue
     const fraca = pior(perf.get(a.id))
     const dica = fraca
       ? `Uma sugestão para voltar: ${fraca.disciplina} foi a disciplina em que você mais errou ultimamente. Que tal 5 questões só dela hoje?`
       : 'Uma sugestão para voltar: comece pela Questão do Dia. É rápida e já reativa o seu ritmo.'
     const textos: Record<number, { assunto: string; titulo: string; abertura: string }> = {
-      3: { assunto: '🐆 A selva sentiu sua falta', titulo: 'Faz 3 dias que você não aparece', abertura: 'Três dias parece pouco, mas é o suficiente para o cérebro começar a esquecer o que você estudou. Uma revisão rápida agora segura tudo no lugar.' },
+      3: { assunto: '🐆 A selva sentiu sua falta', titulo: `Faz ${dias} dias que você não aparece`, abertura: 'Parece pouco, mas é o suficiente para o cérebro começar a esquecer o que você estudou. Uma revisão rápida agora segura tudo no lugar.' },
       7: { assunto: '🐆 Uma semana longe da OAB? Vamos voltar juntos', titulo: 'Uma semana sem estudar no TigerJus', abertura: 'Acontece com todo mundo: a rotina aperta e o estudo fica para depois. O importante é retomar, mesmo que seja com 10 minutos hoje.' },
       14: { assunto: '🐆 Sua vaga na OAB continua te esperando', titulo: 'Duas semanas longe da selva', abertura: 'Sabemos que a vida corre. Mas a aprovação na OAB vem de pequenos passos repetidos. Que tal dar o primeiro passo de volta hoje?' },
     }
-    const t = textos[dias]
+    const t = textos[etapa]
     out.push({ aluno: a, tipo, assunto: t.assunto, conteudo: {
       nome: a.nome, titulo: t.titulo, paragrafos: [t.abertura, dica], botao: { texto: 'VOLTAR A ESTUDAR', url: app },
     } })
@@ -543,6 +549,83 @@ async function planoMacaco(): Promise<EnvioPlanejado[]> {
   } }]
 }
 
+// Lobo-guará — recuperação de vendas (pedido do Jomar, 23/12/2026). Roda de manhã e no fim da tarde.
+//   1) gerou o Pix e não pagou (de 2 h a 3 dias atrás) → lembrete com o link do mesmo plano,
+//      no máximo 1 a cada 7 dias;
+//   2) usou todas as questões do plano que não renova (grátis ou cortesia) → oferta do próximo
+//      plano, no máximo 1 a cada 15 dias.
+// São e-mails de relacionamento: respeitam o descadastro, as 20 horas e o teto diário.
+async function planoVendas(lista: Aluno[]): Promise<EnvioPlanejado[]> {
+  if (!lista.length) return []
+  const db = supabaseAdmin()
+  const hoje = hojeUTC()
+  const ha = (ms: number) => new Date(Date.now() - ms).toISOString()
+  const D = 86_400_000
+  const [pend, ativas, enviados, precos] = await Promise.all([
+    db.from('assinaturas').select('id, user_id, plano, valor, inicio, fim, created_at').eq('status', 'pendente')
+      .gte('created_at', ha(3 * D)).lte('created_at', ha(2 * 3_600_000)).order('created_at', { ascending: false }).limit(500),
+    db.from('assinaturas').select('user_id, plano').eq('status', 'ativo').gt('valor', 0).gt('fim', new Date().toISOString()).limit(1000),
+    db.from('email_envios').select('user_id, tipo, created_at').eq('status', 'enviado').gte('created_at', ha(15 * D))
+      .or('tipo.like.pix_pendente_%,tipo.like.cota_fim_%').limit(1000),
+    carregarPrecos(db),
+  ])
+  // Sem certeza de quem já pagou e de quem já foi avisado, não escreve para ninguém.
+  if (pend.error || ativas.error || enviados.error) throw new Error('Lobo-guará (vendas): falha ao consultar pagamentos ou envios')
+  const pago = new Map<string, number>()
+  for (const r of ativas.data || []) pago.set(String(r.user_id), Math.max(pago.get(String(r.user_id)) || 0, rank(r.plano)))
+  const avisado = (id: string, prefixo: string, dias: number) =>
+    (enviados.data || []).some(r => r.user_id === id && String(r.tipo).startsWith(prefixo) && String(r.created_at) >= ha(dias * D))
+  const porId = new Map(lista.map(a => [a.id, a]))
+  const out = new Map<string, EnvioPlanejado>()
+
+  for (const p of pend.data || []) {
+    const id = String(p.user_id)
+    const a = porId.get(id)
+    if (!a || out.has(id) || (pago.get(id) || 0) >= rank(p.plano) || avisado(id, 'pix_pendente_', 7)) continue
+    const anual = Date.parse(p.fim) - Date.parse(p.inicio) > 300 * D
+    const plano = String(p.plano).toLowerCase() === 'plus' ? 'pro' : String(p.plano).toLowerCase()
+    const nome = nomePlano(plano)
+    out.set(id, { aluno: a, tipo: `pix_pendente_${p.id}`, assunto: `Seu Pix do plano ${nome} ficou em aberto`, conteudo: {
+      nome: a.nome, titulo: `Falta só o Pix para liberar o seu ${nome}`,
+      paragrafos: [
+        `Você gerou o Pix do plano ${nome}${anual ? ' anual' : ''}, e o pagamento ainda não foi confirmado.`,
+        ...(O_QUE_TEM[plano] ? [`O ${nome} tem ${O_QUE_TEM[plano]}. O acesso é liberado assim que o pagamento é confirmado, e a assinatura não renova sozinha.`] : []),
+        'Pelo botão abaixo você gera um código novo em poucos segundos.',
+        'Se você já pagou ou teve algum problema, responda a este e-mail que a gente resolve.',
+      ],
+      botao: { texto: 'GERAR MEU PIX', url: `${urlBase()}/checkout?plan=${plano}${anual ? '&ciclo=anual' : ''}` },
+    } })
+  }
+
+  const candidatos = lista.filter(a => !out.has(a.id) && normalizePlano(a.plano) !== 'elite' && !pago.has(a.id)
+    && a.ultimo_acesso && diasEntre(a.ultimo_acesso, hoje) <= 14 && !avisado(a.id, 'cota_fim_', 15)
+    && !avisado(a.id, 'pix_pendente_', 4)).slice(0, 200) // quem acabou de receber o lembrete do Pix não ganha outra oferta em seguida
+  for (let i = 0; i < candidatos.length; i += 10) {
+    const lote = candidatos.slice(i, i + 10)
+    const cotas = await Promise.all(lote.map(a => cotaDoAluno(db, a.id).catch(() => null)))
+    lote.forEach((a, j) => {
+      const c = cotas[j]
+      if (!c || c.modo !== 'total' || c.restantes !== 0) return
+      const atual = normalizePlano(a.plano)
+      const alvo = atual === 'gratuito' ? 'start' : atual
+      const acima = PLANO_ACIMA[alvo]
+      const oferta = (p: string) => { const v = precoVigente(precos, p); return `${nomePlano(p)}${v ? ` por ${brl(v)} ao mês` : ''}: ${O_QUE_TEM[p]}.` }
+      const assinar = (p: string) => ({ texto: `ASSINAR O ${nomePlano(p).toUpperCase()}`, url: `${urlBase()}/checkout?plan=${p}` })
+      out.set(a.id, { aluno: a, tipo: `cota_fim_${hoje}`, assunto: `Você usou as ${c.limite} questões do seu plano. Continue estudando`, conteudo: {
+        nome: a.nome, titulo: `Você já respondeu as suas ${c.limite} questões`,
+        paragrafos: [
+          `As ${c.limite} questões do seu plano ${atual === 'gratuito' ? 'grátis' : `${nomePlano(atual)} de cortesia`} acabaram e não renovam. O seu XP e o seu histórico estão salvos.`,
+          `Para continuar de onde parou: ${oferta(alvo)}`,
+          ...(acima ? [`Se quiser ir além: ${oferta(acima)}`] : []),
+          'O pagamento é por Pix, sem renovação automática.',
+        ],
+        botao: assinar(alvo), ...(acima ? { botao2: assinar(acima) } : {}),
+      } })
+    })
+  }
+  return [...out.values()]
+}
+
 // Lobo-guará — convite para migrar ao Elite (Gratuito, Start e Pro).
 // Alunos ativos (acessaram nos últimos 14 dias), conta com 3+ dias; no máximo 1 a cada 15 dias.
 async function planoLoboGuara(lista: Aluno[]): Promise<EnvioPlanejado[]> {
@@ -811,7 +894,7 @@ async function planoComunicado(lista: Aluno[]): Promise<EnvioPlanejado[]> {
   })
 }
 
-export async function planejar(agente: SlugAgente, opcoes: { forcar?: boolean } = {}): Promise<EnvioPlanejado[]> {
+export async function planejar(agente: SlugAgente, opcoes: { forcar?: boolean; soVendas?: boolean } = {}): Promise<EnvioPlanejado[]> {
   if (agente === 'macaco') return planoMacaco()
   const lista = await alunos()
   if (agente === 'arara') return planoArara(lista)
@@ -821,7 +904,13 @@ export async function planejar(agente: SlugAgente, opcoes: { forcar?: boolean } 
   if (agente === 'beija-flor') return planoBeijaFlor(lista)
   if (agente === 'tucano') return planoTucano(lista)
   if (agente === 'jacare') return planoJacare(lista, opcoes.forcar)
-  if (agente === 'lobo-guara') return planoLoboGuara(lista)
+  if (agente === 'lobo-guara') {
+    // Recuperação de venda vem antes do convite ao Elite: cada aluno recebe um e-mail só.
+    const vendas = await planoVendas(lista)
+    if (opcoes.soVendas) return vendas
+    const comVenda = new Set(vendas.map(v => v.aluno.id))
+    return [...vendas, ...(await planoLoboGuara(lista)).filter(c => !comVenda.has(c.aluno.id))]
+  }
   if (agente === 'cortesia') return [...await planoCortesiaPrazo(lista), ...await planoCortesia(lista)]
   if (agente === 'comunicado') return planoComunicado(lista)
   return planoElefante(lista, opcoes.forcar)
@@ -829,7 +918,7 @@ export async function planejar(agente: SlugAgente, opcoes: { forcar?: boolean } 
 
 // ─── execução ────────────────────────────────────────────────────────────────
 
-export async function executarAgente(agente: SlugAgente, opcoes: { simular?: boolean; forcar?: boolean; ignorarAtivo?: boolean; ate?: number } = {}): Promise<ResultadoAgente> {
+export async function executarAgente(agente: SlugAgente, opcoes: { simular?: boolean; forcar?: boolean; ignorarAtivo?: boolean; ate?: number; soVendas?: boolean } = {}): Promise<ResultadoAgente> {
   const db = supabaseAdmin()
   const base: ResultadoAgente = { agente, planejados: 0, enviados: 0, ignorados: 0, erros: 0, destinatarios: [], simulacao: !!opcoes.simular, envios: [] }
 
@@ -838,7 +927,7 @@ export async function executarAgente(agente: SlugAgente, opcoes: { simular?: boo
     if (!data?.ativo) return base
   }
 
-  const plano = await planejar(agente, { forcar: opcoes.forcar })
+  const plano = await planejar(agente, { forcar: opcoes.forcar, soVendas: opcoes.soVendas })
   const transacional = TRANSACIONAIS.includes(agente)
   const recentes = (transacional || agente === 'comunicado') ? new Set<string>() : await recebeuRecentemente()
   const filtrado = plano.filter(p => !recentes.has(p.aluno.id))

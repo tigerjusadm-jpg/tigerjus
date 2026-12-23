@@ -1,4 +1,4 @@
-// Cron do fim da tarde (18h de Porto Velho, 22h UTC): Coruja (guarda da streak)
+// Cron do fim da tarde (18h de Porto Velho, 22h UTC): Lobo-guará (só recuperação de vendas), Coruja (guarda da streak)
 // e depois Beija-flor (estímulo diário). Roda antes da virada do dia UTC, que é
 // quando a streak do TigerJus é contada. A regra das 20 horas evita que o mesmo
 // aluno receba os dois no mesmo dia.
@@ -14,9 +14,9 @@ export async function GET(req: NextRequest) {
   const ate = Date.now() + 50_000
   const resultados = []
   // No dia do comunicado, envia a quem ainda não recebeu (reserva do cron próprio).
-  for (const agente of [...(comunicadoHoje() ? ['comunicado'] as const : []), 'coruja', 'beija-flor'] as const) {
+  for (const agente of [...(comunicadoHoje() ? ['comunicado'] as const : []), 'lobo-guara', 'coruja', 'beija-flor'] as const) {
     try {
-      const r = await executarAgente(agente, { ate })
+      const r = await executarAgente(agente, { ate, soVendas: agente === 'lobo-guara' })
       resultados.push(r)
     } catch (e) {
       console.error(`[toca] falha no agente ${agente}:`, e)
