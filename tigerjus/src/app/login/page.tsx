@@ -21,6 +21,13 @@ function LoginForm() {
     ? rawRedirect
     : null
 
+  // Veio comprar: mostra o plano escolhido e avisa que o pagamento vem em seguida.
+  const comprando = !!redirect && redirect.startsWith('/checkout')
+  const planoEscolhido = comprando
+    ? ({ start: 'Start', pro: 'Pro', elite: 'Elite' } as Record<string, string>)[new URLSearchParams(redirect!.split('?')[1] || '').get('plan') || ''] || ''
+    : ''
+  const voltouDoLink = params.get('error') === 'auth_callback_failed'
+
   const modoParam = params.get('modo') || params.get('mode')
   const [mode, setMode] = useState<Mode>(modoParam === 'cadastro' ? 'cadastro' : 'login')
 
@@ -172,7 +179,7 @@ function LoginForm() {
       if (data.user.identities && data.user.identities.length === 0) {
         setErro('Este email já está cadastrado. Verifique sua caixa de entrada para confirmar.')
       } else if (!data.session) {
-        setSucesso('✅ Conta criada! Enviamos um link de confirmação para seu email. Abra a mensagem e clique no link para ativar sua conta. Se não achar, olhe o Spam e o Lixo Eletrônico.')
+        setSucesso('✅ Conta criada! Enviamos um link de confirmação para seu email. Abra a mensagem e clique no link para ativar sua conta. Se não achar, olhe o Spam e o Lixo Eletrônico.' + (comprando ? ' Depois de confirmar, você volta para o pagamento do plano escolhido.' : ''))
         setSemConfirmar(true)
       } else {
         // Cadastro com sessão imediata: limpa o ref do localStorage
@@ -292,9 +299,17 @@ function LoginForm() {
 
         <div style={{background:'var(--gray)',border:'1px solid rgba(212,168,67,0.15)',borderRadius:24,padding:40}}>
           {/* Banner quando vem do checkout */}
-          {redirect?.startsWith('/checkout') && (
+          {comprando && (
             <div style={{background:'rgba(212,168,67,0.1)',border:'1px solid rgba(212,168,67,0.25)',borderRadius:10,padding:'12px 16px',marginBottom:20,fontSize:13,color:'var(--gold)',textAlign:'center'}}>
-              🔒 Entre ou crie sua conta para finalizar a assinatura.
+              {planoEscolhido ? <>🔒 Você escolheu o plano <strong>{planoEscolhido}</strong>. </> : '🔒 '}
+              {mode === 'cadastro' ? 'Crie sua conta e siga para o pagamento.' : 'Entre na sua conta para seguir para o pagamento.'}
+            </div>
+          )}
+
+          {/* Voltou do link do e-mail sem sessão aberta (outro navegador ou link vencido) */}
+          {voltouDoLink && mode === 'login' && !erro && !sucesso && (
+            <div style={{background:'rgba(212,168,67,0.1)',border:'1px solid rgba(212,168,67,0.25)',borderRadius:10,padding:'12px 16px',marginBottom:20,fontSize:13,color:'var(--gold)',lineHeight:1.6}}>
+              Falta só entrar. Se você acabou de confirmar o e-mail, use o e-mail e a senha que criou.
             </div>
           )}
 
@@ -306,10 +321,10 @@ function LoginForm() {
           )}
 
           <h1 style={{fontFamily:'var(--font-display)',fontSize:28,fontWeight:900,marginBottom:8,textAlign:'center'}}>
-            {mode === 'login' ? 'Bem-vindo de volta' : mode === 'cadastro' ? 'Criar conta grátis' : 'Recuperar senha'}
+            {mode === 'login' ? 'Bem-vindo de volta' : mode === 'cadastro' ? (comprando ? 'Crie sua conta' : 'Criar conta grátis') : 'Recuperar senha'}
           </h1>
           <p style={{fontSize:14,color:'var(--text-muted)',marginBottom:32,textAlign:'center'}}>
-            {mode === 'login' ? 'Continue sua jornada jurídica.' : mode === 'cadastro' ? 'Comece no plano gratuito. Sem cartão.' : resetEtapa === 'email' ? 'Enviaremos um código para seu email.' : 'Digite o código que enviamos e crie sua nova senha.'}
+            {mode === 'login' ? 'Continue sua jornada jurídica.' : mode === 'cadastro' ? (comprando ? 'Use o Google ou o seu e-mail. O pagamento vem em seguida.' : 'Comece no plano gratuito. Sem cartão.') : resetEtapa === 'email' ? 'Enviaremos um código para seu email.' : 'Digite o código que enviamos e crie sua nova senha.'}
           </p>
 
           {erro && (

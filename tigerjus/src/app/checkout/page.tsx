@@ -27,7 +27,12 @@ function CheckoutContent() {
   // Destino de volta após login, preservando plano e ciclo escolhidos.
   const irParaLogin = () => {
     const back = `/checkout?plan=${planId}&ciclo=${ciclo}`
-    router.replace(`/login?redirect=${encodeURIComponent(back)}`)
+    // Quem veio da tabela pública de planos (novo=1) e não tem sessão cai direto em "Criar conta".
+    // Quem já marcou "lembrar meu email" neste aparelho é aluno: continua no login.
+    let conhecido = false
+    try { conhecido = localStorage.getItem('tigerjus_lembrar') === 'true' } catch {}
+    const modo = params.get('novo') && !conhecido ? '&modo=cadastro' : ''
+    router.replace(`/login?redirect=${encodeURIComponent(back)}${modo}`)
   }
 
   // Valor exibido conforme o ciclo = o mesmo que o servidor cobra (lib/precos.ts):

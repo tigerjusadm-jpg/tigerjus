@@ -67,5 +67,8 @@ export async function GET(request: Request) {
       return NextResponse.redirect(`${origin}${next}`)
     }
   }
-  return NextResponse.redirect(`${origin}/login?error=auth_callback_failed`)
+  // O link de confirmação aberto em outro navegador (ex.: cadastro dentro do Instagram) confirma o e-mail,
+  // mas não consegue abrir a sessão. Guarda o destino para a pessoa entrar e continuar de onde parou.
+  const volta = next === '/plataforma' ? '' : `&redirect=${encodeURIComponent(next)}`
+  return NextResponse.redirect(`${origin}/login?error=auth_callback_failed${volta}`)
 }
