@@ -8,7 +8,7 @@ const titulo = 'Questões da OAB comentadas por disciplina — TigerJus'
 const descricao = 'Questões de provas anteriores da 1ª fase da OAB (FGV), com gabarito oficial e comentário que aponta o artigo de lei. Escolha a disciplina e estude grátis.'
 export const metadata: Metadata = {
   title: titulo, description: descricao, alternates: { canonical: '/questoes-oab' },
-  openGraph: { title: titulo, description: descricao, url: '/questoes-oab', siteName: 'TigerJus', type: 'website', locale: 'pt_BR' },
+  openGraph: { images: ['/opengraph-image'], title: titulo, description: descricao, url: '/questoes-oab', siteName: 'TigerJus', type: 'website', locale: 'pt_BR' },
 }
 
 export default function QuestoesOabPage() {

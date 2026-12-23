@@ -23,12 +23,11 @@ const dmMono = DM_Mono({
 })
 
 export const metadata: Metadata = {
-  title: 'TigerJus — Estude como um Tigre',
-  description: 'A plataforma jurídica mais inteligente do Brasil. Estude Direito com IA, gamificação e simulados no estilo OAB. Evolua com método e alta performance.',
-  keywords: 'OAB, direito, estudo jurídico, simulado OAB, questões OAB, IA jurídica, aprovação OAB',
+  title: 'TigerJus: questões da OAB comentadas e simulados da 1ª fase',
+  description: 'Plataforma de estudos para a 1ª fase da OAB: questões de provas anteriores da FGV comentadas com a lei, simulados, resumos e flashcards. Comece grátis, sem cartão.',
   openGraph: {
-    title: 'TigerJus — Estude como um Tigre',
-    description: 'Plataforma jurídica com IA, gamificação e simulados no estilo OAB. Estude como um Tigre.',
+    title: 'TigerJus: questões da OAB comentadas e simulados da 1ª fase',
+    description: 'Questões da FGV comentadas, simulados e resumos para a 1ª fase da OAB. Comece grátis.',
     url: 'https://www.tigerjus.com.br',
     siteName: 'TigerJus',
     type: 'website',
@@ -36,8 +35,8 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'TigerJus — Estude como um Tigre',
-    description: 'Plataforma jurídica com IA, gamificação e simulados OAB.',
+    title: 'TigerJus: questões da OAB comentadas e simulados da 1ª fase',
+    description: 'Questões da FGV comentadas, simulados e resumos para a 1ª fase da OAB. Comece grátis.',
   },
   robots: { index: true, follow: true },
   // Google Search Console (conta tigerjusadm@gmail.com). Não remover: sem isto o site perde a verificação.
@@ -53,10 +52,22 @@ export const viewport: Viewport = {
   themeColor: '#07090a',
 }
 
+// Quem é o TigerJus, no formato que os buscadores leem (nome, logotipo e Instagram oficial).
+const DADOS = JSON.stringify({
+  '@context': 'https://schema.org',
+  '@graph': [
+    { '@type': 'Organization', '@id': 'https://www.tigerjus.com.br/#empresa', name: 'TigerJus', url: 'https://www.tigerjus.com.br/',
+      logo: 'https://www.tigerjus.com.br/app-icon?s=512', email: 'tigerjusadm@gmail.com', sameAs: ['https://www.instagram.com/tiger.jus/'] },
+    { '@type': 'WebSite', '@id': 'https://www.tigerjus.com.br/#site', name: 'TigerJus', alternateName: ['Tiger Jus', 'tigerjus.com.br'],
+      url: 'https://www.tigerjus.com.br/', inLanguage: 'pt-BR', publisher: { '@id': 'https://www.tigerjus.com.br/#empresa' } },
+  ],
+})
+
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="pt-BR" className={`${playfair.variable} ${dmSans.variable} ${dmMono.variable}`}>
       <body className="bg-deep-black text-app-white font-body antialiased">
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: DADOS }} />
         <ClientProviders>
           {children}
         </ClientProviders>

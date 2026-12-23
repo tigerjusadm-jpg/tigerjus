@@ -23,7 +23,7 @@ export async function generateMetadata({ params }: P): Promise<Metadata> {
   const title = `Questão ${r.q.numero} do ${r.q.exame}º Exame da OAB: ${r.d.nome} comentada`
   const description = resumir(r.q.enunciado, 155)
   const url = `/questoes-oab/${r.d.slug}/${r.q.slug}`
-  return { title, description, alternates: { canonical: url }, openGraph: { title, description, url, siteName: 'TigerJus', type: 'article', locale: 'pt_BR' } }
+  return { title, description, alternates: { canonical: url }, openGraph: { images: ['/opengraph-image'], title, description, url, siteName: 'TigerJus', type: 'article', locale: 'pt_BR' } }
 }
 
 export default async function QuestaoPage({ params }: P) {

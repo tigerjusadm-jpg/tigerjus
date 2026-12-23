@@ -26,7 +26,7 @@ export default function OpengraphImage() {
         <div style={{ display: 'flex', width: 140, height: 5, background: '#E8621A', margin: '28px 0' }} />
         <div style={{ display: 'flex', fontSize: 44, color: '#ffffff' }}>Estude como um Tigre.</div>
         <div style={{ display: 'flex', fontSize: 28, color: '#999999', marginTop: 34 }}>
-          IA · Simulados OAB · Gamificação
+          Questões da OAB comentadas · Simulados · Resumos
         </div>
       </div>
     ),

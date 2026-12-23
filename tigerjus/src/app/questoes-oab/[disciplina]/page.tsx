@@ -15,7 +15,7 @@ export async function generateMetadata({ params }: P): Promise<Metadata> {
   const title = `Questões de ${d.nome} da OAB comentadas — TigerJus`
   const description = `Questões de ${d.nome} da 1ª fase da OAB (FGV) com gabarito oficial e comentário com o fundamento na lei. Leia grátis, sem cadastro.`
   const url = `/questoes-oab/${d.slug}`
-  return { title, description, alternates: { canonical: url }, openGraph: { title, description, url, siteName: 'TigerJus', type: 'website', locale: 'pt_BR' } }
+  return { title, description, alternates: { canonical: url }, openGraph: { images: ['/opengraph-image'], title, description, url, siteName: 'TigerJus', type: 'website', locale: 'pt_BR' } }
 }
 
 export default async function DisciplinaPage({ params }: P) {
