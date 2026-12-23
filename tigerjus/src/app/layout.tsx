@@ -40,6 +40,8 @@ export const metadata: Metadata = {
     description: 'Plataforma jurídica com IA, gamificação e simulados OAB.',
   },
   robots: { index: true, follow: true },
+  // Google Search Console (conta tigerjusadm@gmail.com). Não remover: sem isto o site perde a verificação.
+  verification: { google: 'dY2qauRLQq5n_jEObV5Jxv9RKJhjLYr7-9Cu_rO_SzE' },
   // App na tela inicial (iPhone/Android): abre em tela cheia, sem barra do navegador
   appleWebApp: { capable: true, title: 'TigerJus', statusBarStyle: 'black' },
   applicationName: 'TigerJus',
