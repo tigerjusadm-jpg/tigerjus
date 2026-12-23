@@ -2772,3 +2772,39 @@ html[data-user-theme="claro"] { --danger: #B3261E !important; }
   .tj-aviso-canto.no-app { bottom: 98px; width: min(290px, calc(100vw - 88px)); }
 }
 @media (prefers-reduced-motion: reduce) { .tj-aviso-canto { animation: none; } }
+
+/* ═══════════ QUESTÕES PÚBLICAS (/questoes-oab) — mesmo skin preto/dourado das páginas públicas ═══════════ */
+.qo-entrar { font-size: 13px; font-weight: 800; color: #1a1205; text-decoration: none; padding: 9px 16px; border-radius: 999px; background: linear-gradient(180deg, #FFD66E, #F5B921); }
+.qo-trilha { font-size: 13px; line-height: 1.7; color: #A39C90; margin-bottom: 18px; }
+.qo-trilha a { color: #FFD66E; text-decoration: none; }
+.qo-h1 { font-family: var(--font-display); font-weight: 900; font-size: clamp(30px, 5.4vw, 46px); line-height: 1.12; margin: 0 0 12px; color: #F8F1E2; text-wrap: balance; }
+.qo-h1.menor { font-size: clamp(24px, 4vw, 34px); margin-bottom: 20px; }
+.qo-lead { font-size: 16px; line-height: 1.7; color: #C9C2B4; margin: 0 0 26px; max-width: 680px; }
+.qo-grade { list-style: none; margin: 26px 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 10px; }
+.qo-grade a { display: flex; align-items: center; min-height: 54px; padding: 10px 16px; border: 1px solid rgba(245,185,33,.3); border-radius: 12px; background: rgba(20,18,14,.8); color: #F8F1E2; font-weight: 700; font-size: 14.5px; text-decoration: none; }
+.qo-grade a:hover, .qo-lista a:hover, .qo-proxima:hover { border-color: #F5B921; }
+.qo-bloco { margin: 34px 0; }
+.qo-bloco h2, .qo-convite h2 { font-family: var(--font-display); font-weight: 800; font-size: 22px; color: #FFD66E; margin: 22px 0 8px; }
+.qo-bloco p { font-size: 15.5px; line-height: 1.75; color: #E9E2D4; margin: 0 0 10px; }
+.qo-lista { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.qo-lista a, .qo-proxima { display: grid; gap: 6px; padding: 18px 20px; border: 1px solid rgba(245,185,33,.28); border-radius: 14px; background: linear-gradient(180deg, rgba(20,18,14,.92), rgba(9,9,10,.96)); color: #E9E2D4; text-decoration: none; font-size: 15px; line-height: 1.6; }
+.qo-lista small, .qo-proxima small { color: #C9C2B4; font-size: 12.5px; font-weight: 700; }
+.qo-lista b { color: #FFD66E; font-size: 13.5px; }
+.qo-proxima { margin-top: 18px; }
+.qo-questao { background: linear-gradient(180deg, rgba(20,18,14,.92), rgba(9,9,10,.96)); border: 1px solid rgba(245,185,33,.3); border-radius: 18px; padding: clamp(20px, 4vw, 38px); }
+.qo-enunciado p, .qo-gabarito p { font-size: 16px; line-height: 1.75; color: #E9E2D4; margin: 0 0 12px; overflow-wrap: anywhere; }
+.qo-opcoes { list-style: none; margin: 18px 0 22px; padding: 0; display: grid; gap: 10px; }
+.qo-opcoes li { display: flex; gap: 14px; padding: 14px 16px; border: 1px solid rgba(255,255,255,.12); border-radius: 12px; font-size: 15px; line-height: 1.6; color: #E9E2D4; }
+.qo-opcoes b { color: #FFD66E; }
+.qo-gabarito { border: 1px solid rgba(245,185,33,.45); border-radius: 12px; padding: 0 18px; }
+.qo-gabarito summary { cursor: pointer; padding: 16px 0; font-weight: 800; font-size: 15px; color: #FFD66E; }
+.qo-gabarito[open] { padding-bottom: 8px; }
+.qo-gabarito .qo-certa { color: #F8F1E2; }
+.qo-fonte { font-size: 12.5px; line-height: 1.6; color: #A39C90; margin: 18px 0 0; }
+.qo-convite { margin: 30px 0 20px; padding: 24px; border: 1px solid #F5B921; border-radius: 18px; background: rgba(245,185,33,.07); }
+.qo-convite h2 { margin-top: 0; }
+.qo-convite p { font-size: 15px; line-height: 1.65; color: #E9E2D4; margin: 0 0 16px; }
+.qo-convite div { display: flex; flex-wrap: wrap; gap: 12px; }
+.qo-btn { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 26px; border-radius: 999px; font-weight: 800; font-size: 13.5px; text-decoration: none; background: linear-gradient(180deg, #FFD66E, #F5B921); color: #1a1205; }
+.qo-btn.linha { background: transparent; border: 1.5px solid #F5B921; color: #FFD66E; }
+.pl a:focus-visible, .qo-gabarito summary:focus-visible { outline: 2px solid #FFD66E; outline-offset: 3px; }
