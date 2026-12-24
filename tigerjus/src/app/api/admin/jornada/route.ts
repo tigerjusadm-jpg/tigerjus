@@ -27,6 +27,7 @@ const PAGINA: Record<string, string> = {
   '/': 'Landing (página inicial)', '/login': 'Login / cadastro', '/checkout': 'Checkout',
   '/plataforma': 'Plataforma', '/dashboard': 'Plataforma', '/termos': 'Termos de uso',
   '/privacidade': 'Política de privacidade', '/assinatura': 'Regras da assinatura',
+  '/desafio': 'Desafio OAB', '/desafio/comecou': 'Desafio OAB: começou', '/desafio/terminou': 'Desafio OAB: terminou', '/desafio/convidou': 'Desafio OAB: convidou amigos', '/questoes-oab': 'Questões da OAB (públicas)',
   '/bem-vindo': 'Boas-vindas', '/app': 'Instalar o app', '/reset-password': 'Redefinir senha',
 }
 const EVENTO: Record<string, string> = {

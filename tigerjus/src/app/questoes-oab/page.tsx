@@ -16,6 +16,7 @@ export default function QuestoesOabPage() {
     <PaginaQuestoes trilha={[{ nome: 'Início', href: '/' }, { nome: 'Questões da OAB', href: '/questoes-oab' }]}>
       <h1 className="qo-h1">Questões da OAB comentadas</h1>
       <p className="qo-lead">Questões de provas anteriores da 1ª fase, com o gabarito oficial da FGV e um comentário que mostra o fundamento na lei. Sem cadastro para ler: escolha uma disciplina.</p>
+      <p className="ds-outro" style={{ textAlign: 'left' }}><Link href="/desafio">Prefere testar o que já sabe? Faça o Desafio OAB: 10 questões e nota na hora ›</Link></p>
       <CountdownOAB />
       <ul className="qo-grade">
         {DISCIPLINAS.map(d => <li key={d.slug}><Link href={`/questoes-oab/${d.slug}`}>{d.nome}</Link></li>)}

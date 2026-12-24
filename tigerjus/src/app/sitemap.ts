@@ -8,6 +8,7 @@ export const revalidate = 86400
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const fixas: MetadataRoute.Sitemap = [
     { url: `${base}/`,             changeFrequency: 'weekly',  priority: 1 },
+    { url: `${base}/desafio`,      changeFrequency: 'weekly',  priority: 0.9 },
     { url: `${base}/questoes-oab`, changeFrequency: 'weekly',  priority: 0.9 },
     { url: `${base}/app`,          changeFrequency: 'monthly', priority: 0.6 },
     { url: `${base}/login`,        changeFrequency: 'monthly', priority: 0.5 },

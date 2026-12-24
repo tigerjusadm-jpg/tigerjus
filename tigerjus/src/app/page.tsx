@@ -232,6 +232,7 @@ export default function HomePage() {
               <Link href="/login?modo=cadastro" className="lp-btn lp-btn-ouro">{rotulo(settings.hero_cta_primary) || 'COMEÇAR AGORA'} <span aria-hidden="true">›</span></Link>
               <a href="#planos" className="lp-btn lp-btn-linha">{settings.hero_cta_secondary || 'VER PLANOS'}</a>
             </div>
+            <Link href="/desafio" className="lp-desafio">Quer testar antes? <b>Faça o Desafio OAB: 10 questões, sem cadastro ›</b></Link>
           </div>
           <div className="lp-hero-arte">
             <img src="/landing/tigre-hero-v1.webp" alt="Tigre dourado do TigerJus em escudo hexagonal" width={960} height={960} loading="eager" fetchPriority="high" decoding="async" />

@@ -2808,3 +2808,38 @@ html[data-user-theme="claro"] { --danger: #B3261E !important; }
 .qo-btn { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 26px; border-radius: 999px; font-weight: 800; font-size: 13.5px; text-decoration: none; background: linear-gradient(180deg, #FFD66E, #F5B921); color: #1a1205; }
 .qo-btn.linha { background: transparent; border: 1.5px solid #F5B921; color: #FFD66E; }
 .pl a:focus-visible, .qo-gabarito summary:focus-visible { outline: 2px solid #FFD66E; outline-offset: 3px; }
+
+/* ═══════════ DESAFIO OAB (/desafio) ═══════════ */
+.ds { outline: none; scroll-margin-top: 76px; padding-bottom: 20px; }
+.ds button.qo-btn { border: 0; cursor: pointer; font-family: var(--font-body); }
+.ds button.qo-btn.linha { border: 1.5px solid #F5B921; }
+.ds button.qo-btn:disabled { opacity: .65; cursor: default; }
+.ds-inicio { text-align: center; padding: clamp(24px, 7vw, 72px) 0; }
+.ds-inicio .qo-lead { margin: 0 auto 28px; }
+.ds-selo { font-size: 13px; font-weight: 800; letter-spacing: 2px; color: #FFD66E; margin: 0 0 12px; }
+.ds-mini { font-size: 13.5px; color: #A39C90; margin: 16px 0 0; }
+.ds-barra { height: 6px; border-radius: 99px; background: rgba(255,255,255,.1); overflow: hidden; margin: 0 0 16px; }
+.ds-barra i { display: block; height: 100%; background: #F5B921; transition: width .25s; }
+.ds-conta { font-size: 13.5px; font-weight: 700; color: #FFD66E; margin: 0 0 14px; }
+.ds-opcoes { border: 0; margin: 20px 0 6px; padding: 0; display: grid; gap: 10px; min-width: 0; }
+.ds-opcoes label { display: flex; gap: 14px; padding: 14px 16px; border: 1px solid rgba(255,255,255,.16); border-radius: 12px; font-size: 15px; line-height: 1.6; color: #E9E2D4; cursor: pointer; }
+.ds-opcoes label:hover { border-color: rgba(245,185,33,.6); }
+.ds-opcoes label.sel { border-color: #F5B921; background: rgba(245,185,33,.1); }
+.ds-opcoes label:focus-within { outline: 2px solid #FFD66E; outline-offset: 2px; }
+.ds-opcoes input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.ds-opcoes b { color: #FFD66E; }
+.ds-erro { min-height: 22px; font-size: 14px; color: #FCA5A5; margin: 6px 0; }
+.ds-acoes { display: flex; flex-wrap: wrap; gap: 12px 18px; align-items: center; }
+.ds-volta { background: none; border: 0; padding: 12px 4px; font: 700 14px var(--font-body); color: #C9C2B4; cursor: pointer; }
+.ds-nota { text-align: center; padding: clamp(24px, 5vw, 44px) 20px; border: 1px solid #F5B921; border-radius: 18px; background: rgba(245,185,33,.07); }
+.ds-nota h1 { font-family: var(--font-display); font-weight: 900; font-size: clamp(52px, 13vw, 92px); line-height: 1.05; color: #FFD66E; margin: 6px 0 12px; }
+.ds-nota p { font-size: 15px; line-height: 1.65; color: #E9E2D4; margin: 0 auto 10px; max-width: 520px; }
+.ds-nota .ds-placar { font-size: 17px; font-weight: 700; color: #F8F1E2; }
+.ds-nota .ds-acoes { justify-content: center; margin-top: 20px; }
+.ds-lista { list-style: none; margin: 0; padding: 0; }
+.ds-lista li { display: flex; align-items: center; gap: 14px; padding: 13px 2px; border-bottom: 1px solid rgba(245,185,33,.18); color: #E9E2D4; font-size: 15px; }
+.ds-lista b { width: 62px; flex-shrink: 0; font-size: 13.5px; } .ds-lista b.ok { color: #4ADE80; } .ds-lista b.nao { color: #FCA5A5; }
+.ds-lista span { flex: 1; min-width: 0; } .ds-lista small { display: block; font-size: 13px; color: #A39C90; }
+.ds-outro { text-align: center; margin: 6px 0 20px; } .ds-outro a { color: #FFD66E; font-weight: 700; font-size: 14.5px; }
+.lp-desafio { display: inline-block; margin-top: 18px; font-size: 14.5px; color: var(--lp-texto) !important; } .lp-desafio b { color: var(--lp-ouro-cl); }
+@media (max-width: 520px) { .ds .ds-acoes .qo-btn { width: 100%; } }

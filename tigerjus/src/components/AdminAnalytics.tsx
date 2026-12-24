@@ -49,7 +49,7 @@ type Resumo = {
   emails: { chave: string; campanha: boolean; nome: string; quando: string; enviados: number; abertos: number; clicados: number }[]
 }
 const reais = (v: number) => 'R$ ' + Number(v || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
-const PAGINA_NOME: Record<string, string> = { '/': 'Página inicial', '/login': 'Login / cadastro', '/checkout': 'Checkout', '/plataforma': 'Plataforma', '/dashboard': 'Plataforma (dashboard)', '/app': 'Instalar o app', '/termos': 'Termos', '/privacidade': 'Privacidade', '/assinatura': 'Regras da assinatura' }
+const PAGINA_NOME: Record<string, string> = { '/': 'Página inicial', '/login': 'Login / cadastro', '/checkout': 'Checkout', '/desafio': 'Desafio OAB', '/desafio/comecou': 'Desafio OAB: começou', '/desafio/terminou': 'Desafio OAB: terminou', '/desafio/convidou': 'Desafio OAB: convidou amigos', '/questoes-oab': 'Questões da OAB (públicas)', '/plataforma': 'Plataforma', '/dashboard': 'Plataforma (dashboard)', '/app': 'Instalar o app', '/termos': 'Termos', '/privacidade': 'Privacidade', '/assinatura': 'Regras da assinatura' }
 const SITUACAO: Record<string, { l: string; cor: string; bg: string }> = {
   pagante: { l: 'Pagante', cor: '#34d399', bg: 'rgba(52,211,153,0.15)' },
   cortesia: { l: 'Cortesia', cor: '#D4A843', bg: 'rgba(212,168,67,0.15)' },

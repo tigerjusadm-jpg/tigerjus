@@ -24,6 +24,7 @@ export default function RodapePublico({ topo, compacto = false }: { topo?: React
         <p className="pub-rodape-produto">TigerJus — plataforma de estudos para a 1ª fase do Exame de Ordem.</p>
         <p className="pub-rodape-empresa">{EMPRESA} · CNPJ {CNPJ} · Atendimento online: <a href={`mailto:${EMAIL_ATENDIMENTO}`} className="pub-link">{EMAIL_ATENDIMENTO}</a></p>
         <nav className="pub-rodape-links" aria-label="Questões e documentos legais">
+          <Link href="/desafio">Desafio OAB grátis</Link>
           <Link href="/questoes-oab">Questões da OAB comentadas</Link>
           <Link href="/termos">Termos de Uso</Link>
           <Link href="/privacidade">Política de Privacidade</Link>
