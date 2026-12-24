@@ -8,6 +8,7 @@ import { supabaseAdmin } from '@/lib/supabase'
 import { ehEquipe } from '@/lib/socios'
 import { buscarTudo } from '@/lib/paginar'
 import { enviarEmail, urlBase } from '@/lib/email'
+import { nomeOrigem, ORIGEM_DIRETA } from '@/lib/origem'
 
 export const META_DIARIA = 5
 export const DIAS_PLACAR = 3
@@ -26,6 +27,41 @@ export function gargalo(n: NumerosDoPeriodo, meta = META_DIARIA * DIAS_PLACAR, m
   if (n.pix === 0) return 'Gargalo: há contas novas, mas ninguém chegou a gerar Pix. A prioridade é a oferta dentro da plataforma.'
   if (n.vendas === 0) return 'Gargalo: há Pix gerado e não pago. A prioridade é falar com quem está na lista abaixo.'
   return `Houve venda, mas faltaram ${meta - n.vendas} para a meta.`
+}
+
+export type LeituraMarketing = { canais: [string, number][]; comecou: number; terminou: number; convidou: number; porConvite: number; checkout: number }
+
+/** Lê a jornada do período: de onde veio cada visitante, o Desafio OAB e quem chegou à tela de pagamento. */
+export function lerMarketing(eventos: { visitante: string; pagina?: string | null; meta?: any; created_at: string }[]): LeituraMarketing {
+  const canal = new Map<string, string>()
+  const etapa = (p: string) => new Set(eventos.filter(e => e.pagina === p).map(e => e.visitante)).size
+  for (const e of [...eventos].sort((a, b) => (a.created_at < b.created_at ? -1 : 1))) {
+    const o = nomeOrigem(e.meta)
+    if (!canal.has(e.visitante) || (canal.get(e.visitante) === ORIGEM_DIRETA && o)) canal.set(e.visitante, o || ORIGEM_DIRETA)
+  }
+  const soma: Record<string, number> = {}
+  for (const c of canal.values()) soma[c] = (soma[c] || 0) + 1
+  return {
+    canais: Object.entries(soma).sort((a, b) => b[1] - a[1]),
+    comecou: etapa('/desafio/comecou'), terminou: etapa('/desafio/terminou'), convidou: etapa('/desafio/convidou'),
+    porConvite: soma['Desafio OAB · convite de amigo'] || 0,
+    checkout: new Set(eventos.filter(e => String(e.pagina || '').startsWith('/checkout')).map(e => e.visitante)).size,
+  }
+}
+
+/** Cérebro: regras fixas (sem IA) que dizem o que fazer agora. No máximo 3 ações, a mais urgente primeiro. */
+export function decidir(m: LeituraMarketing, n: NumerosDoPeriodo, pixAberto: number): string[] {
+  const acoes: string[] = []
+  if (pixAberto) acoes.push(`Falar com ${pl(pixAberto, 'pessoa que gerou', 'pessoas que geraram')} Pix e não ${pixAberto === 1 ? 'pagou' : 'pagaram'}. O Lobo-guará já manda o lembrete por e-mail; um WhatsApp seu ajuda.`)
+  if (m.comecou >= 20 && m.terminou < m.comecou / 2) acoes.push('Encurtar ou simplificar o Desafio: menos da metade chega ao fim.')
+  if (m.terminou >= 20 && m.checkout === 0) acoes.push('Mudar a oferta que aparece junto da nota do Desafio: ninguém foi ao pagamento.')
+  if (m.checkout >= 10 && n.pix === 0) acoes.push('Rever a tela de pagamento: há gente chegando e ninguém gera o Pix.')
+  if (m.terminou >= 20 && m.convidou < m.terminou / 10) acoes.push('Dar mais destaque ao convite por WhatsApp: pouca gente que termina está chamando os amigos.')
+  if (n.visitantes < 50 * DIAS_PLACAR) acoes.push('Trazer mais gente: manter os posts e vídeos e compartilhar o Desafio nos grupos de WhatsApp.')
+  if (m.comecou >= 100 && n.vendas > 0) acoes.push('Já há número para decidir um teste pequeno de anúncio, com valor aprovado por você.')
+  const melhor = m.canais.find(([c]) => c !== ORIGEM_DIRETA)
+  if (acoes.length < 3 && melhor && melhor[1] >= 5) acoes.push(`Repetir o que funcionou em ${melhor[0]}, o canal que mais trouxe gente.`)
+  return acoes.slice(0, 3)
 }
 
 export async function enviarPlacarComercial(): Promise<{ enviado: boolean; motivo?: string }> {
@@ -50,7 +86,7 @@ export async function enviarPlacarComercial(): Promise<{ enviado: boolean; motiv
   const [perfis, assin, jornada, pagos, envios] = await Promise.all([
     buscarTudo((a, b) => db.from('profiles').select('id, nome, email, telefone, role, created_at').order('id').range(a, b)),
     buscarTudo((a, b) => db.from('assinaturas').select('id, user_id, plano, status, valor, inicio, fim, created_at, mp_payment_id').order('id').range(a, b)),
-    buscarTudo((a, b) => db.from('jornada_eventos').select('id, visitante, user_id').neq('visitante', 'servidor').gte('created_at', de).lt('created_at', ate).order('id').range(a, b)),
+    buscarTudo((a, b) => db.from('jornada_eventos').select('id, visitante, user_id, pagina, meta, created_at').neq('visitante', 'servidor').gte('created_at', de).lt('created_at', ate).order('id').range(a, b)),
     buscarTudo((a, b) => db.from('jornada_eventos').select('id, user_id, meta, created_at').eq('evento', 'pagamento_aprovado').gte('created_at', de).lt('created_at', ate).order('id').range(a, b)),
     buscarTudo((a, b) => db.from('email_envios').select('id, agente').eq('status', 'enviado').not('agente', 'is', null).not('tipo', 'in', '(teste,previa)').gte('created_at', de).lt('created_at', ate).order('id').range(a, b)),
   ])
@@ -58,7 +94,9 @@ export async function enviarPlacarComercial(): Promise<{ enviado: boolean; motiv
   const equipe = new Set(perfis.filter(ehEquipe).map(p => p.id))
   const alunos = new Map(perfis.filter(p => !ehEquipe(p)).map(p => [p.id, p]))
   const navEquipe = new Set(jornada.filter(e => e.user_id && equipe.has(e.user_id)).map(e => e.visitante))
-  const visitantes = new Set(jornada.filter(e => !navEquipe.has(e.visitante)).map(e => e.visitante)).size
+  const doPublico = jornada.filter(e => !navEquipe.has(e.visitante))
+  const visitantes = new Set(doPublico.map(e => e.visitante)).size
+  const mkt = lerMarketing(doPublico as any)
   const vendasDia = pagos.filter(p => alunos.has(p.user_id))
   const soma = (l: typeof pagos) => l.reduce((s, p) => s + Number(p.meta?.valor || 0), 0)
   const contas = [...alunos.values()].filter(p => p.created_at >= de && p.created_at < ate).length
@@ -95,7 +133,10 @@ export async function enviarPlacarComercial(): Promise<{ enviado: boolean; motiv
     `No mês, até ${ddmm(dia)}: ${pl(vendasMes.length, 'venda', 'vendas')} e ${brl(vendasMes.reduce((s, a) => s + Number(a.valor), 0))}.`,
     `Funil do período: ${pl(visitantes, 'visitante', 'visitantes')} → ${pl(contas, 'conta nova', 'contas novas')} → ${pix} Pix ${pix === 1 ? 'gerado' : 'gerados'} → ${pl(vendasDia.length, 'venda', 'vendas')}.`,
     `Hoje: ${pl(pagantes.size, 'aluno pagante', 'alunos pagantes')}, receita recorrente de ${brl(mrr)} por mês. ${sairam ? `${pl(sairam, 'aluno deixou', 'alunos deixaram')} de renovar no período.` : 'Ninguém deixou de renovar no período.'}`,
+    `De onde vieram: ${mkt.canais.length ? mkt.canais.slice(0, 6).map(([c, q]) => `${c}: ${q}`).join(', ') : 'nenhuma visita'}.`,
+    `Desafio OAB: ${mkt.comecou} começaram → ${mkt.terminou} terminaram → ${mkt.convidou} convidaram amigos (${pl(mkt.porConvite, 'pessoa chegou', 'pessoas chegaram')} por convite). Tela de pagamento: ${pl(mkt.checkout, 'pessoa', 'pessoas')}.`,
     gargalo(numeros),
+    ...decidir(mkt, numeros, quentes.size).map((a, i) => `Ação ${i + 1}: ${a}`),
     quentes.size ? `Gerou Pix e não pagou (últimos 3 dias): ${[...quentes.values()].slice(0, 15).join(' | ')}` : 'Nenhum Pix em aberto nos últimos 3 dias.',
     agentes ? `E-mails enviados pela Toca no período: ${agentes}.` : 'A Toca não enviou e-mail no período.',
   ]

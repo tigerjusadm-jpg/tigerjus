@@ -45,5 +45,5 @@ export const AGENTES_TOCA: AgenteToca[] = [
   { slug: 'cortesia', nome: 'Tigre · Cortesia', emoji: '🐯', imagem: '/toca/tigre.webp', status: 'desligado', implementado: true,
     missao: 'Cortesia vale 30 dias: avisa 7 dias antes, convida para assinar ou subir de plano e, no fim, passa a conta para o grátis. Também avisa quem ficou mais de 30 dias sem entrar (7 dias de prazo; depois, Start).', quando: 'Todo dia, às 8h. Quem paga e os sócios ficam de fora' },
   { slug: 'lobo-guara', nome: 'Lobo-guará', emoji: '🐺', imagem: '/toca/lobo-guara.webp', status: 'desligado', implementado: true,
-    missao: 'Elite: convida alunos do Gratuito, Start e Pro a migrar para o Elite (IA TIGER, Radar, Lei Seca).', quando: 'Alunos ativos, 1 vez a cada 15 dias, às 8h' },
+    missao: 'Vendas: lembra quem gerou o Pix e não pagou, oferece plano a quem usou todas as questões e convida para o Elite.', quando: 'Pix e questões: às 8h e às 18h. Convite ao Elite: 1 vez a cada 15 dias, às 8h' },
 ]

@@ -3,7 +3,7 @@
 // e Macaco (relatório da IA ao administrador). Agendado em vercel.json.
 import { NextRequest, NextResponse } from 'next/server'
 import { cronAutorizado } from '@/lib/cronAuth'
-import { enviarResumoAdmin, executarAgente } from '@/lib/tocaRun'
+import { enviarResumoAdmin, executarAgente, type SlugAgente } from '@/lib/tocaRun'
 import { enviarPlacarComercial } from '@/lib/placarComercial'
 
 export const dynamic = 'force-dynamic'
@@ -19,9 +19,10 @@ export async function GET(req: NextRequest) {
   } catch (e) {
     console.error('[placar] falha:', e)
   }
-  for (const agente of ['aguia', 'cortesia', 'macaco', 'arara', 'onca', 'elefante', 'jacare', 'lobo-guara', 'tucano'] as const) {
+  // A recuperação de vendas do Lobo-guará (Pix em aberto e questões esgotadas) roda antes das mensagens de estudo.
+  for (const [agente, soVendas] of [['aguia'], ['cortesia'], ['lobo-guara', true], ['macaco'], ['arara'], ['onca'], ['elefante'], ['jacare'], ['lobo-guara'], ['tucano']] as [SlugAgente, boolean?][]) {
     try {
-      resultados.push(await executarAgente(agente, { ate }))
+      resultados.push(await executarAgente(agente, { ate, soVendas }))
     } catch (e) {
       console.error(`[toca] falha no agente ${agente}:`, e)
       resultados.push({ agente, erro: e instanceof Error ? e.message : 'erro' })
