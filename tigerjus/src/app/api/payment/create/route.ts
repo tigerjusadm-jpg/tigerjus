@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
+import { createServerClient } from '@supabase/ssr'
 import { rank } from '@/lib/trocaPlano'
 import { carregarPrecos, precoVigente } from '@/lib/precos'
 
@@ -11,7 +12,18 @@ const supabase = createClient(
 
 export async function POST(req: NextRequest) {
   try {
-    const { plan, method, userId, email, name, card, ciclo } = await req.json()
+    // Quem compra é sempre a pessoa logada, lida da sessão. O corpo do pedido não decide para quem é a assinatura.
+    const sessao = createServerClient(
+      process.env.NEXT_PUBLIC_SUPABASE_URL!,
+      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+      { cookies: { getAll: () => req.cookies.getAll(), setAll: () => { /* quem renova a sessão é o middleware */ } } }
+    )
+    const { data: { user } } = await sessao.auth.getUser()
+    if (!user) return NextResponse.json({ error: 'Sua sessão expirou. Entre de novo para concluir a assinatura.' }, { status: 401 })
+    const userId = user.id
+    const email = user.email
+
+    const { plan, method, name, ciclo } = await req.json()
 
     // Preço vigente lido do banco (lançamento ligado → cobra o de lançamento). Nunca vem do cliente.
     const precoMensal = precoVigente(await carregarPrecos(supabase), plan)

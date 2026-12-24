@@ -190,7 +190,7 @@ function CheckoutContent() {
     try {
       const res = await fetch('/api/payment/create', {
         method:'POST', headers:{'Content-Type':'application/json'},
-        body: JSON.stringify({ plan:planId, method:'credit_card', ciclo, userId:user?.id, email:user?.email, name:card.name, card }),
+        body: JSON.stringify({ plan:planId, method:'credit_card', ciclo, userId:user?.id, email:user?.email, name:card.name }),
       })
       const data = await res.json()
       if (!res.ok && data?.error) { alert(data.error); return }
