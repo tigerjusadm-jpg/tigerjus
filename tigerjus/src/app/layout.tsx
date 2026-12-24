@@ -57,7 +57,7 @@ const DADOS = JSON.stringify({
   '@context': 'https://schema.org',
   '@graph': [
     { '@type': 'Organization', '@id': 'https://www.tigerjus.com.br/#empresa', name: 'TigerJus', url: 'https://www.tigerjus.com.br/',
-      logo: 'https://www.tigerjus.com.br/app-icon?s=512', email: 'tigerjusadm@gmail.com', sameAs: ['https://www.instagram.com/tiger.jus/'] },
+      logo: 'https://www.tigerjus.com.br/app-icon?s=512', email: 'tigerjusadm@gmail.com', sameAs: ['https://www.instagram.com/tiger.jus/', 'https://www.youtube.com/@TigerJus'] },
     { '@type': 'WebSite', '@id': 'https://www.tigerjus.com.br/#site', name: 'TigerJus', alternateName: ['Tiger Jus', 'tigerjus.com.br'],
       url: 'https://www.tigerjus.com.br/', inLanguage: 'pt-BR', publisher: { '@id': 'https://www.tigerjus.com.br/#empresa' } },
   ],

@@ -29,6 +29,8 @@ export default function RodapePublico({ topo, compacto = false }: { topo?: React
           <Link href="/termos">Termos de Uso</Link>
           <Link href="/privacidade">Política de Privacidade</Link>
           <Link href="/assinatura">Assinatura, Renovação, Cancelamento e Arrependimento</Link>
+          <a href="https://www.youtube.com/@TigerJus?sub_confirmation=1" target="_blank" rel="noopener">YouTube</a>
+          <a href="https://www.instagram.com/tiger.jus/" target="_blank" rel="noopener">Instagram</a>
         </nav>
         <p className="pub-rodape-aviso">O TigerJus não possui vínculo, afiliação, patrocínio ou endosso da OAB ou da FGV. Conteúdo de caráter educativo; nenhum plano garante aprovação.</p>
         <p className="pub-rodape-copy">© 2026 {EMPRESA}. Todos os direitos reservados.</p>

@@ -11,6 +11,7 @@ export function nomeOrigem(m: Record<string, any> | null | undefined): string | 
   if (s === 'whatsapp') return 'WhatsApp'
   if (s === 'email') return 'E-mail'
   if (s === 'tiktok') return 'TikTok'
+  if (s === 'youtube') return 'YouTube'
   if (s === 'desafio') return 'Desafio OAB · convite de amigo'
   if (s) return s.charAt(0).toUpperCase() + s.slice(1)
   if (!o) return null
