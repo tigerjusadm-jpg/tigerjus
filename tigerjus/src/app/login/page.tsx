@@ -134,9 +134,9 @@ function LoginForm() {
     // Prioriza o da URL; fallback para o que estava salvo no localStorage
     const finalRefCode = refCode || localStorage.getItem('tj_ref') || null
 
-    // Entrada direta (quando ligada no painel): cria a conta e já entra, sem esperar e-mail.
+    // Entrada direta para quem veio comprar (ou para todos, se ligada no painel): cria a conta e já entra.
     try {
-      const res = await fetch('/api/auth/cadastro', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ nome, email, senha, telefone, ref: finalRefCode }) })
+      const res = await fetch('/api/auth/cadastro', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ nome, email, senha, telefone, ref: finalRefCode, destino: comprando ? redirect : null }) })
       const j = await res.json().catch(() => ({}))
       if (res.ok) {
         await rastrear('cadastro_enviado')

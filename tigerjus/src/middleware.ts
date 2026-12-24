@@ -28,7 +28,14 @@ export async function middleware(request: NextRequest) {
   // CRÍTICO: não escreva NADA entre createServerClient e getUser().
   // getUser() força o refresh do JWT — sem isso, sessões expiradas
   // viram logouts silenciosos. Não remover.
-  await supabase.auth.getUser()
+  const { data: { user } } = await supabase.auth.getUser()
+
+  // Conta criada a caminho do checkout, sem pagamento e sem e-mail confirmado: plataforma fechada por enquanto.
+  if (user?.app_metadata?.compra_pendente && /^\/(plataforma|dashboard)(\/|$)/.test(request.nextUrl.pathname)) {
+    const ir = NextResponse.redirect(new URL('/confirmar-email', request.url))
+    supabaseResponse.cookies.getAll().forEach(c => ir.cookies.set(c))
+    return ir
+  }
 
   return supabaseResponse
 }

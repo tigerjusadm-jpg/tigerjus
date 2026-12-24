@@ -1,6 +1,8 @@
 import { NextResponse } from 'next/server'
 import { createServerClient } from '@supabase/ssr'
 import { cookies } from 'next/headers'
+import { randomBytes } from 'crypto'
+import { supabaseAdmin } from '@/lib/supabase'
 export async function GET(request: Request) {
   const { searchParams, origin } = new URL(request.url)
   const code = searchParams.get('code')
@@ -40,6 +42,16 @@ export async function GET(request: Request) {
       //   plano='gratuito', xp=0, nivel=1, streak=0, role='user',
       //   free_questions_used=0, free_ia_used=0
       if (data?.user) {
+        // Entrou pelo Google com um e-mail que ainda não tinha sido confirmado: o Google prova quem é o dono.
+        // A senha criada antes por quem não confirmou deixa de valer, e outras sessões são encerradas.
+        const meta = data.user.app_metadata || {}
+        if (meta.email_pendente && data.user.identities?.some(i => i.provider === 'google')) {
+          await supabaseAdmin().auth.admin.updateUserById(data.user.id, {
+            password: randomBytes(32).toString('base64url'),
+            app_metadata: { email_pendente: false, compra_pendente: false },
+          })
+          await supabase.auth.signOut({ scope: 'others' })
+        }
         const { data: existing } = await supabase
           .from('profiles')
           .select('id')
