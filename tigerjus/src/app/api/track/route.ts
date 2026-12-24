@@ -8,7 +8,7 @@ import { supabaseAdmin } from '@/lib/supabase'
 export const dynamic = 'force-dynamic'
 
 const EVENTOS = new Set(['page_view', 'login_ok', 'login_google', 'cadastro_enviado', 'pix_gerado', 'pix_copiado'])
-const BOT = /bot|crawl|spider|slurp|preview|facebookexternalhit|whatsapp|headless|lighthouse|vercel/i
+const BOT = /bot|crawl|spider|slurp|preview|facebookexternalhit|whatsapp|headless|lighthouse|vercel|compatible;|google-|googleother|inspectiontool|meta-external/i
 
 function aparelho(ua: string) {
   if (/iPad|Tablet/i.test(ua)) return 'Tablet'

@@ -21,6 +21,7 @@ export function idVisitante(): string {
 }
 
 export async function rastrear(evento: string, meta: Record<string, unknown> = {}, pagina?: string) {
+  if (typeof navigator !== 'undefined' && navigator.webdriver) return // navegador automático não é visitante
   try {
     if (typeof window === 'undefined') return
     let token = ''
