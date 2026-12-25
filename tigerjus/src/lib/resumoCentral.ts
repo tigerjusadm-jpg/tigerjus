@@ -19,14 +19,14 @@ export type DadosDoResumo = { perfis: Perfil[]; assin: Assinatura[]; jornada: Ev
 
 /**
  * Onde as pessoas param entre o botão ASSINAR e o Pix. O checkout registra a página aberta mesmo sem conta e, em
- * seguida, manda para o cadastro: por isso "assinar" (clicou) é diferente de "viuPagamento" (abriu já com a conta).
+ * seguida, manda para o cadastro: por isso "assinar" (clicou) é diferente de "viuPagamento" (abriu já com a conta ou com o cadastro na própria tela, evento checkout_aberto).
  */
 export function caminhoDaCompra(eventos: Evento[]) {
   const quem = (f: (e: Evento) => boolean) => new Set(eventos.filter(f).map(e => e.visitante))
   const noCheckout = (e: Evento) => String(e.pagina || '').startsWith('/checkout')
   const assinar = quem(noCheckout)
   const cadastrou = quem(e => e.evento === 'cadastro_enviado' && assinar.has(e.visitante))
-  const viuPagamento = quem(e => noCheckout(e) && !!e.user_id)
+  const viuPagamento = quem(e => noCheckout(e) && (!!e.user_id || e.evento === 'checkout_aberto'))
   const gerouPix = quem(e => e.evento === 'pix_gerado')
   return { assinar: assinar.size, cadastrou: cadastrou.size, viuPagamento: viuPagamento.size, gerouPix: gerouPix.size }
 }
