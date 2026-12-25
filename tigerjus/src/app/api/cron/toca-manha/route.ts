@@ -5,6 +5,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { cronAutorizado } from '@/lib/cronAuth'
 import { enviarResumoAdmin, executarAgente, type SlugAgente } from '@/lib/tocaRun'
 import { enviarPlacarComercial } from '@/lib/placarComercial'
+import { enviarBalancoCampanha } from '@/lib/balancoCampanha'
 
 export const dynamic = 'force-dynamic'
 export const maxDuration = 60
@@ -18,6 +19,12 @@ export async function GET(req: NextRequest) {
     console.log('[placar]', JSON.stringify(await enviarPlacarComercial()))
   } catch (e) {
     console.error('[placar] falha:', e)
+  }
+  // Balanço da campanha da prova de 10/01: sai uma vez, em 11/01/2027. Falha aqui também não atrapalha os agentes.
+  try {
+    console.log('[balanco]', JSON.stringify(await enviarBalancoCampanha()))
+  } catch (e) {
+    console.error('[balanco] falha:', e)
   }
   // A recuperação de vendas do Lobo-guará (Pix em aberto e questões esgotadas) roda antes das mensagens de estudo.
   for (const [agente, soVendas] of [['aguia'], ['cortesia'], ['lobo-guara', true], ['macaco'], ['arara'], ['onca'], ['elefante'], ['jacare'], ['lobo-guara'], ['tucano']] as [SlugAgente, boolean?][]) {
