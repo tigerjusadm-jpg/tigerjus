@@ -29,6 +29,7 @@ function CheckoutContent() {
   const [conta, setConta] = useState({ nome: '', email: '', senha: '', aceito: false })
   const [contaErro, setContaErro] = useState('')
   const [jaExiste, setJaExiste] = useState(false)
+  const [mostrarFaltas, setMostrarFaltas] = useState(false)
 
   // Destino de volta após login, preservando plano e ciclo escolhidos.
   const irParaLogin = (forcar?: 'login' | 'cadastro') => {
@@ -131,14 +132,23 @@ function CheckoutContent() {
     return true
   }
 
+  // O que falta em cada campo da conta. Vazio = pode criar.
+  const errosConta = () => {
+    const e: { nome?: string; email?: string; senha?: string; aceito?: string } = {}
+    const email = conta.email.trim()
+    if (!conta.nome.trim()) e.nome = 'Informe seu nome.'
+    if (!email) e.email = 'Informe seu e-mail.'
+    else if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) e.email = 'Confira o e-mail digitado.'
+    if (!conta.senha) e.senha = 'Crie uma senha.'
+    else if (conta.senha.length < 6) e.senha = 'A senha deve ter pelo menos 6 caracteres.'
+    if (!conta.aceito) e.aceito = 'Marque que você leu e aceita a Política de Privacidade e os Termos de Uso.'
+    return e
+  }
+
   // Cria a conta e já entra, sem sair da tela. Devolve a pessoa logada ou null (com o aviso na tela).
   const criarConta = async () => {
     setContaErro(''); setJaExiste(false)
     const nome = conta.nome.trim(), email = conta.email.trim().toLowerCase()
-    if (!nome || !email || !conta.senha) { setContaErro('Preencha nome, e-mail e senha.'); return null }
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) { setContaErro('Confira o e-mail digitado.'); return null }
-    if (conta.senha.length < 6) { setContaErro('A senha deve ter pelo menos 6 caracteres.'); return null }
-    if (!conta.aceito) { setContaErro('Marque que você leu e aceita a Política de Privacidade e os Termos de Uso.'); return null }
     let ref: string | null = null
     try { ref = localStorage.getItem('tj_ref') } catch {}
     const res = await fetch('/api/auth/cadastro', {
@@ -200,7 +210,15 @@ function CheckoutContent() {
 
   const createPixPayment = async () => {
     if (!user?.id && !semConta) { irParaLogin(); return }
-    if (!(await salvarWhats())) return
+    // Mostra de uma vez tudo o que falta, na conta e no WhatsApp.
+    const faltas = user ? {} : errosConta()
+    setMostrarFaltas(!user); setContaErro('')
+    const whatsOk = await salvarWhats()
+    if (Object.keys(faltas).length || !whatsOk) {
+      const primeiro = Object.keys(faltas)[0]
+      if (primeiro) document.getElementById(`conta-${primeiro}`)?.focus()
+      return
+    }
     setLoading(true)
     try {
       const quem = user || await criarConta()
@@ -326,14 +344,18 @@ function CheckoutContent() {
                   ['nome','Nome completo','text','name','Seu nome'],
                   ['email','E-mail','email','email','seu@email.com'],
                   ['senha','Crie uma senha','password','new-password','Pelo menos 6 caracteres'],
-                ] as const).map(([campo,rotulo,tipo,auto,dica]) => (
+                ] as const).map(([campo,rotulo,tipo,auto,dica]) => {
+                  const falta = mostrarFaltas ? errosConta()[campo] : undefined
+                  return (
                   <div key={campo} style={{marginBottom:14}}>
                     <label htmlFor={`conta-${campo}`} style={{display:'block',fontSize:11,fontWeight:700,letterSpacing:1,textTransform:'uppercase',color:'var(--text-muted)',marginBottom:7}}>{rotulo} <span style={{color:'var(--gold)'}}>*</span></label>
                     <input id={`conta-${campo}`} type={tipo} autoComplete={auto} placeholder={dica} maxLength={campo==='senha'?72:120} value={conta[campo]}
+                      aria-invalid={!!falta} aria-describedby={falta ? `falta-${campo}` : undefined}
                       onChange={e => { const v = e.target.value; setConta(c => ({ ...c, [campo]: v })); if (contaErro) setContaErro('') }}
-                      style={{width:'100%',background:'var(--gray-mid)',border:'1px solid rgba(255,255,255,0.1)',borderRadius:10,padding:'12px 14px',color:'var(--white)',fontSize:16,fontFamily:'var(--font-body)',outline:'none'}} />
+                      style={{width:'100%',background:'var(--gray-mid)',border:`1px solid ${falta?'var(--danger)':'rgba(255,255,255,0.1)'}`,borderRadius:10,padding:'12px 14px',color:'var(--white)',fontSize:16,fontFamily:'var(--font-body)',outline:'none'}} />
+                    {falta && <div id={`falta-${campo}`} style={{fontSize:12,color:'var(--danger)',marginTop:6}}>{falta}</div>}
                   </div>
-                ))}
+                )})}
               </div>
             )}
 
@@ -407,18 +429,19 @@ function CheckoutContent() {
                   </p>
                   {semConta && (
                     <label style={{display:'flex',alignItems:'flex-start',gap:10,cursor:'pointer',textAlign:'left',fontSize:13,color:'var(--text-muted)',lineHeight:1.5,marginBottom:16}}>
-                      <input type="checkbox" checked={conta.aceito} onChange={e => { const v = e.target.checked; setConta(c => ({ ...c, aceito: v })); if (contaErro) setContaErro('') }} style={{width:20,height:20,flexShrink:0,marginTop:1,accentColor:'var(--gold)'}} />
+                      <input id="conta-aceito" type="checkbox" checked={conta.aceito} onChange={e => { const v = e.target.checked; setConta(c => ({ ...c, aceito: v })); if (contaErro) setContaErro('') }} style={{width:20,height:20,flexShrink:0,marginTop:1,accentColor:'var(--gold)'}} />
                       <span>Li e aceito a <a href="/privacidade" target="_blank" rel="noopener noreferrer" style={{color:'var(--gold)'}}>Política de Privacidade</a> e os <a href="/termos" target="_blank" rel="noopener noreferrer" style={{color:'var(--gold)'}}>Termos de Uso</a>.</span>
                     </label>
                   )}
+                  {semConta && mostrarFaltas && errosConta().aceito && <div role="alert" style={{fontSize:12,color:'var(--danger)',textAlign:'left',margin:'-8px 0 16px'}}>{errosConta().aceito}</div>}
                   {contaErro && (
                     <div role="alert" style={{background:'rgba(232,66,26,0.1)',border:'1px solid rgba(232,66,26,0.25)',borderRadius:10,padding:'12px 14px',marginBottom:16,fontSize:13,color:'var(--danger)',textAlign:'left'}}>
                       {contaErro}
                       {jaExiste && <button type="button" onClick={()=>irParaLogin('login')} style={{display:'block',background:'none',border:0,padding:'8px 0 0',color:'var(--gold)',fontSize:13,fontWeight:800,cursor:'pointer',fontFamily:'var(--font-body)'}}>ENTRAR NA MINHA CONTA →</button>}
                     </div>
                   )}
-                  <button className="btn-primary" style={{width:'100%'}} onClick={createPixPayment} disabled={loading}>
-                    {loading?'⏳ Gerando PIX...':semConta?'CRIAR CONTA E GERAR O PIX':'GERAR QR CODE PIX'}
+                  <button className="btn-primary" style={{width:'100%',...(semConta?{paddingLeft:12,paddingRight:12,fontSize:'clamp(12px, 3.6vw, 14px)',letterSpacing:'.05em',whiteSpace:'nowrap'}:{})}} onClick={createPixPayment} disabled={loading}>
+                    {loading?'⏳ Gerando PIX...':semConta?'CRIAR CONTA E GERAR PIX':'GERAR QR CODE PIX'}
                   </button>
                   {semConta && <button type="button" onClick={()=>irParaLogin('cadastro')} style={{background:'none',border:0,padding:'14px 0 0',color:'var(--text-muted)',fontSize:13,cursor:'pointer',textDecoration:'underline',fontFamily:'var(--font-body)'}}>Prefiro criar a conta com o Google</button>}
                 </div>
