@@ -11,11 +11,25 @@ const UTC3 = 3 * 3_600_000 // Brasília
 
 type Perfil = { id: string; role?: string | null; created_at: string }
 type Assinatura = { user_id: string; status: string; valor: number | string | null; inicio: string; fim: string; created_at: string; mp_payment_id?: string | null }
-type Evento = { visitante: string; user_id?: string | null; pagina?: string | null; meta?: any; created_at: string }
+type Evento = { visitante: string; user_id?: string | null; evento?: string | null; pagina?: string | null; meta?: any; created_at: string }
 type Pagamento = { user_id: string; meta?: any; created_at: string }
 type Envio = { agente: string; created_at: string }
 type Agente = { slug: string; ativo: boolean; ultima_execucao?: string | null }
 export type DadosDoResumo = { perfis: Perfil[]; assin: Assinatura[]; jornada: Evento[]; pagos: Pagamento[]; envios: Envio[]; agentes: Agente[]; agora: string }
+
+/**
+ * Onde as pessoas param entre o botão ASSINAR e o Pix. O checkout registra a página aberta mesmo sem conta e, em
+ * seguida, manda para o cadastro: por isso "assinar" (clicou) é diferente de "viuPagamento" (abriu já com a conta).
+ */
+export function caminhoDaCompra(eventos: Evento[]) {
+  const quem = (f: (e: Evento) => boolean) => new Set(eventos.filter(f).map(e => e.visitante))
+  const noCheckout = (e: Evento) => String(e.pagina || '').startsWith('/checkout')
+  const assinar = quem(noCheckout)
+  const cadastrou = quem(e => e.evento === 'cadastro_enviado' && assinar.has(e.visitante))
+  const viuPagamento = quem(e => noCheckout(e) && !!e.user_id)
+  const gerouPix = quem(e => e.evento === 'pix_gerado')
+  return { assinar: assinar.size, cadastrou: cadastrou.size, viuPagamento: viuPagamento.size, gerouPix: gerouPix.size }
+}
 
 /** Monta o resumo. Sem acesso ao banco, para poder ser conferido com dados de exemplo. */
 export function montarResumo({ perfis, assin, jornada, pagos, envios, agentes, agora }: DadosDoResumo) {
@@ -39,6 +53,7 @@ export function montarResumo({ perfis, assin, jornada, pagos, envios, agentes, a
       receita: Math.round(vendas.reduce((s, p) => s + Number(p.meta?.valor || 0), 0) * 100) / 100,
       desafio: { comecou: m.comecou, terminou: m.terminou, convidou: m.convidou },
       checkout: m.checkout,
+      compra: caminhoDaCompra(eventos),
       canais: m.canais.slice(0, 6),
     }
   }
@@ -64,7 +79,7 @@ export async function lerResumo(agora = new Date()) {
   const [perfis, assin, jornada, pagos, envios, ag] = await Promise.all([
     buscarTudo<Perfil>((a, b) => db.from('profiles').select('id, role, created_at').order('id').range(a, b)),
     buscarTudo<Assinatura>((a, b) => db.from('assinaturas').select('id, user_id, status, valor, inicio, fim, created_at, mp_payment_id').order('id').range(a, b)),
-    buscarTudo<Evento>((a, b) => db.from('jornada_eventos').select('id, visitante, user_id, pagina, meta, created_at').neq('visitante', 'servidor').gte('created_at', desde).order('id').range(a, b)),
+    buscarTudo<Evento>((a, b) => db.from('jornada_eventos').select('id, visitante, user_id, evento, pagina, meta, created_at').neq('visitante', 'servidor').gte('created_at', desde).order('id').range(a, b)),
     buscarTudo<Pagamento>((a, b) => db.from('jornada_eventos').select('id, user_id, meta, created_at').eq('evento', 'pagamento_aprovado').gte('created_at', desde).order('id').range(a, b)),
     buscarTudo<Envio>((a, b) => db.from('email_envios').select('id, agente, created_at').eq('status', 'enviado').not('agente', 'is', null).not('tipo', 'in', '(teste,previa)').gte('created_at', desde).order('id').range(a, b)),
     db.from('toca_agentes').select('slug, ativo, ultima_execucao'),
