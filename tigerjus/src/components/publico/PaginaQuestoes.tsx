@@ -41,7 +41,7 @@ export function Convite({ titulo, texto }: { titulo: string; texto: string }) {
       <p>{texto}</p>
       <div>
         <Link href={CADASTRO} className="qo-btn">COMEÇAR GRÁTIS</Link>
-        <Link href="/#planos" className="qo-btn linha">VER PLANOS</Link>
+        <Link href="/desafio" className="qo-btn linha">FAZER O DESAFIO OAB</Link>
       </div>
     </aside>
   )
