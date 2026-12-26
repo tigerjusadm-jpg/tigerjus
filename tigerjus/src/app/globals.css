@@ -2841,5 +2841,5 @@ html[data-user-theme="claro"] { --danger: #B3261E !important; }
 .ds-lista b { width: 62px; flex-shrink: 0; font-size: 13.5px; } .ds-lista b.ok { color: #4ADE80; } .ds-lista b.nao { color: #FCA5A5; }
 .ds-lista span { flex: 1; min-width: 0; } .ds-lista small { display: block; font-size: 13px; color: #A39C90; }
 .ds-outro { text-align: center; margin: 6px 0 20px; } .ds-outro a { color: #FFD66E; font-weight: 700; font-size: 14.5px; }
-.lp-desafio { display: inline-block; margin-top: 18px; font-size: 14.5px; color: var(--lp-texto) !important; } .lp-desafio b { color: var(--lp-ouro-cl); }
+.lp-desafio-nota { margin-top: 14px; font-size: 14px; line-height: 1.5; color: var(--lp-texto); } .lp-desafio-nota a { color: var(--lp-ouro-cl); font-weight: 700; text-decoration: underline; white-space: nowrap; }
 @media (max-width: 520px) { .ds .ds-acoes .qo-btn { width: 100%; } }

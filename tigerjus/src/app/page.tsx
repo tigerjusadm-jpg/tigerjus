@@ -4,7 +4,6 @@ import { useState, useEffect, Fragment } from 'react'
 import { useRouter } from 'next/navigation'
 import { useAppSettings } from '@/contexts/AppSettingsContext'
 import { supabase } from '@/lib/supabase'
-import AvisoCanto from '@/components/AvisoCanto'
 import LandingTopBanner from '@/components/LandingTopBanner'
 import HeroAnimacao from '@/components/tigre/HeroAnimacao'
 import InstalarApp from '@/components/tigre/InstalarApp'
@@ -230,9 +229,9 @@ export default function HomePage() {
             <p className="lp-sub">{settings.hero_subtitle || 'Questões, simulados e XP a cada acerto — até o nível Mestre TigerJus.'}</p>
             <div className="lp-ctas">
               <Link href="/login?modo=cadastro" className="lp-btn lp-btn-ouro">{rotulo(settings.hero_cta_primary) || 'COMEÇAR AGORA'} <span aria-hidden="true">›</span></Link>
-              <a href="#planos" className="lp-btn lp-btn-linha">{settings.hero_cta_secondary || 'VER PLANOS'}</a>
+              <Link href="/desafio" className="lp-btn lp-btn-linha lp-desafio">FAZER O DESAFIO OAB <span aria-hidden="true">›</span></Link>
             </div>
-            <Link href="/desafio" className="lp-desafio">Quer testar antes? <b>Faça o Desafio OAB: 10 questões, sem cadastro ›</b></Link>
+            <p className="lp-desafio-nota">Desafio OAB: 10 questões reais, sem cadastro, com a nota na hora. <a href="#planos">{settings.hero_cta_secondary ? rotulo(settings.hero_cta_secondary) : 'Ver planos'}</a></p>
           </div>
           <div className="lp-hero-arte">
             <img src="/landing/tigre-hero-v1.webp" alt="Tigre dourado do TigerJus em escudo hexagonal" width={960} height={960} loading="eager" fetchPriority="high" decoding="async" />
@@ -389,7 +388,6 @@ export default function HomePage() {
           </div>
         }
       />
-      <AvisoCanto onAbrir={() => document.getElementById('planos')?.scrollIntoView({ behavior: 'smooth' })} />
     </div>
   )
 }
