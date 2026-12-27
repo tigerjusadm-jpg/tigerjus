@@ -86,7 +86,7 @@ export async function enviarPlacarComercial(): Promise<{ enviado: boolean; motiv
   const [perfis, assin, jornada, pagos, envios] = await Promise.all([
     buscarTudo((a, b) => db.from('profiles').select('id, nome, email, telefone, role, created_at').order('id').range(a, b)),
     buscarTudo((a, b) => db.from('assinaturas').select('id, user_id, plano, status, valor, inicio, fim, created_at, mp_payment_id').order('id').range(a, b)),
-    buscarTudo((a, b) => db.from('jornada_eventos').select('id, visitante, user_id, pagina, meta, created_at').neq('visitante', 'servidor').gte('created_at', de).lt('created_at', ate).order('id').range(a, b)),
+    buscarTudo((a, b) => db.from('jornada_eventos').select('id, visitante, user_id, pagina, meta, created_at').neq('visitante', 'servidor').not('visitante', 'like', 'testecentral%').gte('created_at', de).lt('created_at', ate).order('id').range(a, b)),
     buscarTudo((a, b) => db.from('jornada_eventos').select('id, user_id, meta, created_at').eq('evento', 'pagamento_aprovado').gte('created_at', de).lt('created_at', ate).order('id').range(a, b)),
     buscarTudo((a, b) => db.from('email_envios').select('id, agente').eq('status', 'enviado').not('agente', 'is', null).not('tipo', 'in', '(teste,previa)').gte('created_at', de).lt('created_at', ate).order('id').range(a, b)),
   ])

@@ -10,6 +10,8 @@ const DIA = 86_400_000
 const UTC3 = 3 * 3_600_000 // Brasília
 export const DIAS_SERIE = 30
 const diaBr = (iso: string) => new Date(Date.parse(iso) - UTC3).toISOString().slice(0, 10)
+// Teste nosso no site no ar usa visitante "testecentral...": prova que o registro grava e não conta como gente.
+const ehTeste = (v: string) => v.startsWith('testecentral')
 const cent = (n: number) => Math.round(n * 100) / 100
 
 type Perfil = { id: string; role?: string | null; plano?: string | null; referred_by?: string | null; created_at: string }
@@ -24,7 +26,7 @@ export function montarVendas({ perfis, assin, jornada, pagos, agora }: DadosDeVe
   const alunos = perfis.filter(p => !ehEquipe(p))
   const ids = new Set(alunos.map(p => p.id))
   const navEquipe = new Set(jornada.filter(e => e.user_id && equipe.has(e.user_id)).map(e => e.visitante))
-  const publico = jornada.filter(e => !navEquipe.has(e.visitante))
+  const publico = jornada.filter(e => !navEquipe.has(e.visitante) && !ehTeste(e.visitante))
   const vendas = pagos.filter(p => ids.has(p.user_id))
 
   // Série por dia de Brasília. Dia sem movimento aparece com zero.
@@ -91,6 +93,7 @@ export function montarVendas({ perfis, assin, jornada, pagos, agora }: DadosDeVe
       exAssinantes: [...fim].filter(([, f]) => f <= agora).length,
     },
     indicacao: { indicados: indicados.length, indicadosPagantes: indicados.filter(p => vigentes.has(p.id)).length },
+    testes7d: [...new Set(jornada.filter(e => ehTeste(e.visitante) && diaBr(e.created_at) >= de7).map(e => String(e.pagina)))],
     paginas7d: contar(e => e.pagina), aparelhos7d: contar(e => e.meta?.aparelho),
     gargalo7d: gargalo({ visitantes: visitantes7, contas: ult7.contas, pix: ult7.pix, vendas: ult7.vendas }, META_DIARIA * 7, 50 * 7),
   }

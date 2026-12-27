@@ -63,7 +63,7 @@ export async function GET(req: NextRequest) {
 
     // Visitantes
     const navAdmin = new Set(jornada.filter(e => e.user_id && admins.has(e.user_id)).map(e => e.visitante))
-    const ev = jornada.filter(e => e.visitante !== 'servidor' && !navAdmin.has(e.visitante))
+    const ev = jornada.filter(e => e.visitante !== 'servidor' && !e.visitante.startsWith('testecentral') && !navAdmin.has(e.visitante))
     type V = { origem: string | null; cadastrou: boolean; checkout: boolean; pagou: boolean; aparelho: string | null }
     const vis = new Map<string, V>()
     const pag = new Map<string, { vistas: number; v: Set<string> }>()

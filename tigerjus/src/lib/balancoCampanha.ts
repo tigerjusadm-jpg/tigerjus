@@ -84,7 +84,7 @@ export async function enviarBalancoCampanha(agora = new Date()): Promise<{ envia
   const [perfis, assin, jornada, pagos] = await Promise.all([
     buscarTudo<Perfil>((a, b) => db.from('profiles').select('id, role, created_at').order('id').range(a, b)),
     buscarTudo<Assinatura>((a, b) => db.from('assinaturas').select('id, user_id, status, valor, fim, created_at, mp_payment_id').order('id').range(a, b)),
-    buscarTudo<Evento>((a, b) => db.from('jornada_eventos').select('id, visitante, user_id, pagina, meta, created_at').neq('visitante', 'servidor').gte('created_at', INICIO).lt('created_at', FIM).order('id').range(a, b)),
+    buscarTudo<Evento>((a, b) => db.from('jornada_eventos').select('id, visitante, user_id, pagina, meta, created_at').neq('visitante', 'servidor').not('visitante', 'like', 'testecentral%').gte('created_at', INICIO).lt('created_at', FIM).order('id').range(a, b)),
     buscarTudo<Pagamento>((a, b) => db.from('jornada_eventos').select('id, user_id, meta').eq('evento', 'pagamento_aprovado').gte('created_at', INICIO).lt('created_at', FIM).order('id').range(a, b)),
   ])
   const { paragrafos, vendas, receita } = montarBalanco({ perfis, assin, jornada, pagos, agora: iso })

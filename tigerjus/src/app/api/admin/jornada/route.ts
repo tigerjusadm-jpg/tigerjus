@@ -50,7 +50,7 @@ export async function GET(req: NextRequest) {
   try {
     eventos = await buscarTudo((a, b) => db.from('jornada_eventos')
       .select('visitante, user_id, evento, pagina, meta, created_at')
-      .gte('created_at', desde).not('evento', 'like', 'email_%').order('created_at', { ascending: true }).range(a, b))
+      .gte('created_at', desde).not('evento', 'like', 'email_%').not('visitante', 'like', 'testecentral%').order('created_at', { ascending: true }).range(a, b))
   } catch (e) { return NextResponse.json({ error: e instanceof Error ? e.message : 'Falha ao carregar' }, { status: 500 }) }
 
   // visitante → conta (se em algum momento ele estava logado)

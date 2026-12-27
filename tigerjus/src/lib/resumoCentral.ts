@@ -91,7 +91,7 @@ export async function lerResumo(agora = new Date()) {
   const [perfis, assin, jornada, pagos, envios, ag] = await Promise.all([
     buscarTudo<Perfil>((a, b) => db.from('profiles').select('id, role, created_at, ultimo_acesso').order('id').range(a, b)),
     buscarTudo<Assinatura>((a, b) => db.from('assinaturas').select('id, user_id, status, valor, inicio, fim, created_at, mp_payment_id').order('id').range(a, b)),
-    buscarTudo<Evento>((a, b) => db.from('jornada_eventos').select('id, visitante, user_id, evento, pagina, meta, created_at').neq('visitante', 'servidor').gte('created_at', desde).order('id').range(a, b)),
+    buscarTudo<Evento>((a, b) => db.from('jornada_eventos').select('id, visitante, user_id, evento, pagina, meta, created_at').neq('visitante', 'servidor').not('visitante', 'like', 'testecentral%').gte('created_at', desde).order('id').range(a, b)),
     buscarTudo<Pagamento>((a, b) => db.from('jornada_eventos').select('id, user_id, meta, created_at').eq('evento', 'pagamento_aprovado').gte('created_at', desde).order('id').range(a, b)),
     buscarTudo<Envio>((a, b) => db.from('email_envios').select('id, agente, user_id, created_at').eq('status', 'enviado').not('agente', 'is', null).not('tipo', 'in', '(teste,previa)').gte('created_at', desde).order('id').range(a, b)),
     db.from('toca_agentes').select('slug, ativo, ultima_execucao'),
