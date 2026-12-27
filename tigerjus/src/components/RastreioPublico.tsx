@@ -10,6 +10,8 @@ export default function RastreioPublico() {
   const params = useSearchParams()
   useEffect(() => {
     if (pathname.startsWith('/admin') || pathname.startsWith('/api')) return
+    // Indicação (Tigre Embaixador): o código vale em qualquer página, não só no login. Fica guardado até a pessoa criar a conta.
+    try { const ref = params?.get('ref'); if (ref && /^TJ-[A-Z0-9]{6,12}$/.test(ref)) localStorage.setItem('tj_ref', ref) } catch {}
     const meta: Record<string, unknown> = {}
     try {
       if (!sessionStorage.getItem('tj-visita')) {

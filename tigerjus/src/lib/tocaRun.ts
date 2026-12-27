@@ -626,6 +626,48 @@ async function planoVendas(lista: Aluno[]): Promise<EnvioPlanejado[]> {
   return [...out.values()]
 }
 
+// Lobo-guará — volta de quem já assinou e deixou vencer: 7 e 21 dias depois do fim (a Águia cuida dos 3 primeiros dias).
+// Sem desconto. DESLIGADO até o Jomar aprovar o texto no app da Central: ligar = trocar para true.
+const VOLTA_APROVADA: boolean = false
+async function planoVolta(lista: Aluno[]): Promise<EnvioPlanejado[]> {
+  const db = supabaseAdmin()
+  const ids = lista.map(a => a.id)
+  if (!ids.length) return []
+  const [pagas, enviados, precos] = await Promise.all([
+    db.from('assinaturas').select('user_id, plano, fim').in('user_id', ids).eq('status', 'ativo').gt('valor', 0),
+    db.from('email_envios').select('user_id, tipo').in('user_id', ids).eq('status', 'enviado').like('tipo', 'volta_%'),
+    carregarPrecos(db),
+  ])
+  // Sem certeza de quem paga e de quem já foi avisado, não escreve para ninguém.
+  if (pagas.error || enviados.error) throw new Error('Lobo-guará (volta): falha ao consultar assinaturas ou envios')
+  const ja = new Set((enviados.data || []).map(r => `${r.user_id}|${r.tipo}`))
+  const ultimo = new Map<string, { plano: string; fim: string }>()
+  for (const r of pagas.data || []) if (Date.parse(r.fim) > Date.parse(ultimo.get(r.user_id)?.fim || '1970-01-01')) ultimo.set(r.user_id, { plano: r.plano, fim: r.fim })
+  const out: EnvioPlanejado[] = []
+  for (const a of lista) {
+    const u = ultimo.get(a.id)
+    if (!u || normalizePlano(a.plano) !== 'gratuito') continue
+    const dias = Math.floor((Date.now() - Date.parse(u.fim)) / 86_400_000)
+    const etapa = dias >= 7 && dias <= 9 ? 7 : dias >= 21 && dias <= 23 ? 21 : null
+    if (!etapa) continue
+    const tipo = `volta_${etapa}_${u.fim.slice(0, 10)}`
+    if (ja.has(`${a.id}|${tipo}`)) continue
+    const plano = String(u.plano).toLowerCase() === 'plus' ? 'pro' : String(u.plano).toLowerCase()
+    const nome = nomePlano(plano)
+    const preco = precoVigente(precos, plano)
+    out.push({ aluno: a, tipo, assunto: etapa === 7 ? 'Seu treino para a OAB continua salvo' : `Quer voltar ao ${nome}?`, conteudo: {
+      nome: a.nome, titulo: etapa === 7 ? 'Dá para continuar de onde você parou' : `O seu lugar no ${nome} continua aqui`,
+      paragrafos: [
+        `Seu plano ${nome} terminou em ${fmtData(u.fim)}. O seu histórico, o seu XP e o seu desempenho por disciplina continuam na conta.`,
+        `Para voltar: ${nome}${preco ? ` por ${brl(preco)} ao mês` : ''}${O_QUE_TEM[plano] ? `, com ${O_QUE_TEM[plano]}` : ''}.`,
+        'O pagamento é por Pix e não renova sozinho. Se parou por algum problema, responda a este e-mail e conte para a gente.',
+      ],
+      botao: { texto: `VOLTAR AO ${nome.toUpperCase()}`, url: `${urlBase()}/checkout?plan=${plano}` },
+    } })
+  }
+  return out
+}
+
 // Lobo-guará — convite para migrar ao Elite (Gratuito, Start e Pro).
 // Alunos ativos (acessaram nos últimos 14 dias), conta com 3+ dias; no máximo 1 a cada 15 dias.
 async function planoLoboGuara(lista: Aluno[]): Promise<EnvioPlanejado[]> {
@@ -907,6 +949,10 @@ export async function planejar(agente: SlugAgente, opcoes: { forcar?: boolean; s
   if (agente === 'lobo-guara') {
     // Recuperação de venda vem antes do convite ao Elite: cada aluno recebe um e-mail só.
     const vendas = await planoVendas(lista)
+    if (VOLTA_APROVADA) {
+      const comPix = new Set(vendas.map(v => v.aluno.id))
+      vendas.push(...(await planoVolta(lista)).filter(v => !comPix.has(v.aluno.id)))
+    }
     if (opcoes.soVendas) return vendas
     const comVenda = new Set(vendas.map(v => v.aluno.id))
     return [...vendas, ...(await planoLoboGuara(lista)).filter(c => !comVenda.has(c.aluno.id))]

@@ -12,7 +12,7 @@ export default function BemVindoPage() {
           Plano <span style={{color:'var(--gold)'}}>Generosidade</span> Ativado!
         </h1>
         <p style={{fontSize:16,color:'var(--text-muted)',marginBottom:40,lineHeight:1.7}}>
-          Bem-vindo ao TigerJus. Seu cadastro está no <strong style={{color:'var(--gold)'}}>plano gratuito</strong>: sem cartão e sem prazo de teste, com limites diários.
+          Bem-vindo ao TigerJus. Seu cadastro está no <strong style={{color:'var(--gold)'}}>plano gratuito</strong>: sem cartão e sem prazo, com 15 questões para experimentar.
         </p>
         <div style={{background:'var(--gray)',border:'1px solid rgba(212,168,67,0.2)',borderRadius:20,padding:32,marginBottom:32,textAlign:'left'}}>
           <div style={{fontSize:14,fontWeight:700,color:'var(--gold)',marginBottom:20,letterSpacing:1,textTransform:'uppercase'}}>✦ O que está liberado agora:</div>

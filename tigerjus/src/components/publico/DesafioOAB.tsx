@@ -93,6 +93,7 @@ export default function DesafioOAB({ numero, questoes, notaAmigo }: { numero: nu
             <Link href="/#planos" className="qo-btn linha">COMPARAR PLANOS</Link>
           </div>
         </aside>
+        <p className="ds-outro"><Link href="/login?modo=cadastro">Ainda não quer assinar? Crie a conta grátis e responda mais 15 questões</Link></p>
         <section className="qo-bloco">
           <h2>Questão por questão</h2>
           <ul className="ds-lista">
