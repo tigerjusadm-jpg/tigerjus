@@ -2031,7 +2031,7 @@ html[data-hero-anim="fim"] .lp-banner { display: block; animation: tjBannerEntra
 .lp-pill i, .lp-tag i { width: 6px; height: 6px; border-radius: 50%; background: var(--lp-ouro); box-shadow: 0 0 8px var(--lp-ouro); }
 .lp-h1 { font-family: var(--font-display); font-weight: 900; font-size: clamp(44px, 5.4vw, 78px); line-height: 1.02; letter-spacing: -.5px; margin: 22px 0 18px; color: var(--lp-creme); }
 .lp-h1 > span { display: block; }
-.lp-ouro { color: var(--lp-ouro); background: linear-gradient(180deg, #FFD66E, #F5B921 60%, #E9A20F); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+.lp-ouro { color: var(--lp-ouro); background: linear-gradient(180deg, #FFD66E, #F5B921 60%, #E9A20F); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; padding-bottom: .18em; margin-bottom: -.18em; }
 .lp-sub { font-size: clamp(15px, 1.35vw, 18px); line-height: 1.6; color: var(--lp-texto); max-width: 520px; margin: 0 0 28px; }
 .lp-ctas { display: flex; gap: 14px; flex-wrap: wrap; }
 .lp-stats { grid-column: 1 / -1; list-style: none; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 6px 0 0; padding: 18px 0; border-top: 1px solid rgba(245,185,33,.25); border-bottom: 1px solid rgba(245,185,33,.25); }
