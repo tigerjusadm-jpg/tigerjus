@@ -69,7 +69,7 @@ const primeiroNome = (n: string) => String(n || '').trim().split(/\s+/)[0] || 't
 const TEMPLATES: Record<string, (i: any) => { assunto: string; corpo: string }> = {
   churn_risco: (i) => ({
     assunto: `${primeiroNome(i.nome)}, tá tudo bem?`,
-    corpo: `Oi ${primeiroNome(i.nome)}, tudo bem?\n\nAqui é o pessoal do TigerJus. Vi que você não entra há uns dias e queria saber: está tudo certo? Travou em alguma matéria, ou faltou tempo?\n\nSe tiver qualquer dificuldade com a plataforma, me responde aqui que eu te ajudo pessoalmente.\n\nSua aprovação continua sendo nosso objetivo. 🐯\n\nAbraço!`,
+    corpo: `Oi ${primeiroNome(i.nome)}, tudo bem?\n\nAqui é o pessoal do TigerJus. Vi que você não entra há uns dias e queria saber: está tudo certo? Travou em alguma matéria, ou faltou tempo?\n\nSe tiver qualquer dificuldade com a plataforma, me responde aqui que eu te ajudo pessoalmente.\n\nSeguimos aqui para ajudar no seu treino. 🐯\n\nAbraço!`,
   }),
   lead_quente: (i) => ({
     assunto: `${primeiroNome(i.nome)}, ficou alguma dúvida sobre o plano?`,
@@ -85,14 +85,14 @@ const TEMPLATES: Record<string, (i: any) => { assunto: string; corpo: string }> 
   }),
   power_free: (i) => ({
     assunto: `${primeiroNome(i.nome)}, você está estudando muito! 🔥`,
-    corpo: `Oi ${primeiroNome(i.nome)}, tudo bem?\n\nReparei que você tem usado bastante o TigerJus — parabéns pela constância, é isso que aprova!\n\n${String(i.plano).toLowerCase() === 'pro' ? 'Como você já está usando bastante, vale te contar: no Elite você ganha a IA TigerJus, o Radar OAB e a Lei Seca de memorização.' : 'Como você já está usando bastante, vale te contar: no plano pago você ganha mais questões (50 por dia no Start, 100 no Pro e sem limite no Elite), libera os simulados completos e, no Elite, a IA TigerJus.'}\n\nSe quiser, posso te explicar o que muda.\n\nBons estudos! 🐯`,
+    corpo: `Oi ${primeiroNome(i.nome)}, tudo bem?\n\nReparei que você tem usado bastante o TigerJus — parabéns pela constância!\n\n${String(i.plano).toLowerCase() === 'pro' ? 'Como você já está usando bastante, vale te contar: no Elite você ganha a IA TigerJus, o Radar OAB e a Lei Seca de memorização.' : 'Como você já está usando bastante, vale te contar: no plano pago você ganha mais questões (50 por dia no Start, 100 no Pro e sem limite no Elite), libera os simulados completos e, no Elite, a IA TigerJus.'}\n\nSe quiser, posso te explicar o que muda.\n\nBons estudos! 🐯`,
   }),
 }
 
 const TEMPLATES_CAMPANHA: { id: string; titulo: string; botao: [string, string]; nome: string; assunto: string; corpo: string }[] = [
   { id: 'motivacao', titulo: 'Uma questão hoje já conta', botao: ['RESPONDER A QUESTÃO DO DIA', '/plataforma'], nome: '🔥 Motivação / constância',
-    assunto: 'A aprovação é construída hoje, {nome}',
-    corpo: 'Oi {nome}, tudo bem?\n\nUma verdade sobre a OAB: não é quem estuda 10 horas num dia que passa — é quem estuda 1 hora todo dia.\n\nSeparei um lembrete pra você: entra no TigerJus hoje e faz pelo menos a Questão do Dia. São 2 minutos. É assim que se constrói aprovação.\n\nVocê consegue. 🐯' },
+    assunto: 'Uma questão hoje já conta, {nome}',
+    corpo: 'Oi {nome}, tudo bem?\n\nPara a OAB, estudar 1 hora todo dia costuma render mais do que 10 horas em um dia só.\n\nSeparei um lembrete pra você: entra no TigerJus hoje e faz pelo menos a Questão do Dia. São 2 minutos. É assim que se cria o hábito.\n\nVocê consegue. 🐯' },
   { id: 'progresso', titulo: 'Continue de onde você parou', botao: ['CONTINUAR ESTUDANDO', '/plataforma'], nome: '📈 Progresso / retomada',
     assunto: '{nome}, seu histórico no TigerJus está te esperando',
     corpo: 'Oi {nome}!\n\nVocê já começou sua caminhada no TigerJus — e cada questão que você respondeu ficou salva no seu progresso.\n\nQue tal continuar de onde parou? Seu ranking e seu XP continuam lá, prontos pra crescer.\n\nBora? 🐯' },

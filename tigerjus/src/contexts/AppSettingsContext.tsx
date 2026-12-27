@@ -151,7 +151,7 @@ export interface AppSettings {
 
 const FALLBACKS: AppSettings = {
   hero_badge:           '1ª FASE DA OAB • IA + GAMIFICAÇÃO',
-  hero_headline:        'Estude como **um tigre.** Aprove como **um mestre.**',
+  hero_headline:        'Estude como **um tigre.** Treine como **um mestre.**',
   hero_subtitle:        'Questões, simulados e XP a cada acerto — até o nível Mestre TigerJus.',
   hero_quote:           'Não basta estudar Direito. É preciso pensar como um Tigre.',
   hero_cta_primary:     'COMEÇAR AGORA',
@@ -248,7 +248,7 @@ const FALLBACKS: AppSettings = {
   preco_pro_normal: PRECOS_PADRAO.normal.pro, preco_pro_lancamento: PRECOS_PADRAO.lancamento.pro,
   preco_elite_normal: PRECOS_PADRAO.normal.elite, preco_elite_lancamento: PRECOS_PADRAO.lancamento.elite,
   features_tag:        '🐯 A PLATAFORMA',
-  features_title:      'Tudo que você precisa para **ser aprovado.**',
+  features_title:      'Tudo que você precisa para **estudar melhor.**',
   features_subtitle:   'Uma experiência completa que combina tecnologia, disciplina e performance jurídica.',
   como_funciona_tag:   '📍 COMO FUNCIONA',
   como_funciona_title: 'Sua jornada no **TigerJus.**',
@@ -258,8 +258,8 @@ const FALLBACKS: AppSettings = {
   passo_2_desc:   'Disciplinas, questões comentadas e simulados no estilo OAB.',
   passo_3_titulo: 'Estude com IA',
   passo_3_desc:   'Quizzes, resumos, flashcards e tutor jurídico integrado.',
-  passo_4_titulo: 'Seja aprovado',
-  passo_4_desc:   'Suba de nível, domine o ranking e conquiste sua aprovação.',
+  passo_4_titulo: 'Chegue mais preparado',
+  passo_4_desc:   'Suba de nível, acompanhe o ranking e veja onde treinar mais.',
   // Auditoria 15/12/2026: sem alegações numéricas nem depoimentos sem comprovação na página pública.
   // (A landing usa três textos subjetivos fixos na fileira de estatísticas e não exibe depoimentos.)
   stat_1_num: '', stat_1_label: '', stat_2_num: '', stat_2_label: '',
@@ -310,6 +310,12 @@ export function useAppSettings() {
   return useContext(AppSettingsContext)
 }
 
+// Regra do JSouza (27/12/2026): o TigerJus nunca promete nem garante aprovação na OAB.
+// Um texto do painel que fale em aprovar o aluno não vai para o site: entra o texto padrão no lugar.
+function prometeAprovacao(texto: string): boolean {
+  return /aprov(e|a|ad[oa]s?|aç(ão|ões))(?![\p{L}])/iu.test(texto) && !/(não|nem|nenhum\S*|sem)\s[^.]{0,30}(garant|promess|promet)/iu.test(texto)
+}
+
 // ─── PROVIDER ─────────────────────────────────────────────────────────────────
 
 export function AppSettingsProvider({ children }: { children: ReactNode }) {
@@ -346,7 +352,8 @@ export function AppSettingsProvider({ children }: { children: ReactNode }) {
         } else if (row.type === 'number') {
           ;(merged as any)[key] = normalizeNumber(raw, Number(fallbackValue))
         } else {
-          ;(merged as any)[key] = normalizeText(raw, String(fallbackValue))
+          const texto = normalizeText(raw, String(fallbackValue))
+          ;(merged as any)[key] = prometeAprovacao(texto) ? fallbackValue : texto
         }
       }
 

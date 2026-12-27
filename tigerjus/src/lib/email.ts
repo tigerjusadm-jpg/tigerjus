@@ -74,11 +74,11 @@ export function saudacao(agora = new Date()): string {
 // ─── Mensagem de otimismo do dia (muda a cada dia, mesma para todos) ────────
 
 const OTIMISMO = [
-  'Cada questão resolvida hoje é um degrau a menos até a sua carteira da OAB.',
+  'Cada questão resolvida hoje é uma dúvida a menos no caminho.',
   'Constância vence talento que não treina. Um pouco por dia já é muito.',
   'O tigre não caça todos os dias com sorte; caça todos os dias com treino.',
   'Errar no treino é o jeito mais barato de acertar na prova.',
-  'Sua aprovação está sendo construída agora, uma lei seca por vez.',
+  'Seu preparo está sendo construído agora, uma lei seca por vez.',
   'Quem revisa hoje lembra amanhã. Quem lembra amanhã, marca certo no dia da prova.',
   'Não compare o seu capítulo 3 com o capítulo 20 de ninguém. Siga no seu ritmo.',
   'Dez minutos de estudo valem mais que uma hora de intenção.',
@@ -94,16 +94,16 @@ const OTIMISMO = [
   'Cada acerto é prova de que o seu esforço está funcionando.',
   'Comece pelo que é possível agora. O resto vem atrás.',
   'Hábito pequeno, resultado grande.',
-  'Aprovação é a soma de dias comuns bem aproveitados.',
+  'Preparo é a soma de dias comuns bem aproveitados.',
   'Confie no processo: a repetição transforma dúvida em certeza.',
   'Se hoje foi difícil, amanhã você estará mais preparado.',
   'Ninguém nasce sabendo Processo Civil. Todo mundo aprende estudando.',
-  'Seu esforço de hoje é o argumento mais forte a favor da sua aprovação.',
-  'Uma questão por vez, um dia por vez, até a carteira na mão.',
+  'Seu esforço de hoje deixa a revisão de amanhã mais leve.',
+  'Uma questão por vez, um dia por vez.',
   'Quem mantém o ritmo chega mais longe do que quem corre e para.',
   'A lei seca é o seu mapa. Quanto mais você lê, menos se perde.',
   'Grandes advogados também já foram estudantes com dúvidas.',
-  'Acredite: você está mais perto do que imagina.',
+  'Acredite no treino: compare com o que você sabia há um mês.',
   'Estude como um Tigre: com foco, força e constância.',
 ]
 

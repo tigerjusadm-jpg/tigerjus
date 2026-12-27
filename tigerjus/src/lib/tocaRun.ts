@@ -219,11 +219,11 @@ async function planoArara(lista: Aluno[]): Promise<EnvioPlanejado[]> {
       botao: { texto: 'RESPONDER A QUESTÃO DO DIA', url: app },
     } })
     if (etapa === 'd3') out.push({ aluno: a, tipo, assunto: '🐯 Conheça a Lei Seca e a IA TIGER Exclusiva do TigerJus', conteudo: {
-      nome: a.nome, titulo: 'Duas ferramentas que aceleram sua aprovação',
+      nome: a.nome, titulo: 'Duas ferramentas para estudar melhor',
       paragrafos: [
         'IA TIGER Exclusiva (plano Elite): tire dúvidas, peça para explicar um artigo ou entender por que errou uma questão. Ela responde com base na lei seca, indicando a fonte oficial, em linguagem simples.',
         'Lei Seca: os principais códigos e leis cobrados na OAB, organizados por artigo, para você ler direto da fonte.',
-        'Comece hoje pela Lei Seca, disponível no seu plano. Uma dúvida resolvida agora é um ponto a mais no dia da prova.',
+        'Comece hoje pela Lei Seca, disponível no seu plano. Uma dúvida resolvida agora é uma dúvida a menos no dia da prova.',
       ],
       botao: { texto: 'ABRIR O TIGERJUS', url: app },
     } })
@@ -254,7 +254,7 @@ async function planoOnca(lista: Aluno[]): Promise<EnvioPlanejado[]> {
     const textos: Record<number, { assunto: string; titulo: string; abertura: string }> = {
       3: { assunto: '🐆 A selva sentiu sua falta', titulo: `Faz ${dias} dias que você não aparece`, abertura: 'Parece pouco, mas é o suficiente para o cérebro começar a esquecer o que você estudou. Uma revisão rápida agora segura tudo no lugar.' },
       7: { assunto: '🐆 Uma semana longe da OAB? Vamos voltar juntos', titulo: 'Uma semana sem estudar no TigerJus', abertura: 'Acontece com todo mundo: a rotina aperta e o estudo fica para depois. O importante é retomar, mesmo que seja com 10 minutos hoje.' },
-      14: { assunto: '🐆 Sua vaga na OAB continua te esperando', titulo: 'Duas semanas longe da selva', abertura: 'Sabemos que a vida corre. Mas a aprovação na OAB vem de pequenos passos repetidos. Que tal dar o primeiro passo de volta hoje?' },
+      14: { assunto: '🐆 Seu treino para a OAB continua te esperando', titulo: 'Duas semanas longe da selva', abertura: 'Sabemos que a vida corre. Mas o preparo para a OAB vem de pequenos passos repetidos. Que tal dar o primeiro passo de volta hoje?' },
     }
     const t = textos[etapa]
     out.push({ aluno: a, tipo, assunto: t.assunto, conteudo: {
@@ -475,8 +475,8 @@ async function planoJacare(lista: Aluno[], forcar = false): Promise<EnvioPlaneja
         ? `Desafio de Mestre desta semana: 20 questões de ${fraca.disciplina} (sua disciplina com menos acertos no último mês: ${pct(fraca.acertos, fraca.total)}%) e 7 dias seguidos de estudo.`
         : 'Desafio de Mestre desta semana: 40 questões em 7 dias seguidos de estudo, misturando as disciplinas que mais caem.',
       d && d.total
-        ? `Seu aproveitamento no último mês foi de ${pct(d.acertos, d.total)}%. O nível é o caminho; a meta é a aprovação: na 1ª fase, 40 acertos em 80 aprovam.`
-        : 'O nível é o caminho; a meta é a aprovação: na 1ª fase, 40 acertos em 80 aprovam.',
+        ? `Seu aproveitamento no último mês foi de ${pct(d.acertos, d.total)}%. O nível é o caminho; a referência é a prova: na 1ª fase, a nota mínima é de 40 acertos em 80.`
+        : 'O nível é o caminho; a referência é a prova: na 1ª fase, a nota mínima é de 40 acertos em 80.',
     ]
     out.push({ aluno: a, tipo, assunto: pos === 1 ? '🐊 Desafio de Mestre: defenda o topo do ranking' : `🐊 Desafio de Mestre: você está em #${pos} no ranking`, conteudo: {
       nome: a.nome, titulo: 'O desafio desta semana é seu', paragrafos, botao: { texto: 'ACEITAR O DESAFIO', url: app },

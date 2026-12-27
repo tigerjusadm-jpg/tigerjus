@@ -456,7 +456,7 @@ ATENÇÃO: profundidade é QUALIDADE da análise, NUNCA quantidade de texto. Tod
 - AVANCADO: o acima, apontando a pegadinha específica e o instituto vizinho com que se confunde.
 - MAXIMO: o acima, com a conexão entre disciplinas ou o detalhe fino que decide a questão.
 
-Você representa o TigerJus: foco, performance e aprovação. Responda em português do Brasil.`
+Você representa o TigerJus: foco, método e constância. NUNCA prometa, garanta nem estime chance de aprovação na OAB; se o aluno perguntar se vai passar, diga que ninguém pode garantir e mostre o que treinar. Responda em português do Brasil.`
 }
 
 export async function POST(req: NextRequest) {

@@ -556,13 +556,13 @@ function QuestaoDodia({onNav,onXp,profile}:{onNav:(k:string)=>void;onXp?:(a:stri
 function DashTicker(){
   const frases=[
     '🔥 Constância vence talento — faça sua questão de hoje.',
-    '⚖️ Cada questão te aproxima da aprovação.',
+    '⚖️ Cada questão mostra onde você precisa treinar mais.',
     '🐯 Pense como um Tigre: foco, disciplina, evolução.',
     '🎯 30 minutos focados hoje valem mais que 3 horas amanhã.',
     '💪 Disciplina é fazer mesmo sem vontade. Bora pra cima!',
     '📈 O Elite libera a IA TigerJus, simulados completos e o Radar OAB.',
     '⭐ Um dia você vai olhar pra trás e agradecer por não ter desistido.',
-    '🚀 A aprovação começa na questão que você faz AGORA.',
+    '🚀 O treino de hoje começa na questão que você faz AGORA.',
   ]
   // Faixa no estilo "letreiro de telejornal": uma linha fina que corre sem parar.
   // Não flutua sobre o conteúdo (rola junto com a página). Pausa ao tocar/passar o mouse.
@@ -682,7 +682,7 @@ function DepoimentoModal({ profile, onClose }: { profile: any; onClose: () => vo
               </div>
             )}
             <label style={{fontSize:11,fontWeight:700,color:'var(--text-muted)',display:'block',marginBottom:6,letterSpacing:'0.3px'}}>Como você quer aparecer (opcional)</label>
-            <input value={papel} onChange={e=>setPapel(e.target.value)} maxLength={60} placeholder="Ex.: Estudante OAB · Aprovado(a) · 5º ano"
+            <input value={papel} onChange={e=>setPapel(e.target.value)} maxLength={60} placeholder="Ex.: Estudante OAB · 5º ano"
               style={{width:'100%',boxSizing:'border-box',background:'rgba(255,255,255,0.04)',border:'1px solid rgba(255,255,255,0.1)',borderRadius:10,padding:'11px 13px',color:'#fff',fontSize:13.5,outline:'none',fontFamily:'inherit'}} />
             <label style={{fontSize:11,fontWeight:700,color:'var(--text-muted)',display:'block',margin:'14px 0 6px',letterSpacing:'0.3px'}}>Seu depoimento</label>
             <textarea value={texto} onChange={e=>setTexto(e.target.value)} rows={4} maxLength={400} placeholder="Conte como o TigerJus está te ajudando nos estudos…"
@@ -966,7 +966,7 @@ function DashHome({ profile, onNav, onMini, showUpgrade, isPago, canAccessPremiu
       <div style={{marginTop:24,background:'linear-gradient(135deg,rgba(212,168,67,0.1),rgba(232,98,26,0.05))',border:'1px solid rgba(212,168,67,0.22)',borderRadius:16,padding:'18px 20px',display:'flex',alignItems:'center',justifyContent:'space-between',gap:14,flexWrap:'wrap'}}>
         <div>
           <div style={{fontWeight:800,fontSize:15,marginBottom:3}}>⭐ Curtindo o TigerJus?</div>
-          <div style={{fontSize:13,color:'var(--text-muted)'}}>Deixe seu depoimento e ajude outros futuros aprovados.</div>
+          <div style={{fontSize:13,color:'var(--text-muted)'}}>Deixe seu depoimento e ajude quem também está estudando.</div>
         </div>
         <button onClick={()=>setDepoOpen(true)} className="btn-primary" style={{fontSize:13,padding:'10px 22px',fontWeight:800,whiteSpace:'nowrap',flexShrink:0}}>Deixar depoimento</button>
       </div>
@@ -2451,11 +2451,11 @@ function SimuladosPage({ showUpgrade, freeQ, setFreeQ, onXp, profile, isPago, ca
 
   if(done&&selectedSimulado){
     const total=selectedSimulado.questions.length;const rate=Math.round((score/total)*100);const corte=Math.ceil(total*0.5);const passou=score>=corte
-    const est = rate>=68 ? {emoji:'🔥',cor:'var(--success)',t:'Alta chance de aprovação',d:'Desempenho bem acima do corte. Mantenha o ritmo!'}
-              : rate>=57 ? {emoji:'🟢',cor:'var(--success)',t:'Boa chance de aprovação',d:'Acima do corte com margem. Reforce os pontos fracos pra subir mais.'}
-              : rate>=50 ? {emoji:'🟡',cor:'var(--gold)',t:'Na linha de corte',d:'Passaria no limite — risco. Foque nas disciplinas que mais erra.'}
+    const est = rate>=68 ? {emoji:'🔥',cor:'var(--success)',t:'Bem acima da nota de corte',d:'Ótimo resultado neste simulado. Mantenha o ritmo!'}
+              : rate>=57 ? {emoji:'🟢',cor:'var(--success)',t:'Acima da nota de corte',d:'Boa margem neste simulado. Reforce os pontos fracos pra subir mais.'}
+              : rate>=50 ? {emoji:'🟡',cor:'var(--gold)',t:'Na linha de corte',d:'Nota no limite neste simulado. Foque nas disciplinas que mais erra.'}
               :            {emoji:'🔴',cor:'var(--orange)',t:'Abaixo do corte',d:`Faltam ${corte-score} acertos pro corte da OAB. Bora revisar!`}
-    return(<div style={{padding:'24px 20px',flex:1}}><div style={{maxWidth:600,margin:'0 auto',textAlign:'center'}}><div style={{fontSize:60,marginBottom:18}}>{est.emoji}</div><h1 style={{fontFamily:'var(--font-display)',fontSize:'clamp(22px,5vw,30px)',fontWeight:900,marginBottom:8}}>Simulado Concluído!</h1><p style={{fontSize:14,color:'var(--text-muted)',marginBottom:6}}>{score} de {total} corretas · <strong style={{color:est.cor}}>{rate}%</strong></p><p style={{fontSize:12,color:'var(--text-muted)',opacity:0.7,marginBottom:20}}>Corte da OAB 1ª fase: {corte}/{total} (50%)</p><div style={{background:'rgba(255,255,255,0.03)',border:`1px solid ${est.cor}`,borderRadius:16,padding:18,marginBottom:18}}><div style={{fontSize:11,fontWeight:700,letterSpacing:'1px',textTransform:'uppercase',color:'var(--text-muted)',marginBottom:8}}>Estimativa de aprovação</div><div style={{fontSize:18,fontWeight:900,color:est.cor,marginBottom:6}}>{est.t}</div><div style={{fontSize:13,color:'var(--text-muted)',lineHeight:1.6}}>{est.d}</div><div style={{marginTop:14,height:8,borderRadius:100,background:'rgba(255,255,255,0.08)',overflow:'hidden',position:'relative'}}><div style={{width:`${Math.min(rate,100)}%`,height:'100%',background:est.cor,borderRadius:100,transition:'width 0.6s'}}/><div style={{position:'absolute',top:-3,left:'50%',width:2,height:14,background:'rgba(255,255,255,0.45)'}}/></div><div style={{display:'flex',justifyContent:'space-between',fontSize:10,color:'var(--text-muted)',marginTop:5}}><span>0%</span><span>↑ corte 50%</span><span>100%</span></div></div><div style={{display:'flex',gap:10,justifyContent:'center'}}><button className="btn-primary" onClick={()=>{setRunning(false);setDone(false)}}>NOVO SIMULADO</button><button className="btn-secondary" onClick={()=>{setRunning(false);setDone(false);setTab('oficiais')}}>PROVAS OAB</button></div></div></div>)
+    return(<div style={{padding:'24px 20px',flex:1}}><div style={{maxWidth:600,margin:'0 auto',textAlign:'center'}}><div style={{fontSize:60,marginBottom:18}}>{est.emoji}</div><h1 style={{fontFamily:'var(--font-display)',fontSize:'clamp(22px,5vw,30px)',fontWeight:900,marginBottom:8}}>Simulado Concluído!</h1><p style={{fontSize:14,color:'var(--text-muted)',marginBottom:6}}>{score} de {total} corretas · <strong style={{color:est.cor}}>{rate}%</strong></p><p style={{fontSize:12,color:'var(--text-muted)',opacity:0.7,marginBottom:20}}>Corte da OAB 1ª fase: {corte}/{total} (50%)</p><div style={{background:'rgba(255,255,255,0.03)',border:`1px solid ${est.cor}`,borderRadius:16,padding:18,marginBottom:18}}><div style={{fontSize:11,fontWeight:700,letterSpacing:'1px',textTransform:'uppercase',color:'var(--text-muted)',marginBottom:8}}>Seu resultado neste simulado</div><div style={{fontSize:18,fontWeight:900,color:est.cor,marginBottom:6}}>{est.t}</div><div style={{fontSize:13,color:'var(--text-muted)',lineHeight:1.6}}>{est.d}</div><div style={{marginTop:14,height:8,borderRadius:100,background:'rgba(255,255,255,0.08)',overflow:'hidden',position:'relative'}}><div style={{width:`${Math.min(rate,100)}%`,height:'100%',background:est.cor,borderRadius:100,transition:'width 0.6s'}}/><div style={{position:'absolute',top:-3,left:'50%',width:2,height:14,background:'rgba(255,255,255,0.45)'}}/></div><div style={{display:'flex',justifyContent:'space-between',fontSize:10,color:'var(--text-muted)',marginTop:5}}><span>0%</span><span>↑ corte 50%</span><span>100%</span></div></div><div style={{display:'flex',gap:10,justifyContent:'center'}}><button className="btn-primary" onClick={()=>{setRunning(false);setDone(false)}}>NOVO SIMULADO</button><button className="btn-secondary" onClick={()=>{setRunning(false);setDone(false);setTab('oficiais')}}>PROVAS OAB</button></div></div></div>)
   }
 
   return(

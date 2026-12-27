@@ -28,7 +28,7 @@ const FEATURES = [
   {img:'/landing/card-ia-juridica-v1.webp',title:'IA TIGER Exclusiva',desc:'Exclusiva do plano Elite: tutor inteligente que explica artigos, resolve dúvidas e sugere revisão personalizada 24/7.'},
   {img:'/landing/card-simulados-v1.webp',title:'Simulados OAB',desc:'Simulados cronometrados com correção automática e análise detalhada do seu desempenho.'},
   {img:'/landing/card-gamificacao-v1.webp',title:'Gamificação Total',desc:'XP, níveis, streak, medalhas e ranking nacional para manter você motivado todos os dias.'},
-  {img:'/landing/card-dashboard-v1.webp',title:'Dashboard Analítico',desc:'Gráficos de evolução, taxa de acerto, estimativa de aprovação e identificação de pontos fracos.'},
+  {img:'/landing/card-dashboard-v1.webp',title:'Dashboard Analítico',desc:'Gráficos de evolução, taxa de acerto, comparação com a nota de corte e identificação de pontos fracos.'},
   {img:'/landing/card-revisao-v1.webp',title:'Revisão Inteligente',desc:'Flashcards adaptativos e resumos otimizados para máxima retenção em menos tempo.'},
   {img:'/landing/card-radar-tigerjus-v1.webp',title:'Radar TigerJus',desc:'Veja os temas que mais caíram nas provas recentes da OAB, com base na incidência histórica.'},
 ]
@@ -72,7 +72,7 @@ const SCRIPT_CAPA = `(function(){try{if(localStorage.getItem('tigerjus-hero-anim
 
 
 // Destaque por marcação: tudo entre **asteriscos** ganha o gradiente dourado premium.
-// Ex.: "Tigres que já **foram aprovados.**" → "foram aprovados." em destaque.
+// Ex.: "Estude como **um tigre.**" → "um tigre." em destaque.
 function Hl({ text }: { text?: string | null }) {
   if (!text) return null
   const parts = String(text).split(/\*\*(.+?)\*\*/g)
@@ -225,7 +225,7 @@ export default function HomePage() {
         <div className="lp-hero-in">
           <div className="lp-hero-txt">
             <div className="lp-pill"><i />{rotulo(settings.hero_badge) || '1ª FASE DA OAB • IA + GAMIFICAÇÃO'}</div>
-            <h1 className="lp-h1"><HeadlineLinhas text={settings.hero_headline || 'Estude como **um tigre.** Aprove como **um mestre.**'} /></h1>
+            <h1 className="lp-h1"><HeadlineLinhas text={settings.hero_headline || 'Estude como **um tigre.** Treine como **um mestre.**'} /></h1>
             <p className="lp-sub">{settings.hero_subtitle || 'Questões, simulados e XP a cada acerto — até o nível Mestre TigerJus.'}</p>
             <div className="lp-ctas">
               <Link href="/login?modo=cadastro" className="lp-btn lp-btn-ouro">{rotulo(settings.hero_cta_primary) || 'COMEÇAR AGORA'} <span aria-hidden="true">›</span></Link>
@@ -238,7 +238,7 @@ export default function HomePage() {
             <div className="lp-pill lp-pill-arte"><i />{rotulo(settings.hero_badge) || '1ª FASE DA OAB • IA + GAMIFICAÇÃO'}</div>
           </div>
         <ul className="lp-stats lp-stats-3">
-          {['Feito para quem estuda para a OAB', 'Estudo com método e constância', 'Rumo à aprovação, um dia de cada vez'].map((t, i) => <li key={i}><b>{t}</b></li>)}
+          {['Feito para quem estuda para a OAB', 'Estudo com método e constância', 'Um dia de treino de cada vez'].map((t, i) => <li key={i}><b>{t}</b></li>)}
         </ul>
         </div>
       </section>
@@ -247,7 +247,7 @@ export default function HomePage() {
       <section id="plataforma" className="lp-sec">
         <div className="lp-in">
           <div className="lp-tag"><i />{rotulo(settings.features_tag) || 'A PLATAFORMA'}</div>
-          <h2 className="lp-h2"><Hl text={settings.features_title || 'Tudo que você precisa para **ser aprovado.**'} /></h2>
+          <h2 className="lp-h2"><Hl text={settings.features_title || 'Tudo que você precisa para **estudar melhor.**'} /></h2>
           <p className="lp-lead">{settings.features_subtitle || 'Uma experiência completa que combina tecnologia, disciplina e performance jurídica.'}</p>
           <div className="lp-cards">
             {FEATURES.map(f => (
@@ -271,7 +271,7 @@ export default function HomePage() {
               {n:'01',t:settings.passo_1_titulo||'Crie sua conta',d:settings.passo_1_desc||'Cadastro em 30 segundos. Sem cartão. Começa grátis.'},
               {n:'02',t:settings.passo_2_titulo||'Escolha seu foco',d:settings.passo_2_desc||'Disciplinas, questões comentadas e simulados no estilo OAB.'},
               {n:'03',t:settings.passo_3_titulo||'Estude com IA',d:settings.passo_3_desc||'Quizzes, resumos, flashcards e tutor jurídico integrado.'},
-              {n:'04',t:settings.passo_4_titulo||'Seja aprovado',d:settings.passo_4_desc||'Suba de nível, domine o ranking e conquiste sua aprovação.'},
+              {n:'04',t:settings.passo_4_titulo||'Chegue mais preparado',d:settings.passo_4_desc||'Suba de nível, acompanhe o ranking e veja onde treinar mais.'},
             ].map((p, i) => (
               <div key={p.n} className={`lp-passo${i === 3 ? ' final' : ''}`}>
                 <div className="lp-hex"><span>{p.n}</span></div>

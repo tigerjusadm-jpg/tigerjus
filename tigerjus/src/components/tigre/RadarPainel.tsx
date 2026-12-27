@@ -170,7 +170,7 @@ export default function RadarPainel({ streak, nomeCard }: { streak?: number; nom
         <TjIcon nome="alvo" size={46} strokeWidth={1.7} />
         <div className="txt">
           <b>Foco da Semana</b>
-          <span>{foco.length ? <>Reforce {foco.join(' e ')}<br />para elevar sua taxa de aprovação.</> : <>Resolva questões em várias disciplinas<br />para o Radar indicar seu foco.</>}</span>
+          <span>{foco.length ? <>Reforce {foco.join(' e ')}<br />para elevar sua taxa de acerto.</> : <>Resolva questões em várias disciplinas<br />para o Radar indicar seu foco.</>}</span>
         </div>
         <div className="arte" aria-hidden="true" />
       </div>
