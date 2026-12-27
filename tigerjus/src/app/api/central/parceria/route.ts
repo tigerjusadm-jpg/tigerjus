@@ -13,10 +13,13 @@ export const maxDuration = 60
 
 const TIPO = 'parceria_lead'
 const MAX_DIA = 10
+// Os agentes da Central leem esta caixa: a resposta entra no funil e segue para o dono; SAIR tira da lista.
+const CAIXA_RESPOSTAS = 'tigerjus@focomkt.com.br'
 
 const mandar = (para: string, tipo: string) =>
   enviarEmail({
     para, tipo, agente: tipo === TIPO ? 'lobo-guara' : undefined, marketing: false,
+    responderPara: CAIXA_RESPOSTAS,
     chaveUnica: tipo === TIPO ? `${TIPO}/${para}` : undefined, // se a chamada for repetida, o Resend não manda de novo
     assunto: tipo === TIPO ? ASSUNTO_PARCERIA : `[Teste] ${ASSUNTO_PARCERIA}`,
     conteudo: { titulo: ASSUNTO_PARCERIA, paragrafos: [] },

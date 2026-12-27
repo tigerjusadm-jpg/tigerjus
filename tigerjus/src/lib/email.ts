@@ -44,6 +44,7 @@ export type EnvioEmail = {
   userId?: string | null
   marketing?: boolean         // default true: respeita opt-out e põe descadastro
   chaveUnica?: string         // o Resend recusa repetir o mesmo envio por 24 h
+  responderPara?: string      // caixa das respostas, no lugar do EMAIL_ADMIN
   pronto?: { html: string; text: string } // corpo já montado, no lugar do modelo padrão
 }
 
@@ -277,7 +278,7 @@ async function registrar(linha: {
 export async function enviarEmail(e: EnvioEmail): Promise<ResultadoEnvio> {
   const key = process.env.RESEND_API_KEY
   const from = process.env.RESEND_FROM
-  const replyTo = process.env.EMAIL_ADMIN
+  const replyTo = e.responderPara ?? process.env.EMAIL_ADMIN
   const para = (e.para || '').trim().toLowerCase()
   const marketing = e.marketing !== false
   const base = { destinatario: para, user_id: e.userId ?? null, assunto: e.assunto, tipo: e.tipo, agente: e.agente ?? null }
