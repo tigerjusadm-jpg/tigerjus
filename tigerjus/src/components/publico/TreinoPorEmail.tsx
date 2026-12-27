@@ -30,7 +30,7 @@ export default function TreinoPorEmail({ numero }: { numero: number }) {
       {estado !== 'pronto' && (
         <form onSubmit={enviar} noValidate>
           <h2>Quer mais um treino?</h2>
-          <p>Receba agora mais 10 questões no seu e-mail. É grátis.</p>
+          <p>Receba grátis mais 10 questões no seu e-mail.</p>
           <label className="sr-only" htmlFor="ds-email">Seu melhor e-mail</label>
           <input id="ds-email" name="email" type="email" inputMode="email" autoComplete="email" placeholder="Seu melhor e-mail" maxLength={254} aria-invalid={!!erro} aria-describedby="ds-email-erro" />
           <input name="site" className="ds-escondido" tabIndex={-1} autoComplete="off" aria-hidden="true" />
