@@ -43,6 +43,8 @@ export type EnvioEmail = {
   agente?: string             // slug do agente (ex.: 'arara')
   userId?: string | null
   marketing?: boolean         // default true: respeita opt-out e põe descadastro
+  chaveUnica?: string         // o Resend recusa repetir o mesmo envio por 24 h
+  pronto?: { html: string; text: string } // corpo já montado, no lugar do modelo padrão
 }
 
 export type ResultadoEnvio =
@@ -308,7 +310,7 @@ export async function enviarEmail(e: EnvioEmail): Promise<ResultadoEnvio> {
 
   // Versão em texto leva os links diretos; a versão HTML mede abertura e clique (só relacionamento).
   const envioId = randomUUID()
-  const { html: htmlBase, text } = montarEmail(conteudo)
+  const { html: htmlBase, text } = e.pronto ?? montarEmail(conteudo)
   let html = htmlBase
   if (marketing && e.userId) {
     const medir = (b?: BotaoEmail) => b && { ...b, url: linkRastreado(urlBase(), envioId, b.url, e.tipo, e.agente) }
@@ -319,7 +321,7 @@ export async function enviarEmail(e: EnvioEmail): Promise<ResultadoEnvio> {
   try {
     const res = await fetch(RESEND_URL, {
       method: 'POST',
-      headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
+      headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json', ...(e.chaveUnica ? { 'Idempotency-Key': e.chaveUnica } : {}) },
       body: JSON.stringify({
         from,
         to: [para],
