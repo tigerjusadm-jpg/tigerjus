@@ -4,6 +4,7 @@
 import { supabaseAdmin } from '@/lib/supabase'
 import { ehEquipe } from '@/lib/socios'
 import { buscarTudo } from '@/lib/paginar'
+import { robosEmLote } from '@/lib/robosEmLote'
 import { lerMarketing, META_DIARIA } from '@/lib/placarComercial'
 
 const DIA = 86_400_000
@@ -37,6 +38,7 @@ export function montarResumo({ perfis, assin, jornada, pagos, envios, agentes, a
   const alunos = new Set(perfis.filter(p => !ehEquipe(p)).map(p => p.id))
   const navEquipe = new Set(jornada.filter(e => e.user_id && equipe.has(e.user_id)).map(e => e.visitante))
   const publico = jornada.filter(e => !navEquipe.has(e.visitante))
+  const lote = robosEmLote(publico)
   const deAluno = assin.filter(a => alunos.has(a.user_id))
   const pagosDeAluno = pagos.filter(p => alunos.has(p.user_id))
   const ehPix = (a: Assinatura) => !!a.mp_payment_id && !String(a.mp_payment_id).startsWith('credito-')
@@ -53,7 +55,7 @@ export function montarResumo({ perfis, assin, jornada, pagos, envios, agentes, a
       receita: Math.round(vendas.reduce((s, p) => s + Number(p.meta?.valor || 0), 0) * 100) / 100,
       desafio: { comecou: m.comecou, terminou: m.terminou, convidou: m.convidou },
       checkout: m.checkout,
-      compra: caminhoDaCompra(eventos),
+      compra: caminhoDaCompra(eventos.filter(e => !lote.has(e.visitante))),
       canais: m.canais.slice(0, 6),
     }
   }

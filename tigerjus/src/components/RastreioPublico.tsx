@@ -26,5 +26,20 @@ export default function RastreioPublico() {
     } catch {}
     rastrear('page_view', meta, pathname)
   }, [pathname, params])
+  // Primeiro toque, clique ou tecla da visita: separa gente de robô que só abre a página. Uma vez por visita, sem dizer onde tocou.
+  useEffect(() => {
+    if (pathname.startsWith('/admin')) return
+    try { if (sessionStorage.getItem('tj-gente')) return } catch { return }
+    const sinais = ['pointerdown', 'keydown'] as const
+    const tira = () => sinais.forEach(s => window.removeEventListener(s, viu))
+    const viu = (e: Event) => {
+      if (!e.isTrusted) return
+      tira()
+      try { if (sessionStorage.getItem('tj-gente')) return; sessionStorage.setItem('tj-gente', '1') } catch {}
+      rastrear('interagiu', {}, pathname)
+    }
+    sinais.forEach(s => window.addEventListener(s, viu, { passive: true }))
+    return tira
+  }, [pathname])
   return null
 }

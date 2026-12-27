@@ -33,6 +33,7 @@ const PAGINA: Record<string, string> = {
 const EVENTO: Record<string, string> = {
   login_ok: 'Entrou com e-mail e senha', login_google: 'Clicou em entrar com Google',
   cadastro_enviado: 'Criou a conta (recebe um e-mail para confirmar)', pix_gerado: 'Gerou o Pix', pix_copiado: 'Copiou o código Pix',
+  checkout_aberto: 'Abriu a tela com conta e Pix', checkout_preencheu: 'Começou a preencher os dados do pagamento', checkout_tentou: 'Tocou no botão de gerar o Pix', interagiu: 'Tocou na página',
   pagamento_aprovado: 'Pagamento confirmado', upgrade_click: 'Abriu os planos', limite_questoes: 'Acabaram as questões do plano', checkout_start: 'Escolheu um plano',
 }
 

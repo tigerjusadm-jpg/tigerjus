@@ -4,6 +4,7 @@
 import { supabaseAdmin } from '@/lib/supabase'
 import { ehEquipe } from '@/lib/socios'
 import { buscarTudo } from '@/lib/paginar'
+import { robosEmLote } from '@/lib/robosEmLote'
 import { gargalo, META_DIARIA } from '@/lib/placarComercial'
 
 const DIA = 86_400_000
@@ -27,11 +28,12 @@ export function montarVendas({ perfis, assin, jornada, pagos, agora }: DadosDeVe
   const ids = new Set(alunos.map(p => p.id))
   const navEquipe = new Set(jornada.filter(e => e.user_id && equipe.has(e.user_id)).map(e => e.visitante))
   const publico = jornada.filter(e => !navEquipe.has(e.visitante) && !ehTeste(e.visitante))
+  const lote = robosEmLote(publico) // contam como visita, mas não como gente que abriu o Desafio ou o pagamento
   const vendas = pagos.filter(p => ids.has(p.user_id))
 
   // Série por dia de Brasília. Dia sem movimento aparece com zero.
   const hoje = diaBr(agora)
-  const nova = () => ({ v: new Set<string>(), engajou: new Set<string>(), abriu: new Set<string>(), desafio: new Set<string>(), terminou: new Set<string>(), checkout: new Set<string>(), pix: new Set<string>(), contas: 0, vendas: 0, receita: 0 })
+  const nova = () => ({ v: new Set<string>(), engajou: new Set<string>(), interagiu: new Set<string>(), abriu: new Set<string>(), desafio: new Set<string>(), terminou: new Set<string>(), checkout: new Set<string>(), pix: new Set<string>(), contas: 0, vendas: 0, receita: 0 })
   const dias = new Map<string, ReturnType<typeof nova>>()
   for (let i = DIAS_SERIE - 1; i >= 0; i--) dias.set(new Date(Date.parse(hoje) - i * DIA).toISOString().slice(0, 10), nova())
   const paginas = new Map<string, Set<string>>()
@@ -39,21 +41,22 @@ export function montarVendas({ perfis, assin, jornada, pagos, agora }: DadosDeVe
     const d = dias.get(diaBr(e.created_at))
     if (!d) continue
     d.v.add(e.visitante)
+    if (e.evento === 'interagiu') { d.interagiu.add(e.visitante); continue }
     // Qualificado = passou da primeira página ou fez algo. Quem abre uma página só pode ser curioso ou robô.
     const k = `${diaBr(e.created_at)}|${e.visitante}`
     const vistas = (paginas.get(k) || new Set()).add(`${e.evento}|${e.pagina}`)
     paginas.set(k, vistas)
     if (vistas.size > 1) d.engajou.add(e.visitante)
-    if (e.pagina === '/desafio') d.abriu.add(e.visitante)
+    if (e.pagina === '/desafio' && !lote.has(e.visitante)) d.abriu.add(e.visitante)
     if (e.pagina === '/desafio/comecou') d.desafio.add(e.visitante)
     if (e.pagina === '/desafio/terminou') d.terminou.add(e.visitante)
-    if (String(e.pagina || '').startsWith('/checkout')) d.checkout.add(e.visitante)
+    if (String(e.pagina || '').startsWith('/checkout') && !lote.has(e.visitante)) d.checkout.add(e.visitante)
     if (e.evento === 'pix_gerado') d.pix.add(e.visitante)
   }
   for (const p of alunos) { const d = dias.get(diaBr(p.created_at)); if (d) d.contas++ }
   for (const p of vendas) { const d = dias.get(diaBr(p.created_at)); if (d) { d.vendas++; d.receita += Number(p.meta?.valor || 0) } }
   const porDia = [...dias].map(([dia, d]) => ({
-    dia, visitantes: d.v.size, qualificados: d.engajou.size, cadastros: d.contas, desafioAbriu: d.abriu.size, desafioComecou: d.desafio.size, desafioTerminou: d.terminou.size,
+    dia, visitantes: d.v.size, qualificados: d.engajou.size, interagiram: d.interagiu.size, cadastros: d.contas, desafioAbriu: d.abriu.size, desafioComecou: d.desafio.size, desafioTerminou: d.terminou.size,
     checkout: d.checkout.size, pix: d.pix.size, vendas: d.vendas, receita: cent(d.receita),
   }))
 
@@ -87,13 +90,14 @@ export function montarVendas({ perfis, assin, jornada, pagos, agora }: DadosDeVe
     const ini = Date.parse(l[0].created_at)
     const de = l.map(e => e.meta).find(m => m?.utm_source || m?.origem)
     return {
-      inicio: l[0].created_at.slice(0, 16), aparelho: l[0].meta?.aparelho || null, origem: de?.utm_source || de?.origem || null, conta: l.some(e => !!e.user_id),
+      lote: lote.has(v), inicio: l[0].created_at.slice(0, 16), aparelho: l[0].meta?.aparelho || null, origem: de?.utm_source || de?.origem || null, conta: l.some(e => !!e.user_id),
       passos: l.slice(0, 25).map(e => [e.evento === 'page_view' ? e.pagina : `${e.evento} ${e.pagina || ''}`.trim(), Math.round((Date.parse(e.created_at) - ini) / 1000)] as [string, number]),
     }
   }).sort((a, b) => a.inicio.localeCompare(b.inicio)).slice(-40)
 
   return {
     metaDiaria: META_DIARIA, porDia, caminhos7d,
+    robosEmLote7d: [...new Set(semana.map(e => e.visitante))].filter(v => lote.has(v)).length,
     receitaRecorrente: cent(mrr), pagantes: vigentes.size,
     gratuitos: alunos.filter(p => !vigentes.has(p.id) && String(p.plano || 'gratuito') === 'gratuito').length,
     cortesias: alunos.filter(p => !vigentes.has(p.id) && String(p.plano || 'gratuito') !== 'gratuito').length,
@@ -106,7 +110,7 @@ export function montarVendas({ perfis, assin, jornada, pagos, agora }: DadosDeVe
     },
     indicacao: { indicados: indicados.length, indicadosPagantes: indicados.filter(p => vigentes.has(p.id)).length },
     testes7d: [...new Set(jornada.filter(e => ehTeste(e.visitante) && diaBr(e.created_at) >= de7).map(e => String(e.pagina)))],
-    paginas7d: contar(e => e.pagina), aparelhos7d: contar(e => e.meta?.aparelho),
+    paginas7d: contar(e => e.evento === 'page_view' ? e.pagina : null), aparelhos7d: contar(e => e.meta?.aparelho),
     gargalo7d: gargalo({ visitantes: visitantes7, contas: ult7.contas, pix: ult7.pix, vendas: ult7.vendas }, META_DIARIA * 7, 50 * 7),
   }
 }

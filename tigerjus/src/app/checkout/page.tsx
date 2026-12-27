@@ -1,7 +1,7 @@
 'use client'
 import { ComLinkCancelamento } from '@/components/publico/RodapePublico'
 import { rastrear } from '@/lib/jornada'
-import { useState, useEffect, Suspense } from 'react'
+import { useState, useEffect, useRef, Suspense } from 'react'
 import { useSearchParams, useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { supabase } from '@/lib/supabase'
@@ -132,6 +132,14 @@ function CheckoutContent() {
     return true
   }
 
+  // Em que ponto da tela a pessoa para: começou a preencher? tocou no botão com algo faltando? Nunca o que foi digitado.
+  const jaRegistrou = useRef<Set<string>>(new Set())
+  const registrarPasso = (evento: 'checkout_preencheu' | 'checkout_tentou', meta: Record<string, unknown> = {}) => {
+    if (jaRegistrou.current.has(evento)) return
+    jaRegistrou.current.add(evento)
+    rastrear(evento, { plano: planId, ...meta })
+  }
+
   // O que falta em cada campo da conta. Vazio = pode criar.
   const errosConta = () => {
     const e: { nome?: string; email?: string; senha?: string; aceito?: string } = {}
@@ -214,6 +222,7 @@ function CheckoutContent() {
     const faltas = user ? {} : errosConta()
     setMostrarFaltas(!user); setContaErro('')
     const whatsOk = await salvarWhats()
+    registrarPasso('checkout_tentou', { faltou: [...Object.keys(faltas), ...(whatsOk ? [] : ['whatsapp'])].join(',') || 'nada' })
     if (Object.keys(faltas).length || !whatsOk) {
       const primeiro = Object.keys(faltas)[0]
       if (primeiro) document.getElementById(`conta-${primeiro}`)?.focus()
@@ -351,7 +360,7 @@ function CheckoutContent() {
                     <label htmlFor={`conta-${campo}`} style={{display:'block',fontSize:11,fontWeight:700,letterSpacing:1,textTransform:'uppercase',color:'var(--text-muted)',marginBottom:7}}>{rotulo} <span style={{color:'var(--gold)'}}>*</span></label>
                     <input id={`conta-${campo}`} type={tipo} autoComplete={auto} placeholder={dica} maxLength={campo==='senha'?72:120} value={conta[campo]}
                       aria-invalid={!!falta} aria-describedby={falta ? `falta-${campo}` : undefined}
-                      onChange={e => { const v = e.target.value; setConta(c => ({ ...c, [campo]: v })); if (contaErro) setContaErro('') }}
+                      onChange={e => { const v = e.target.value; registrarPasso('checkout_preencheu'); setConta(c => ({ ...c, [campo]: v })); if (contaErro) setContaErro('') }}
                       style={{width:'100%',background:'var(--gray-mid)',border:`1px solid ${falta?'var(--danger)':'rgba(255,255,255,0.1)'}`,borderRadius:10,padding:'12px 14px',color:'var(--white)',fontSize:16,fontFamily:'var(--font-body)',outline:'none'}} />
                     {falta && <div id={`falta-${campo}`} style={{fontSize:12,color:'var(--danger)',marginTop:6}}>{falta}</div>}
                   </div>
@@ -367,7 +376,7 @@ function CheckoutContent() {
                 </label>
                 <input
                   value={whats}
-                  onChange={e => { setWhats(e.target.value); if (whatsErro) setWhatsErro('') }}
+                  onChange={e => { registrarPasso('checkout_preencheu'); setWhats(e.target.value); if (whatsErro) setWhatsErro('') }}
                   placeholder="DDD + número (ex.: 11987654321)"
                   inputMode="numeric"
                   maxLength={20}
