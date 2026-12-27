@@ -11,10 +11,6 @@
     {
       "path": "/api/cron/monitor-leis",
       "schedule": "30 9 * * *"
-    },
-    {
-      "path": "/api/cron/comunicado",
-      "schedule": "0 14 * * *"
     }
   ]
 }
