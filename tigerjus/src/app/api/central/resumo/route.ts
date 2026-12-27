@@ -15,7 +15,7 @@ async function lerTextos() {
   const { data, error } = await supabaseAdmin().from('app_settings').select('key, value, ativo').limit(1000)
   if (error) throw new Error(error.message)
   return (data || []).filter(r => !/token|secret|senha|chave|api|smtp/i.test(r.key)
-    && (/^preco_|^desconto_|^hero_/.test(r.key) || /aprova|aprove|garant|mestre|carteira|passar na/i.test(String(r.value || ''))))
+    && (/^preco_|^desconto_|^hero_|^passo_|^features_|^como_funciona|^stat_|^cta_|^footer_/.test(r.key) || /aprova|aprove|garant|mestre|carteira|passar na/i.test(String(r.value || ''))))
     .map(r => ({ chave: r.key, texto: String(r.value || '').slice(0, 400), ligado: r.ativo !== false }))
 }
 
