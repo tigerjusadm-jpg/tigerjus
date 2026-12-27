@@ -25,12 +25,12 @@ export default function TreinoPorEmail({ numero }: { numero: number }) {
   return (
     <section className="ds-treino">
       <div aria-live="polite">
-        {estado === 'pronto' && <><h2>Pronto, seu treino está a caminho</h2><p>Confira seu e-mail, também na caixa de spam. Se você já estava na lista, o próximo chega em até 7 dias.</p></>}
+        {estado === 'pronto' && <><h2>Pronto, seu treino está a caminho</h2><p>Confira seu e-mail, também na caixa de spam. Se você já tinha pedido antes, procure o e-mail que enviamos.</p></>}
       </div>
       {estado !== 'pronto' && (
         <form onSubmit={enviar} noValidate>
           <h2>Quer mais um treino?</h2>
-          <p>Receba agora mais 10 questões no seu e-mail e um treino por semana. É grátis.</p>
+          <p>Receba agora mais 10 questões no seu e-mail. É grátis.</p>
           <label className="sr-only" htmlFor="ds-email">Seu melhor e-mail</label>
           <input id="ds-email" name="email" type="email" inputMode="email" autoComplete="email" placeholder="Seu melhor e-mail" maxLength={254} aria-invalid={!!erro} aria-describedby="ds-email-erro" />
           <input name="site" className="ds-escondido" tabIndex={-1} autoComplete="off" aria-hidden="true" />

@@ -24,7 +24,7 @@ const invalido = () => pagina('Link inválido', 'Este link não é válido. Resp
 
 export async function GET(req: NextRequest) {
   if (!quem(req)) return invalido()
-  return pagina('Parar de receber o treino?', `<p style="margin:0 0 20px;">Você deixará de receber os treinos por e-mail.</p>
+  return pagina('Parar de receber e-mails?', `<p style="margin:0 0 20px;">Você não vai mais receber e-mails do Desafio OAB.</p>
 <form method="POST"><button type="submit" style="background:#D4A843;color:#111;border:0;border-radius:10px;padding:13px 24px;font-weight:800;font-size:15px;cursor:pointer;">Sim, quero parar</button></form>`)
 }
 
@@ -33,7 +33,7 @@ export async function POST(req: NextRequest) {
   if (!email) return invalido()
   try {
     if ((await lerPessoas(email))[0]?.ativo) await anotar(email, SAIDA, 'Saiu pelo link do e-mail')
-    return pagina('Pronto', 'Você não vai mais receber os treinos por e-mail. Bons estudos!')
+    return pagina('Pronto', 'Você não vai mais receber e-mails do Desafio OAB. Bons estudos!')
   } catch (e) {
     console.error('[treino/sair]', e)
     return pagina('Algo deu errado', 'Tente de novo em alguns minutos.', 500)
