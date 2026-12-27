@@ -5,6 +5,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { cronAutorizado, supervisorAutorizado } from '@/lib/cronAuth'
 import { comunicadoHoje, enviarResumoAdmin, executarAgente } from '@/lib/tocaRun'
+import { avisarBuscadores } from '@/lib/avisarBuscadores'
 
 export const dynamic = 'force-dynamic'
 export const maxDuration = 60
@@ -22,6 +23,12 @@ export async function GET(req: NextRequest) {
       console.error(`[toca] falha no agente ${agente}:`, e)
       resultados.push({ agente, erro: e instanceof Error ? e.message : 'erro' })
     }
+  }
+  // Página nova no mapa do site: avisa os buscadores uma vez. Falha aqui não atrapalha os agentes.
+  try {
+    console.log('[buscadores]', JSON.stringify(await avisarBuscadores()))
+  } catch (e) {
+    console.error('[buscadores] falha:', e)
   }
   // Um único resumo ao administrador com tudo o que saiu nesta rodada.
   await enviarResumoAdmin(resultados, 'Rodada da noite')
