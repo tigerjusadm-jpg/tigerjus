@@ -80,8 +80,20 @@ export function montarVendas({ perfis, assin, jornada, pagos, agora }: DadosDeVe
     return [...m].map(([nome, v]) => [nome, v.size] as [string, number]).sort((a, b) => b[1] - a[1]).slice(0, 8)
   }
 
+  // Caminho de quem abriu o pagamento ou o Desafio na semana, sem dizer quem é: serve para achar onde a pessoa para.
+  const alvo = new Set(semana.filter(e => /^\/(checkout|desafio)/.test(String(e.pagina || ''))).map(e => e.visitante))
+  const caminhos7d = [...alvo].map(v => {
+    const l = publico.filter(e => e.visitante === v).sort((a, b) => a.created_at.localeCompare(b.created_at))
+    const ini = Date.parse(l[0].created_at)
+    const de = l.map(e => e.meta).find(m => m?.utm_source || m?.origem)
+    return {
+      inicio: l[0].created_at.slice(0, 16), aparelho: l[0].meta?.aparelho || null, origem: de?.utm_source || de?.origem || null, conta: l.some(e => !!e.user_id),
+      passos: l.slice(0, 25).map(e => [e.evento === 'page_view' ? e.pagina : `${e.evento} ${e.pagina || ''}`.trim(), Math.round((Date.parse(e.created_at) - ini) / 1000)] as [string, number]),
+    }
+  }).sort((a, b) => a.inicio.localeCompare(b.inicio)).slice(-40)
+
   return {
-    metaDiaria: META_DIARIA, porDia,
+    metaDiaria: META_DIARIA, porDia, caminhos7d,
     receitaRecorrente: cent(mrr), pagantes: vigentes.size,
     gratuitos: alunos.filter(p => !vigentes.has(p.id) && String(p.plano || 'gratuito') === 'gratuito').length,
     cortesias: alunos.filter(p => !vigentes.has(p.id) && String(p.plano || 'gratuito') !== 'gratuito').length,
