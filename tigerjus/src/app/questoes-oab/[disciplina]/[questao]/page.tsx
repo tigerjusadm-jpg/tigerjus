@@ -30,8 +30,21 @@ export default async function QuestaoPage({ params }: P) {
   const r = await carregar(params)
   if (!r) notFound()
   const { d, q, proxima } = r
+  const limpo = (t: string) => t.replace(/\*\*/g, '').trim()
+  const certa = q.opcoes.find(o => o.letra === q.correta)
+  // Dados de "perguntas e respostas de educação" do Google: só o que já está escrito na página.
+  const quiz = certa && {
+    '@context': 'https://schema.org/', '@type': 'Quiz',
+    about: { '@type': 'Thing', name: d.nome },
+    educationalAlignment: [{ '@type': 'AlignmentObject', alignmentType: 'educationalSubject', targetName: d.nome }],
+    hasPart: [{
+      '@type': 'Question', eduQuestionType: 'Flashcard', text: limpo(q.enunciado),
+      acceptedAnswer: { '@type': 'Answer', text: `Alternativa ${certa.letra}: ${limpo(certa.texto)}` },
+    }],
+  }
   return (
     <PaginaQuestoes trilha={[{ nome: 'Início', href: '/' }, { nome: 'Questões da OAB', href: '/questoes-oab' }, { nome: d.nome, href: `/questoes-oab/${d.slug}` }, { nome: `${q.exame}º Exame, questão ${q.numero}`, href: `/questoes-oab/${d.slug}/${q.slug}` }]}>
+      {quiz && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(quiz).replace(/</g, '\\u003c') }} />}
       <article className="qo-questao">
         <h1 className="qo-h1 menor">Questão {q.numero} do {q.exame}º Exame da OAB: {d.nome}</h1>
         <div className="qo-enunciado"><Texto t={q.enunciado} /></div>
