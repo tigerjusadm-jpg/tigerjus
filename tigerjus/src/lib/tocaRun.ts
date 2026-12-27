@@ -208,7 +208,7 @@ async function planoArara(lista: Aluno[]): Promise<EnvioPlanejado[]> {
         'Para começar com o pé direito: responda a Questão do Dia, faça um quiz curto na disciplina em que você tem mais dificuldade e leia na Lei Seca os artigos que aparecerem nos comentários.',
         'Dez minutos por dia já fazem diferença. O segredo é a constância.',
       ],
-      botao: { texto: 'COMEÇAR A ESTUDAR', url: app },
+      botao: { texto: 'Começar a estudar', url: app },
     } })
     if (etapa === 'd1') out.push({ aluno: a, tipo, assunto: '🦜 Já respondeu a Questão do Dia de hoje?', conteudo: {
       nome: a.nome, titulo: 'Um hábito pequeno que muda tudo',
@@ -216,7 +216,7 @@ async function planoArara(lista: Aluno[]): Promise<EnvioPlanejado[]> {
         'Todo dia o TigerJus separa uma Questão do Dia para você. Ela vale XP extra e mantém sua sequência de estudos (a famosa streak) viva.',
         'Errou? Ótimo: leia o comentário e o artigo de lei que aparece logo abaixo. É assim que o conteúdo fixa.',
       ],
-      botao: { texto: 'RESPONDER A QUESTÃO DO DIA', url: app },
+      botao: { texto: 'Responder a questão do dia', url: app },
     } })
     if (etapa === 'd3') out.push({ aluno: a, tipo, assunto: '🐯 Conheça a Lei Seca e a IA TIGER Exclusiva do TigerJus', conteudo: {
       nome: a.nome, titulo: 'Duas ferramentas para estudar melhor',
@@ -225,7 +225,7 @@ async function planoArara(lista: Aluno[]): Promise<EnvioPlanejado[]> {
         'Lei Seca: os principais códigos e leis cobrados na OAB, organizados por artigo, para você ler direto da fonte.',
         'Comece hoje pela Lei Seca, disponível no seu plano. Uma dúvida resolvida agora é uma dúvida a menos no dia da prova.',
       ],
-      botao: { texto: 'ABRIR O TIGERJUS', url: app },
+      botao: { texto: 'Abrir o TigerJus', url: app },
     } })
   }
   return out
@@ -258,7 +258,7 @@ async function planoOnca(lista: Aluno[]): Promise<EnvioPlanejado[]> {
     }
     const t = textos[etapa]
     out.push({ aluno: a, tipo, assunto: t.assunto, conteudo: {
-      nome: a.nome, titulo: t.titulo, paragrafos: [t.abertura, dica], botao: { texto: 'VOLTAR A ESTUDAR', url: app },
+      nome: a.nome, titulo: t.titulo, paragrafos: [t.abertura, dica], botao: { texto: 'Voltar a estudar', url: app },
     } })
   }
   return out
@@ -277,7 +277,7 @@ async function planoCoruja(lista: Aluno[]): Promise<EnvioPlanejado[]> {
         `Você vem estudando há ${a.streak} dias seguidos. Isso é disciplina de tigre!`,
         'Hoje você ainda não entrou no TigerJus. Basta entrar até o fim do dia (21h no horário de Brasília) para manter a sequência.',
       ],
-      botao: { texto: 'MANTER MINHA STREAK', url: app },
+      botao: { texto: 'Manter minha streak', url: app },
     } }))
 }
 
@@ -303,10 +303,10 @@ async function planoElefante(lista: Aluno[], forcar = false): Promise<EnvioPlane
     if (forte) paragrafos.push(`Seu ponto forte foi ${forte.disciplina}: ${pct(forte.acertos, forte.total)}% de acertos.`)
     if (fraca && fraca.disciplina !== forte?.disciplina) paragrafos.push(`Para esta semana, foque em ${fraca.disciplina}, onde você acertou ${pct(fraca.acertos, fraca.total)}%. Revisar a lei seca dessa matéria antes das questões ajuda muito.`)
     paragrafos.push(p >= 70
-      ? 'Você está num ritmo excelente. Na 1ª fase da OAB, 50% de acertos já aprovam: siga assim.'
-      : 'Lembre: na 1ª fase da OAB, 40 acertos em 80 (50%) já aprovam. Cada semana de treino aproxima você dessa marca.')
+      ? 'Você está num ótimo ritmo de treino. Siga assim.'
+      : 'Lembre: na 1ª fase da OAB, a nota mínima é de 40 acertos em 80. Use a semana para treinar onde você mais errou.')
     out.push({ aluno: a, tipo, assunto: `🐘 Seu relatório da semana: ${p}% de acertos`, conteudo: {
-      nome: a.nome, titulo: 'Como foi a sua semana no TigerJus', paragrafos, botao: { texto: 'VER MEU DESEMPENHO', url: app },
+      nome: a.nome, titulo: 'Como foi a sua semana no TigerJus', paragrafos, botao: { texto: 'Ver meu desempenho', url: app },
     } })
   }
   return out
@@ -348,7 +348,7 @@ async function planoAguia(lista: Aluno[]): Promise<EnvioPlanejado[]> {
         'A assinatura do TigerJus não renova sozinha: nada é cobrado sem você pedir. Para continuar com todos os recursos, basta renovar.',
         'Se renovar agora, o novo período começa só quando o atual terminar. Você não perde nenhum dia.',
       ],
-      botao: { texto: `RENOVAR O PLANO ${plano.toUpperCase()}`, url },
+      botao: { texto: `Renovar o plano ${plano}`, url },
     } })
     if (etapa === 'dia') out.push({ aluno: a, tipo, assunto: dias === 0 ? `🦅 Seu plano ${plano} vence hoje` : `🦅 Seu plano ${plano} vence amanhã`, conteudo: {
       nome: a.nome, titulo: dias === 0 ? 'Último dia do seu plano' : 'Seu plano vence amanhã',
@@ -356,7 +356,7 @@ async function planoAguia(lista: Aluno[]): Promise<EnvioPlanejado[]> {
         `Seu acesso ao plano ${plano} termina em ${fmtData(v.fim)}. Depois disso, a conta volta ao plano gratuito, sem multa e sem cobrança.`,
         'Seu histórico, seu XP e sua sequência de estudos continuam salvos. Renove para não perder o ritmo na reta da OAB.',
       ],
-      botao: { texto: 'RENOVAR AGORA', url },
+      botao: { texto: 'Renovar agora', url },
     } })
     if (etapa === 'depois') out.push({ aluno: a, tipo, assunto: `🦅 Seu plano ${plano} venceu`, conteudo: {
       nome: a.nome, titulo: 'Sua conta voltou ao plano gratuito',
@@ -364,7 +364,7 @@ async function planoAguia(lista: Aluno[]): Promise<EnvioPlanejado[]> {
         `O período do plano ${plano} terminou em ${fmtData(v.fim)}. Nenhum valor foi cobrado.`,
         'Tudo o que você conquistou continua aqui: XP, nível, histórico e desempenho. Para voltar a ter todos os recursos, é só renovar.',
       ],
-      botao: { texto: 'VOLTAR AO PLANO', url },
+      botao: { texto: 'Voltar ao plano', url },
     } })
   }
   return out
@@ -411,7 +411,7 @@ async function planoBeijaFlor(lista: Aluno[]): Promise<EnvioPlanejado[]> {
       ? `Sugestão para hoje: 5 questões de ${fraca.disciplina}, a disciplina em que você mais errou no último mês.`
       : 'Sugestão para hoje: comece pela Questão do Dia. É rápida e já conta XP.')
     paragrafos.push('Na 1ª fase da OAB, constância vence intensidade. Dez minutos hoje valem mais que três horas no fim de semana.')
-    out.push({ aluno: a, tipo: `estimulo_${hoje}`, assunto, conteudo: { nome: a.nome, titulo, paragrafos, botao: { texto: 'CONTINUAR DE ONDE PAREI', url: app } } })
+    out.push({ aluno: a, tipo: `estimulo_${hoje}`, assunto, conteudo: { nome: a.nome, titulo, paragrafos, botao: { texto: 'Continuar de onde parei', url: app } } })
   }
   return out
 }
@@ -440,7 +440,7 @@ async function planoTucano(lista: Aluno[]): Promise<EnvioPlanejado[]> {
         'Quando alguém que você indicou assina um plano, você ganha créditos na sua carteira TigerJus a cada pagamento dessa pessoa: de 3% a 10%, conforme quantos indicados ativos você tiver. Os créditos servem para pagar a sua assinatura ou presentear alguém.',
         'Indicando você também ganha selos de Embaixador: Recrutador (1 indicação), Bronze (3), Prata (5) e Ouro (10).',
       ],
-      botao: { texto: 'COMPARTILHAR NO WHATSAPP', url: `https://wa.me/?text=${encodeURIComponent(msg)}` },
+      botao: { texto: 'Compartilhar no WhatsApp', url: `https://wa.me/?text=${encodeURIComponent(msg)}` },
     } })
   }
   return out
@@ -479,7 +479,7 @@ async function planoJacare(lista: Aluno[], forcar = false): Promise<EnvioPlaneja
         : 'O nível é o caminho; a referência é a prova: na 1ª fase, a nota mínima é de 40 acertos em 80.',
     ]
     out.push({ aluno: a, tipo, assunto: pos === 1 ? '🐊 Desafio de Mestre: defenda o topo do ranking' : `🐊 Desafio de Mestre: você está em #${pos} no ranking`, conteudo: {
-      nome: a.nome, titulo: 'O desafio desta semana é seu', paragrafos, botao: { texto: 'ACEITAR O DESAFIO', url: app },
+      nome: a.nome, titulo: 'O desafio desta semana é seu', paragrafos, botao: { texto: 'Aceitar o desafio', url: app },
     } })
   }
   return out
@@ -545,7 +545,7 @@ async function planoMacaco(): Promise<EnvioPlanejado[]> {
   ]
   const admin: Aluno = { id: '', email: para, nome: 'Administrador', plano: null, streak: null, ultimo_acesso: null, created_at: new Date().toISOString() }
   return [{ aluno: admin, tipo, assunto: `🐒 IA TIGER ontem: ${perguntasOntem} perguntas, ${brl(custoOntem)}${alertas.length ? ' (com alertas)' : ''}`, conteudo: {
-    nome: 'Administrador', titulo: 'Vigia da IA TIGER', paragrafos, botao: { texto: 'ABRIR O PAINEL ADMIN', url: urlBase() + '/admin' },
+    nome: 'Administrador', titulo: 'Vigia da IA TIGER', paragrafos, botao: { texto: 'Abrir o painel admin', url: urlBase() + '/admin' },
   } }]
 }
 
@@ -593,7 +593,7 @@ async function planoVendas(lista: Aluno[]): Promise<EnvioPlanejado[]> {
         'Pelo botão abaixo você gera um código novo em poucos segundos.',
         'Se você já pagou ou teve algum problema, responda a este e-mail que a gente resolve.',
       ],
-      botao: { texto: 'GERAR MEU PIX', url: `${urlBase()}/checkout?plan=${plano}${anual ? '&ciclo=anual' : ''}` },
+      botao: { texto: 'Gerar meu Pix', url: `${urlBase()}/checkout?plan=${plano}${anual ? '&ciclo=anual' : ''}` },
     } })
   }
 
@@ -610,7 +610,7 @@ async function planoVendas(lista: Aluno[]): Promise<EnvioPlanejado[]> {
       const alvo = atual === 'gratuito' ? 'start' : atual
       const acima = PLANO_ACIMA[alvo]
       const oferta = (p: string) => { const v = precoVigente(precos, p); return `${nomePlano(p)}${v ? ` por ${brl(v)} ao mês` : ''}: ${O_QUE_TEM[p]}.` }
-      const assinar = (p: string) => ({ texto: `ASSINAR O ${nomePlano(p).toUpperCase()}`, url: `${urlBase()}/checkout?plan=${p}` })
+      const assinar = (p: string) => ({ texto: `Assinar o ${nomePlano(p)}`, url: `${urlBase()}/checkout?plan=${p}` })
       out.set(a.id, { aluno: a, tipo: `cota_fim_${hoje}`, assunto: `Você usou as ${c.limite} questões do seu plano. Continue estudando`, conteudo: {
         nome: a.nome, titulo: `Você já respondeu as suas ${c.limite} questões`,
         paragrafos: [
@@ -662,7 +662,7 @@ async function planoVolta(lista: Aluno[]): Promise<EnvioPlanejado[]> {
         `Para voltar: ${nome}${preco ? ` por ${brl(preco)} ao mês` : ''}${O_QUE_TEM[plano] ? `, com ${O_QUE_TEM[plano]}` : ''}.`,
         'O pagamento é por Pix e não renova sozinho. Se parou por algum problema, responda a este e-mail e conte para a gente.',
       ],
-      botao: { texto: `VOLTAR AO ${nome.toUpperCase()}`, url: `${urlBase()}/checkout?plan=${plano}` },
+      botao: { texto: `Voltar ao ${nome}`, url: `${urlBase()}/checkout?plan=${plano}` },
     } })
   }
   return out
@@ -711,7 +711,7 @@ async function planoLoboGuara(lista: Aluno[]): Promise<EnvioPlanejado[]> {
     ]
     out.push({ aluno: a, tipo: `upgrade_elite_${hoje}`,
       assunto: plano === 'gratuito' ? '🐺 Destrave o TigerJus completo: conheça o Elite' : `🐺 Do ${nome} para o Elite: a IA TIGER está esperando você`,
-      conteudo: { nome: a.nome, titulo: 'Vire Elite e estude com a IA TIGER', paragrafos, botao: { texto: 'QUERO SER ELITE', url } } })
+      conteudo: { nome: a.nome, titulo: 'Vire Elite e estude com a IA TIGER', paragrafos, botao: { texto: 'Quero ser Elite', url } } })
   }
   return out
 }
@@ -763,8 +763,8 @@ async function planoCortesiaPrazo(lista: Aluno[]): Promise<EnvioPlanejado[]> {
     const data = fmtData(a.cortesia_ate as string)
     const faltam = diasDeCortesia(a) as number
     const botoes = {
-      botao: { texto: `ASSINAR O ${nome.toUpperCase()}`, url: checkout(plano) },
-      ...(acima ? { botao2: { texto: `SUBIR PARA O ${nomePlano(acima).toUpperCase()}`, url: checkout(acima) } } : {}),
+      botao: { texto: `Assinar o ${nome}`, url: checkout(plano) },
+      ...(acima ? { botao2: { texto: `Subir para o ${nomePlano(acima)}`, url: checkout(acima) } } : {}),
     }
     const oferta = [
       `Para ${faltam >= 0 ? `continuar no ${nome}` : `voltar ao ${nome}`}, assine${preco(plano)}: ${O_QUE_TEM[plano]}.`,
@@ -864,7 +864,7 @@ async function planoCortesia(lista: Aluno[]): Promise<EnvioPlanejado[]> {
           `Para manter o ${nome}${a.cortesia_ate ? ` até o fim da cortesia, em ${fmtData(a.cortesia_ate)}` : ''}, basta entrar na sua conta até ${prazo}. Se você não entrar até lá, ela passa para o plano Start, com 50 questões no total, flashcards e resumos rápidos.`,
           'Nada é cobrado em nenhum dos casos, e o seu histórico e o seu XP continuam salvos.',
         ],
-        botao: { texto: `MANTER MEU PLANO ${nome.toUpperCase()}`, url: urlBase() + '/plataforma' },
+        botao: { texto: `Manter meu plano ${nome}`, url: urlBase() + '/plataforma' },
       } })
       continue
     }
@@ -876,7 +876,7 @@ async function planoCortesia(lista: Aluno[]): Promise<EnvioPlanejado[]> {
         `Você continua com o plano Start${a.cortesia_ate ? ` até ${fmtData(a.cortesia_ate)}` : ''}: 50 questões no total, flashcards e resumos rápidos. O seu histórico e o seu XP estão salvos.`,
         'Quando quiser retomar os estudos, é só entrar.',
       ],
-      botao: { texto: 'VOLTAR A ESTUDAR', url: urlBase() + '/plataforma' },
+      botao: { texto: 'Voltar a estudar', url: urlBase() + '/plataforma' },
     }, antes: async () => {
       // Só troca se nada mudou desde a checagem: mesmo plano e nenhum acesso novo.
       let q = db.from('profiles').update({ plano: 'start' }).eq('id', a.id).eq('plano', a.plano as string).neq('role', 'admin')
@@ -922,7 +922,7 @@ async function planoComunicado(lista: Aluno[]): Promise<EnvioPlanejado[]> {
     // Os botões vão direto para o pagamento: o plano da pessoa (ou o Start) e o de cima.
     const plano = normalizePlano(a.plano) === 'gratuito' ? 'start' : normalizePlano(a.plano)
     const acima = PLANO_ACIMA[plano]
-    const assinar = (p: string) => ({ texto: `ASSINAR O ${nomePlano(p).toUpperCase()}`, url: `${site}/checkout?plan=${p}` })
+    const assinar = (p: string) => ({ texto: `Assinar o ${nomePlano(p)}`, url: `${site}/checkout?plan=${p}` })
     return { aluno: a, tipo, assunto: '✅ Pix resolvido: assine o TigerJus agora', conteudo: {
       nome: a.nome, titulo: 'O QR Code do Pix está resolvido',
       paragrafos: [
@@ -1070,7 +1070,7 @@ export async function enviarResumoAdmin(resultados: Partial<ResultadoAgente>[], 
       para, tipo: 'resumo_admin', marketing: false, userId: null,
       assunto: `📋 Resumo de envios: ${total} e-mail${total > 1 ? 's' : ''} para ${alunos.size} aluno${alunos.size > 1 ? 's' : ''} (${origem})`,
       conteudo: { nome: 'Administrador', titulo: 'Resumo dos e-mails enviados', paragrafos,
-        botao: { texto: 'ABRIR A TOCA DO TIGRE', url: urlBase() + '/admin' } },
+        botao: { texto: 'Abrir a Toca do Tigre', url: urlBase() + '/admin' } },
     })
   } catch (e) {
     console.error('[toca] falha no resumo ao admin:', e)
@@ -1097,7 +1097,7 @@ export async function enviarPrevia(agente: SlugAgente, para: string, adminId: st
     { ...exemplo, id: 'x1', xp: 52300 }, { ...exemplo, id: '00000000-0000-0000-0000-000000000000', xp: 47850 }, { ...exemplo, id: 'x3', xp: 41000 },
   ], true).then(l => l.filter(p => p.aluno.id === '00000000-0000-0000-0000-000000000000'))
   if (agente === 'macaco') plano = [{ aluno: exemplo, tipo: 'previa', assunto: '🐒 IA TIGER ontem: 37 perguntas, R$ 0,42', conteudo: {
-    nome: 'Administrador', titulo: 'Vigia da IA TIGER', botao: { texto: 'ABRIR O PAINEL ADMIN', url: urlBase() + '/admin' }, paragrafos: [
+    nome: 'Administrador', titulo: 'Vigia da IA TIGER', botao: { texto: 'Abrir o painel admin', url: urlBase() + '/admin' }, paragrafos: [
       'Ontem (15/12/2026): 37 perguntas à IA TIGER, de 4 alunos, custo de R$ 0,42.',
       'No mês até ontem: R$ 3,85 no total (elite: R$ 3,85).',
       'Nenhum aluno passou de 80% do teto mensal (20% do preço do plano).',
@@ -1105,7 +1105,7 @@ export async function enviarPrevia(agente: SlugAgente, para: string, adminId: st
   if (agente === 'aguia') {
     const fim = new Date(Date.now() + 3 * 86_400_000).toISOString()
     plano = [{ aluno: exemplo, tipo: 'previa', assunto: '🦅 Seu plano Elite vence em 3 dias', conteudo: {
-      nome: exemplo.nome, titulo: `Seu plano Elite vale até ${fmtData(fim)}`, botao: { texto: 'RENOVAR O PLANO ELITE', url: urlBase() + '/checkout?plan=elite' }, paragrafos: [
+      nome: exemplo.nome, titulo: `Seu plano Elite vale até ${fmtData(fim)}`, botao: { texto: 'Renovar o plano Elite', url: urlBase() + '/checkout?plan=elite' }, paragrafos: [
         'A assinatura do TigerJus não renova sozinha: nada é cobrado sem você pedir. Para continuar com todos os recursos, basta renovar.',
         'Se renovar agora, o novo período começa só quando o atual terminar. Você não perde nenhum dia.',
       ] } }]
@@ -1115,11 +1115,11 @@ export async function enviarPrevia(agente: SlugAgente, para: string, adminId: st
     tipo: 'previa',
     assunto: agente === 'elefante' ? '🐘 Seu relatório da semana: 68% de acertos' : 'Prévia',
     conteudo: agente === 'elefante'
-      ? { nome: exemplo.nome, titulo: 'Como foi a sua semana no TigerJus', botao: { texto: 'VER MEU DESEMPENHO', url: urlBase() + '/dashboard' }, paragrafos: [
+      ? { nome: exemplo.nome, titulo: 'Como foi a sua semana no TigerJus', botao: { texto: 'Ver meu desempenho', url: urlBase() + '/dashboard' }, paragrafos: [
           'Nos últimos 7 dias você respondeu 25 questões e acertou 17 (68% de aproveitamento).',
           'Seu ponto forte foi Direito Constitucional: 83% de acertos.',
           'Para esta semana, foque em Direito Tributário, onde você acertou 40%. Revisar a lei seca dessa matéria antes das questões ajuda muito.',
-          'Lembre: na 1ª fase da OAB, 40 acertos em 80 (50%) já aprovam. Cada semana de treino aproxima você dessa marca.',
+          'Lembre: na 1ª fase da OAB, a nota mínima é de 40 acertos em 80. Use a semana para treinar onde você mais errou.',
         ] }
       : { nome: exemplo.nome, titulo: 'Prévia', paragrafos: ['Sem conteúdo de exemplo.'] },
   }

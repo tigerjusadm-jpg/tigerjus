@@ -26,7 +26,7 @@ export async function enviarConfirmacao(u: { id: string; email: string; nome?: s
         'Se você está assinando um plano, pode pagar primeiro e confirmar depois. O link vale por 7 dias.',
         'Não foi você? Ignore esta mensagem.',
       ],
-      botao: { texto: 'CONFIRMAR MEU E-MAIL', url: `${urlBase()}/api/auth/confirmar-email?u=${u.id}&e=${exp}&t=${t}` },
+      botao: { texto: 'Confirmar meu e-mail', url: `${urlBase()}/api/auth/confirmar-email?u=${u.id}&e=${exp}&t=${t}` },
     },
   })
 }

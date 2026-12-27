@@ -143,7 +143,7 @@ export async function enviarPlacarComercial(): Promise<{ enviado: boolean; motiv
   const r = await enviarEmail({
     para: (process.env.EMAIL_ADMIN || 'tigerjusadm@gmail.com').trim(), tipo, marketing: false, userId: null,
     assunto: `🐯 Placar de vendas ${periodo}: ${vendasDia.length} de ${meta} · ${brl(soma(vendasDia))}`,
-    conteudo: { nome: 'Administrador', titulo: `Vendas de ${periodo}`, paragrafos, botao: { texto: 'ABRIR O PAINEL', url: urlBase() + '/admin' } },
+    conteudo: { nome: 'Administrador', titulo: `Vendas de ${periodo}`, paragrafos, botao: { texto: 'Abrir o painel', url: urlBase() + '/admin' } },
   })
   return r.ok ? { enviado: true } : { enviado: false, motivo: r.erro }
 }

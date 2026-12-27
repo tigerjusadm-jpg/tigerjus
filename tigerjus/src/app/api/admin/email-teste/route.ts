@@ -29,7 +29,7 @@ export async function POST(req: NextRequest) {
         'Se ele chegou na sua caixa de entrada (e não no spam), o envio está pronto para os agentes da selva: Arara, Onça, Coruja, Águia, Elefante e os demais.',
         'Se algum aluno responder um e-mail do TigerJus, a resposta cai aqui neste endereço.',
       ],
-      botao: { texto: 'ABRIR O PAINEL ADMIN', url: `${urlBase()}/admin` },
+      botao: { texto: 'Abrir o painel admin', url: `${urlBase()}/admin` },
       agente: { emoji: '🐯', nome: 'Tigre' },
     },
   })

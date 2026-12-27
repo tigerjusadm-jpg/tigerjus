@@ -91,7 +91,7 @@ export async function enviarBalancoCampanha(agora = new Date()): Promise<{ envia
   const r = await enviarEmail({
     para: (process.env.EMAIL_ADMIN || 'tigerjusadm@gmail.com').trim(), tipo: TIPO, marketing: false, userId: null,
     assunto: `🐯 Balanço da campanha 23/12 a 10/01: ${pl(vendas, 'venda', 'vendas')} · ${brl(receita)}`,
-    conteudo: { nome: 'Administrador', titulo: 'Balanço da reta final', paragrafos, botao: { texto: 'ABRIR O PAINEL', url: urlBase() + '/admin' } },
+    conteudo: { nome: 'Administrador', titulo: 'Balanço da reta final', paragrafos, botao: { texto: 'Abrir o painel', url: urlBase() + '/admin' } },
   })
   return r.ok ? { enviado: true } : { enviado: false, motivo: r.erro }
 }

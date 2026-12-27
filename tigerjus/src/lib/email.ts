@@ -148,8 +148,11 @@ export function montarEmail(c: ConteudoEmail, agora = new Date()): { html: strin
   const gm = (h: string) => `<div class="gm-s"><div class="gm-d"><div class="gm-h">${h}</div></div></div>`
   const verde = 'background-color:#021c13;background-image:linear-gradient(#021c13,#021c13);'
 
+  // A letra diminui nos títulos longos para não cobrir a casa da cena.
+  const n = c.titulo.length
+  const letra = { pc: n <= 26 ? 38 : n <= 40 ? 32 : 27, cel: n <= 30 ? 36 : n <= 45 ? 30 : 26 }
   const abertura = (tamanho: number) => gm(`<p style="margin:0 0 10px;font-size:16px;line-height:1.4;font-weight:bold;color:#f9c95a;">${esc(saud)}</p>
-<h1 style="margin:0;font-size:${tamanho}px;line-height:1.08;letter-spacing:-.8px;font-weight:800;color:#ffffff;">${esc(c.titulo)}</h1>`)
+<h1 style="margin:0;font-size:${tamanho}px;line-height:1.08;letter-spacing:-.8px;font-weight:800;color:#ffffff;">${esc(c.titulo).replace(/e-mails?/gi, '<span style="white-space:nowrap;">$&</span>')}</h1>`)
 
   const faixaHtml = c.faixa?.length
     ? `<tr><td bgcolor="#fbefdc" style="padding:24px 18px 26px;"><table role="presentation" width="100%" cellspacing="0" cellpadding="0"><tr>${c.faixa.map((f, i) =>
@@ -161,7 +164,7 @@ export function montarEmail(c: ConteudoEmail, agora = new Date()): { html: strin
     .join('')
 
   const botaoHtml = c.botao
-    ? `<table role="presentation" class="bt" cellspacing="0" cellpadding="0" style="margin:10px 0 0;"><tr><td align="center" bgcolor="#f9b62c" style="border-radius:40px;background:#f9b62c;"><a href="${esc(c.botao.url)}" target="_blank" style="display:inline-block;padding:16px 32px;font-size:17px;line-height:1.2;font-weight:bold;color:#0b2318;text-decoration:none;">${esc(c.botao.texto)}</a></td></tr></table>`
+    ? `<table role="presentation" class="bt" cellspacing="0" cellpadding="0" style="margin:30px 0 0;"><tr><td align="center" bgcolor="#f9b62c" style="border-radius:40px;background:#f9b62c;"><a href="${esc(c.botao.url)}" target="_blank" style="display:inline-block;padding:16px 32px;font-size:17px;line-height:1.2;font-weight:bold;color:#0b2318;text-decoration:none;">${esc(c.botao.texto)}</a></td></tr></table>`
     : ''
 
   const botao2Html = c.botao2
@@ -191,8 +194,8 @@ u + .body .gm-s{background:#000;mix-blend-mode:screen}u + .body .gm-d{background
 <table role="presentation" class="email" width="640" cellspacing="0" cellpadding="0" bgcolor="#021c13" style="width:640px;max-width:640px;background:#021c13;border-radius:18px;overflow:hidden;">
 <tr><td class="lado" bgcolor="#021c13" style="padding:14px 36px;${verde}"><img src="${pecas}/logo.png" height="50" alt="TigerJus" style="height:50px;width:auto;color:#ffffff;font-size:22px;font-weight:bold;"></td></tr>
 <tr><td bgcolor="#021c13" style="${verde}">
-<div class="pc"><table role="presentation" width="100%" cellspacing="0" cellpadding="0"><tr><td valign="middle" height="426" background="${cenas}/abertura-pc.jpg" style="height:426px;padding:0 0 30px 36px;background-color:#021c13;background-image:url('${cenas}/abertura-pc.jpg');background-size:cover;background-position:center;"><table role="presentation" width="300" cellspacing="0" cellpadding="0"><tr><td>${abertura(42)}</td></tr></table></td></tr></table></div>
-<!--[if !mso]><!--><div class="cel" style="display:none;max-height:0;overflow:hidden;"><table role="presentation" width="100%" cellspacing="0" cellpadding="0"><tr><td align="center" valign="top" height="557" background="${cenas}/abertura-cel.jpg" style="height:557px;padding:30px 24px 0;text-align:center;background-color:#021c13;background-image:url('${cenas}/abertura-cel.jpg');background-size:cover;background-position:center bottom;">${abertura(36)}</td></tr></table></div><!--<![endif]-->
+<div class="pc"><table role="presentation" width="100%" cellspacing="0" cellpadding="0"><tr><td valign="middle" height="426" background="${cenas}/abertura-pc.jpg" style="height:426px;padding:0 0 30px 36px;background-color:#021c13;background-image:url('${cenas}/abertura-pc.jpg');background-size:cover;background-position:center;"><table role="presentation" width="272" cellspacing="0" cellpadding="0" style="width:272px;"><tr><td class="tit">${abertura(letra.pc)}</td></tr></table></td></tr></table></div>
+<!--[if !mso]><!--><div class="cel" style="display:none;max-height:0;overflow:hidden;"><table role="presentation" width="100%" cellspacing="0" cellpadding="0"><tr><td align="center" valign="top" height="557" background="${cenas}/abertura-cel.jpg" style="height:557px;padding:30px 24px 0;text-align:center;background-color:#021c13;background-image:url('${cenas}/abertura-cel.jpg');background-size:cover;background-position:center bottom;">${abertura(letra.cel)}</td></tr></table></div><!--<![endif]-->
 </td></tr>
 ${faixaHtml}
 <tr><td class="lado" bgcolor="#fffaf1" style="padding:36px 36px 38px;">
