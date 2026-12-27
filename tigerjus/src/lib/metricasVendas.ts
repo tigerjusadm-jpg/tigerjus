@@ -41,7 +41,7 @@ export function montarVendas({ perfis, assin, jornada, pagos, agora }: DadosDeVe
     const d = dias.get(diaBr(e.created_at))
     if (!d) continue
     d.v.add(e.visitante)
-    if (e.evento === 'interagiu') { d.interagiu.add(e.visitante); continue }
+    if (e.evento === 'interagiu' || e.evento === 'ficou') { d.interagiu.add(e.visitante); continue } // sinal de gente, não é etapa
     // Qualificado = passou da primeira página ou fez algo. Quem abre uma página só pode ser curioso ou robô.
     const k = `${diaBr(e.created_at)}|${e.visitante}`
     const vistas = (paginas.get(k) || new Set()).add(`${e.evento}|${e.pagina}`)

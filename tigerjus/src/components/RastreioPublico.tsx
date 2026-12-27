@@ -30,7 +30,7 @@ export default function RastreioPublico() {
   useEffect(() => {
     if (pathname.startsWith('/admin')) return
     try { if (sessionStorage.getItem('tj-gente')) return } catch { return }
-    const sinais = ['pointerdown', 'keydown'] as const
+    const sinais = ['pointerdown', 'keydown', 'touchmove', 'wheel'] as const
     const tira = () => sinais.forEach(s => window.removeEventListener(s, viu))
     const viu = (e: Event) => {
       if (!e.isTrusted) return
@@ -40,6 +40,17 @@ export default function RastreioPublico() {
     }
     sinais.forEach(s => window.addEventListener(s, viu, { passive: true }))
     return tira
+  }, [pathname])
+  // Ficou 10 segundos com a página à vista. Uma vez por visita.
+  useEffect(() => {
+    if (pathname.startsWith('/admin')) return
+    const t = setInterval(() => {
+      if (document.visibilityState !== 'visible') return
+      clearInterval(t)
+      try { if (sessionStorage.getItem('tj-ficou')) return; sessionStorage.setItem('tj-ficou', '1') } catch { return }
+      rastrear('ficou', {}, pathname)
+    }, 10_000)
+    return () => clearInterval(t)
   }, [pathname])
   return null
 }

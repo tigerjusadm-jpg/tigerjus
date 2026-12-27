@@ -234,10 +234,11 @@ function CheckoutContent() {
       if (!quem) return
       const res = await fetch('/api/payment/create', {
         method:'POST', headers:{'Content-Type':'application/json'},
-        body: JSON.stringify({ plan:planId, method:'pix', ciclo, userId:quem.id, email:quem.email, name:quem.user_metadata?.name }),
+        body: JSON.stringify({ plan:planId, method:'pix', ciclo, userId:quem.id, email:quem.email, name:quem.user_metadata?.nome || quem.user_metadata?.name }),
       })
       const data = await res.json()
-      if (!res.ok && data?.error) { alert(data.error); return }
+      if (!res.ok && data?.error) { rastrear('pix_falhou', { status: res.status }); alert(data.error); return }
+      if (!data.pix?.copy_paste) { rastrear('pix_falhou', { status: res.status }); alert('Não foi possível gerar o Pix agora. Tente de novo.'); return }
       if (data.pix) { setPixData(data.pix); rastrear('pix_gerado', { plano: planId, ciclo }) }
 
       const paymentId = String(data.payment_id || '')
@@ -254,7 +255,7 @@ function CheckoutContent() {
           }
         }, 3000)
       }
-    } catch (e) { console.error(e) }
+    } catch (e) { console.error(e); rastrear('pix_falhou', { status: 0 }); alert('Não foi possível gerar o Pix agora. Confira a internet e tente de novo.') }
     finally { setLoading(false) }
   }
 
