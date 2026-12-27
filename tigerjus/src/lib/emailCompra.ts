@@ -38,6 +38,7 @@ export async function enviarCompraConfirmada(userId: string, paymentId: string, 
   const { assunto, conteudo } = conteudoCompra(c, data.user?.user_metadata?.nome || data.user?.user_metadata?.full_name)
   return enviarEmail({
     para, userId, assunto, conteudo, tipo: 'compra_confirmada', marketing: false,
+    responderPara: 'tigerjusadm@gmail.com', // atendimento do TigerJus
     chaveUnica: `compra-${paymentId}`,
   })
 }
