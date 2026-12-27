@@ -9,11 +9,11 @@ import { lerMarketing, META_DIARIA } from '@/lib/placarComercial'
 const DIA = 86_400_000
 const UTC3 = 3 * 3_600_000 // Brasília
 
-type Perfil = { id: string; role?: string | null; created_at: string }
+type Perfil = { id: string; role?: string | null; created_at: string; ultimo_acesso?: string | null }
 type Assinatura = { user_id: string; status: string; valor: number | string | null; inicio: string; fim: string; created_at: string; mp_payment_id?: string | null }
 type Evento = { visitante: string; user_id?: string | null; evento?: string | null; pagina?: string | null; meta?: any; created_at: string }
 type Pagamento = { user_id: string; meta?: any; created_at: string }
-type Envio = { agente: string; created_at: string }
+type Envio = { agente: string; created_at: string; user_id?: string | null }
 type Agente = { slug: string; ativo: boolean; ultima_execucao?: string | null }
 export type DadosDoResumo = { perfis: Perfil[]; assin: Assinatura[]; jornada: Evento[]; pagos: Pagamento[]; envios: Envio[]; agentes: Agente[]; agora: string }
 
@@ -65,11 +65,23 @@ export function montarResumo({ perfis, assin, jornada, pagos, envios, agentes, a
   const limitePix = new Date(t - 3 * DIA).toISOString()
   const pixAberto = new Set(deAluno.filter(a => a.status === 'pendente' && a.created_at >= limitePix && !pagantes.has(a.user_id)).map(a => a.user_id)).size
 
+  // Resultado de cada agente: das pessoas que receberam e-mail, quantas treinaram no mesmo dia ou depois
+  // (ultimo_acesso é a data, em UTC, do último treino gravado pelo /api/xp). Só alunos, sem a equipe.
+  const acesso = new Map(perfis.map(p => [p.id, String(p.ultimo_acesso || '').slice(0, 10)]))
+  const resultado = (slug: string) => {
+    const primeiro = new Map<string, string>()
+    for (const e of envios) if (e.agente === slug && e.created_at >= seteDias && e.user_id && alunos.has(e.user_id)) {
+      const dia = e.created_at.slice(0, 10)
+      if (dia < (primeiro.get(e.user_id) || '9')) primeiro.set(e.user_id, dia)
+    }
+    return { pessoas7d: primeiro.size, treinaram7d: Array.from(primeiro).filter(([id, dia]) => (acesso.get(id) || '') >= dia).length }
+  }
+
   return {
     lidoEm: agora, metaDiaria: META_DIARIA,
     hoje: periodo(hoje), seteDias: periodo(seteDias),
     alunos: alunos.size, pagantes: pagantes.size, pixAberto,
-    agentes: agentes.map(a => ({ slug: a.slug, ativo: !!a.ativo, ultima: a.ultima_execucao || null, enviados7d: envios.filter(e => e.agente === a.slug && e.created_at >= seteDias).length })),
+    agentes: agentes.map(a => ({ slug: a.slug, ativo: !!a.ativo, ultima: a.ultima_execucao || null, enviados7d: envios.filter(e => e.agente === a.slug && e.created_at >= seteDias).length, ...resultado(a.slug) })),
   }
 }
 
@@ -77,11 +89,11 @@ export async function lerResumo(agora = new Date()) {
   const db = supabaseAdmin()
   const desde = new Date(agora.getTime() - 8 * DIA).toISOString()
   const [perfis, assin, jornada, pagos, envios, ag] = await Promise.all([
-    buscarTudo<Perfil>((a, b) => db.from('profiles').select('id, role, created_at').order('id').range(a, b)),
+    buscarTudo<Perfil>((a, b) => db.from('profiles').select('id, role, created_at, ultimo_acesso').order('id').range(a, b)),
     buscarTudo<Assinatura>((a, b) => db.from('assinaturas').select('id, user_id, status, valor, inicio, fim, created_at, mp_payment_id').order('id').range(a, b)),
     buscarTudo<Evento>((a, b) => db.from('jornada_eventos').select('id, visitante, user_id, evento, pagina, meta, created_at').neq('visitante', 'servidor').gte('created_at', desde).order('id').range(a, b)),
     buscarTudo<Pagamento>((a, b) => db.from('jornada_eventos').select('id, user_id, meta, created_at').eq('evento', 'pagamento_aprovado').gte('created_at', desde).order('id').range(a, b)),
-    buscarTudo<Envio>((a, b) => db.from('email_envios').select('id, agente, created_at').eq('status', 'enviado').not('agente', 'is', null).not('tipo', 'in', '(teste,previa)').gte('created_at', desde).order('id').range(a, b)),
+    buscarTudo<Envio>((a, b) => db.from('email_envios').select('id, agente, user_id, created_at').eq('status', 'enviado').not('agente', 'is', null).not('tipo', 'in', '(teste,previa)').gte('created_at', desde).order('id').range(a, b)),
     db.from('toca_agentes').select('slug, ativo, ultima_execucao'),
   ])
   if (ag.error) throw new Error('resumo: ' + ag.error.message)
