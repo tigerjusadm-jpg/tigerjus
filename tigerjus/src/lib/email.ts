@@ -32,6 +32,7 @@ export type ConteudoEmail = {
   botao?: BotaoEmail          // ação principal, quando houver
   botao2?: BotaoEmail         // segunda ação (opcional), botão com contorno dourado
   agente?: { emoji: string; nome: string } // assinatura do agente da Toca
+  faixa?: { icone: 'ico1' | 'ico2' | 'ico3'; linhas: string[] }[] // ícones de public/email/parceria
   linkDescadastro?: string    // presente apenas em e-mails de relacionamento
 }
 
@@ -129,99 +130,80 @@ export function primeiroNome(nome?: string | null): string {
   return n ? n.charAt(0).toUpperCase() + n.slice(1).toLowerCase() : ''
 }
 
-// Logo oficial (mesma do site, cadastrada no admin).
-const LOGO_URL = 'https://pmzwikcwyulznulgqswy.supabase.co/storage/v1/object/public/tigerjus-assets/branding/identidade/1781620080063-logo-tigerjus-transparencia.png'
 
 export function montarEmail(c: ConteudoEmail, agora = new Date()): { html: string; text: string } {
-  // Modelo "Selva Black" aprovado pelo Jomar (16/12/2026) — padrão de todos os e-mails.
-  // Desktop: título à esquerda + tigre à direita. Celular: os dois blocos empilham.
+  // Modelo com a identidade da Central Tiger, pedido pelo JSouza em 27/12/2026: o mesmo desenho do
+  // e-mail aos leads (lib/emailParceria), mas com o título escrito em texto, porque muda a cada e-mail.
   // Saudação só com o período ("Bom dia,"), sem nome — decisão do Jomar.
   const saud = `${saudacao(agora)},`
   const frase = otimismoDoDia(agora)
   const assinaturaAgente = c.agente ? `${c.agente.nome} • Toca do Tigre` : ''
-  const assets = `${urlBase()}/email`
+  const cenas = `${urlBase()}/email/selva`
+  const pecas = `${urlBase()}/email/parceria`
   const preheader = (c.paragrafos[0] || c.titulo).slice(0, 110)
 
-  // App Gmail (iPhone) em modo escuro inverte as cores e deixava o e-mail branco.
-  // Os fundos vão também como background-image (que o Gmail não inverte) e os
-  // textos ficam dentro de gm-s/gm-d: CSS que só o Gmail lê (u + .body) e que
-  // desfaz a inversão; gm-h devolve o matiz (sem ele o dourado sai lilás).
-  // Nos demais apps o efeito é nulo.
+  // App Gmail (iPhone) em modo escuro inverte as cores do texto, mas não as imagens de fundo.
+  // Nas partes escuras, o texto claro fica dentro de gm-s/gm-d: CSS que só o Gmail lê (u + .body)
+  // e que desfaz a inversão. A parte creme não precisa: fundo e texto invertem juntos.
   const gm = (h: string) => `<div class="gm-s"><div class="gm-d"><div class="gm-h">${h}</div></div></div>`
+  const verde = 'background-color:#021c13;background-image:linear-gradient(#021c13,#021c13);'
+
+  const abertura = (tamanho: number) => gm(`<p style="margin:0 0 10px;font-size:16px;line-height:1.4;font-weight:bold;color:#f9c95a;">${esc(saud)}</p>
+<h1 style="margin:0;font-size:${tamanho}px;line-height:1.08;letter-spacing:-.8px;font-weight:800;color:#ffffff;">${esc(c.titulo)}</h1>`)
+
+  const faixaHtml = c.faixa?.length
+    ? `<tr><td bgcolor="#fbefdc" style="padding:24px 18px 26px;"><table role="presentation" width="100%" cellspacing="0" cellpadding="0"><tr>${c.faixa.map((f, i) =>
+      `<td class="ic" width="${Math.floor(100 / c.faixa!.length)}%" align="center" valign="top" style="padding:0 12px;${i ? 'border-left:1px solid #e6d3b3;' : ''}"><img src="${pecas}/${f.icone}.png" width="105" alt="" style="margin:0 auto;"><p style="margin:8px 0 0;font-size:17px;line-height:1.3;font-weight:bold;color:#0b2a1d;">${f.linhas.map(esc).join('<br>')}</p></td>`).join('')}</tr></table></td></tr>`
+    : ''
 
   const corpoHtml = c.paragrafos
-    .map(p => `<p style="margin:0 0 16px;font-size:16px;line-height:1.7;color:#e8e8dc;">${esc(p)}</p>`)
+    .map(p => `<p style="margin:0 0 16px;font-size:17px;line-height:1.6;color:#2b3d34;">${esc(p)}</p>`)
     .join('')
 
   const botaoHtml = c.botao
-    ? `<tr><td style="padding-bottom:26px;">
-<table class="button-table" role="presentation" cellspacing="0" cellpadding="0"><tr><td align="center" bgcolor="#d7b46d" style="border-radius:6px;background:#d7b46d;background-image:linear-gradient(#d7b46d,#d7b46d);">
-<a class="button-link" href="${esc(c.botao.url)}" target="_blank" style="display:inline-block;padding:15px 25px;font-size:15px;font-weight:bold;line-height:1.2;color:#18120a;text-decoration:none;letter-spacing:.3px;">${esc(c.botao.texto)}</a>
-</td></tr></table>
-</td></tr>`
+    ? `<table role="presentation" class="bt" cellspacing="0" cellpadding="0" style="margin:10px 0 0;"><tr><td align="center" bgcolor="#f9b62c" style="border-radius:40px;background:#f9b62c;"><a href="${esc(c.botao.url)}" target="_blank" style="display:inline-block;padding:16px 32px;font-size:17px;line-height:1.2;font-weight:bold;color:#0b2318;text-decoration:none;">${esc(c.botao.texto)}</a></td></tr></table>`
     : ''
 
   const botao2Html = c.botao2
-    ? `<tr><td style="padding-bottom:26px;">
-<table class="button-table" role="presentation" cellspacing="0" cellpadding="0"><tr><td align="center" style="border-radius:6px;border:2px solid #d7b46d;">
-<a class="button-link" href="${esc(c.botao2.url)}" target="_blank" style="display:inline-block;padding:13px 23px;font-size:15px;font-weight:bold;line-height:1.2;color:#dfc17b;text-decoration:none;letter-spacing:.3px;">${esc(c.botao2.texto)}</a>
-</td></tr></table>
-</td></tr>`
+    ? `<table role="presentation" class="bt" cellspacing="0" cellpadding="0" style="margin:14px 0 0;"><tr><td align="center" style="border-radius:40px;border:2px solid #0b2a1d;"><a href="${esc(c.botao2.url)}" target="_blank" style="display:inline-block;padding:14px 30px;font-size:17px;line-height:1.2;font-weight:bold;color:#0b2a1d;text-decoration:none;">${esc(c.botao2.texto)}</a></td></tr></table>`
     : ''
 
   const rodapeHtml = `Você recebeu este e-mail por ter conta no TigerJus.`
-    + (c.linkDescadastro ? `<br><a href="${esc(c.linkDescadastro)}" style="color:#dfc17b;text-decoration:none;">Não quero mais receber estes e-mails</a>` : '')
-    + `<br><span style="color:#7d7d7d;">FOCO Consultoria e Marketing - E. da Rocha · CNPJ 01.631.077/0001-22</span>`
+    + (c.linkDescadastro ? `<br><a href="${esc(c.linkDescadastro)}" style="color:#f9b62c;">Não quero mais receber estes e-mails</a>` : '')
+    + `<br><span style="color:#93a79b;">TigerJus é da FOCO Consultoria e Marketing - E. da Rocha · CNPJ 01.631.077/0001-22</span>`
 
   const html = `<!doctype html>
-<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="dark"><meta name="supported-color-schemes" content="dark"><title>${esc(c.titulo)}</title>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><meta name="supported-color-schemes" content="light"><title>${esc(c.titulo)}</title>
 <style>
+img{display:block;border:0;outline:none;text-decoration:none}
 @media only screen and (max-width:640px){
- .outer{padding:0!important}.email{width:100%!important}.logo-wrap{padding:20px 24px!important}
- .hero-table{width:100%!important}.hero-text,.hero-photo{display:block!important;width:100%!important;max-width:100%!important}
- .hero-copy{padding:30px 24px 28px!important}.headline{font-size:31px!important;line-height:1.13!important}
- .hero-img{width:100%!important;max-width:100%!important;height:auto!important}.body-copy{padding:30px 24px!important}
- .footer{padding:24px!important}.button-table{width:100%!important}.button-link{display:block!important;text-align:center!important}
+ .fora{padding:0!important}.email{width:100%!important;border-radius:0!important}
+ .pc{display:none!important}.cel{display:block!important;max-height:none!important;overflow:visible!important}
+ .lado{padding-left:24px!important;padding-right:24px!important}
+ .ic{padding-left:6px!important;padding-right:6px!important}.ic p{font-size:16px!important}.ic img{width:90px!important;height:auto!important}
+ .bt{width:100%!important}.bt a{display:block!important;text-align:center!important}
 }
 u + .body .gm-s{background:#000;mix-blend-mode:screen}u + .body .gm-d{background:#000;mix-blend-mode:difference}u + .body .gm-h{filter:hue-rotate(180deg)}
-p{margin:0 0 16px}a{color:#dfc17b}img{display:block;border:0;outline:none;text-decoration:none}
 </style></head>
-<body class="body" style="margin:0;padding:0;background:#000000;background-image:linear-gradient(#000000,#000000);color:#f4f2ea;font-family:Arial,Helvetica,sans-serif;" bgcolor="#000000">
+<body class="body" style="margin:0;padding:0;background:#e9e4d8;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;">
 <div style="display:none;max-height:0;overflow:hidden;opacity:0;mso-hide:all;">${esc(preheader)}</div>
-<table role="presentation" width="100%" cellspacing="0" cellpadding="0" bgcolor="#000000" style="background:#000000;background-image:linear-gradient(#000000,#000000);"><tr><td class="outer" align="center" style="padding:24px 10px;">
-<!--[if mso]><table role="presentation" width="640" cellspacing="0" cellpadding="0"><tr><td><![endif]-->
-<table role="presentation" class="email" width="640" cellspacing="0" cellpadding="0" bgcolor="#080808" style="width:100%;max-width:640px;background:#080808;background-image:linear-gradient(#080808,#080808);">
-<tr><td class="logo-wrap" bgcolor="#080808" style="padding:20px 36px;background:#080808;background-image:linear-gradient(#080808,#080808);border-bottom:1px solid #6f5831;">
-<table role="presentation" cellspacing="0" cellpadding="0"><tr>
-<td valign="middle" style="padding-right:10px;"><img src="${LOGO_URL}" width="38" height="38" alt="" style="width:38px;height:38px;"></td>
-<td valign="middle" style="font-family:Georgia,'Times New Roman',serif;font-size:24px;font-weight:bold;letter-spacing:1.5px;color:#dfc17b;">${gm('TIGERJUS')}</td>
-</tr></table>
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0" bgcolor="#e9e4d8"><tr><td class="fora" align="center" style="padding:28px 12px;">
+<table role="presentation" class="email" width="640" cellspacing="0" cellpadding="0" bgcolor="#021c13" style="width:640px;max-width:640px;background:#021c13;border-radius:18px;overflow:hidden;">
+<tr><td class="lado" bgcolor="#021c13" style="padding:14px 36px;${verde}"><img src="${pecas}/logo.png" height="50" alt="TigerJus" style="height:50px;width:auto;color:#ffffff;font-size:22px;font-weight:bold;"></td></tr>
+<tr><td bgcolor="#021c13" style="${verde}">
+<div class="pc"><table role="presentation" width="100%" cellspacing="0" cellpadding="0"><tr><td valign="middle" height="426" background="${cenas}/abertura-pc.jpg" style="height:426px;padding:0 0 30px 36px;background-color:#021c13;background-image:url('${cenas}/abertura-pc.jpg');background-size:cover;background-position:center;"><table role="presentation" width="300" cellspacing="0" cellpadding="0"><tr><td>${abertura(42)}</td></tr></table></td></tr></table></div>
+<!--[if !mso]><!--><div class="cel" style="display:none;max-height:0;overflow:hidden;"><table role="presentation" width="100%" cellspacing="0" cellpadding="0"><tr><td align="center" valign="top" height="557" background="${cenas}/abertura-cel.jpg" style="height:557px;padding:30px 24px 0;text-align:center;background-color:#021c13;background-image:url('${cenas}/abertura-cel.jpg');background-size:cover;background-position:center bottom;">${abertura(36)}</td></tr></table></div><!--<![endif]-->
 </td></tr>
-<tr><td bgcolor="#080808" style="background:#080808;background-image:linear-gradient(#080808,#080808)">
-<table role="presentation" class="hero-table" width="100%" cellspacing="0" cellpadding="0" bgcolor="#080808">
-<tr><td class="hero-text" valign="middle" width="54%" style="width:54%;background:#080808;background-image:linear-gradient(#080808,#080808)">
-<table role="presentation" width="100%" cellspacing="0" cellpadding="0"><tr><td class="hero-copy" style="padding:33px 24px 33px 36px;">${gm(`
-<p style="font-size:15px;line-height:1.5;color:#d7c99e;margin:0 0 15px;">${esc(saud)}</p>
-<h1 class="headline" style="font-family:Georgia,'Times New Roman',serif;font-weight:normal;font-size:36px;color:#f4efdf;line-height:1.12;letter-spacing:-.5px;margin:0;">${esc(c.titulo)}</h1>
-<table role="presentation" cellspacing="0" cellpadding="0" style="margin-top:20px;"><tr><td width="54" height="2" bgcolor="#c3a261" style="height:2px;font-size:0;line-height:0;background:#c3a261;background-image:linear-gradient(#c3a261,#c3a261)">&nbsp;</td></tr></table>
-`)}</td></tr></table>
-</td><td class="hero-photo" width="46%" valign="middle" style="width:46%;background:#080808;background-image:linear-gradient(#080808,#080808)">
-<img class="hero-img" src="${assets}/tiger-hero.jpg" width="294" alt="" style="width:100%;max-width:294px;height:auto;">
-</td></tr></table>
-</td></tr>
-<tr><td class="body-copy" bgcolor="#101010" style="padding:32px 36px 34px;background:#101010;background-image:linear-gradient(#101010,#101010);border-top:1px solid #79633b;">
-<table role="presentation" width="100%" cellspacing="0" cellpadding="0">
-<tr><td style="font-size:16px;line-height:1.7;color:#e8e8dc;padding-bottom:22px;">${gm(corpoHtml)}</td></tr>
+${faixaHtml}
+<tr><td class="lado" bgcolor="#fffaf1" style="padding:36px 36px 38px;">
+${corpoHtml}
 ${botaoHtml}
 ${botao2Html}
-<tr><td style="font-size:15px;line-height:1.55;color:#dedede;padding-bottom:20px;">${gm(`Conte com a gente,<br><b style="font-family:Georgia,'Times New Roman',serif;font-size:17px;letter-spacing:1px;color:#dfc17b;">TIGERJUS</b>${assinaturaAgente ? `<br><span style="font-size:12px;color:#a9a9a9;">${esc(assinaturaAgente)}</span>` : ''}`)}</td></tr>
-<tr><td bgcolor="#1a1a1a" style="padding:15px 18px;background:#1a1a1a;background-image:linear-gradient(#1a1a1a,#1a1a1a);border-left:2px solid #b89a58;font-size:14px;line-height:1.6;color:#e2d8b8;">${gm(`<b style="font-size:11px;letter-spacing:1.2px;color:#dfc17b;">MENSAGEM DO DIA</b><br>${esc(frase)}`)}</td></tr>
-</table>
+<p style="margin:30px 0 0;font-size:16px;line-height:1.5;color:#2b3d34;">Conte com a gente,<br><b style="color:#0b2a1d;">TigerJus</b>${assinaturaAgente ? `<br><span style="font-size:13px;color:#5d6f65;">${esc(assinaturaAgente)}</span>` : ''}</p>
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="margin:24px 0 0;"><tr><td bgcolor="#fbefdc" style="padding:15px 18px;border-left:4px solid #f9b62c;border-radius:8px;font-size:15px;line-height:1.55;color:#2b3d34;"><b style="color:#0b2a1d;">Mensagem do dia</b><br>${esc(frase)}</td></tr></table>
 </td></tr>
-<tr><td class="footer" bgcolor="#080808" style="padding:24px 36px;border-top:1px solid #4a4430;background:#080808;background-image:linear-gradient(#080808,#080808);color:#b5b5b5;font-size:12px;line-height:1.6;">${gm(rodapeHtml)}</td></tr>
-</table>
-<!--[if mso]></td></tr></table><![endif]--></td></tr></table>
-</body></html>`
+<tr><td class="lado" bgcolor="#021c13" style="padding:26px 36px 28px;${verde}font-size:13px;line-height:1.6;color:#b9c9bf;">${gm(rodapeHtml)}</td></tr>
+</table></td></tr></table></body></html>`
 
   const linhas = [
     saud,

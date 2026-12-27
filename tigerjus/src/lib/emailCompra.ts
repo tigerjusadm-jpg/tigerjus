@@ -4,7 +4,7 @@ import { enviarEmail, primeiroNome, urlBase, type ConteudoEmail } from '@/lib/em
 
 export type CompraConfirmada = { plano: string; valor: number; inicio: Date; fim: Date; agendada: boolean }
 
-const reais = (v: number) => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }).replace(/\u00a0/g, ' ')
+const reais = (v: number) => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
 const dia = (d: Date) => d.toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo' })
 const nomeDoPlano = (p: string) => {
   const s = String(p || 'pro').toLowerCase()
@@ -17,7 +17,7 @@ export function conteudoCompra(c: CompraConfirmada, nome?: string | null): { ass
     assunto: `Pagamento confirmado: plano ${plano} do TigerJus`,
     conteudo: {
       nome: primeiroNome(nome),
-      titulo: c.agendada ? `Seu plano ${plano} está garantido` : `Seu plano ${plano} está ativo`,
+      titulo: c.agendada ? `Seu plano ${plano} está\u00a0garantido` : `Seu plano ${plano} está\u00a0ativo`,
       paragrafos: [
         `Recebemos o seu pagamento de ${reais(c.valor)}. Obrigado por estudar com o TigerJus.`,
         c.agendada
@@ -26,7 +26,11 @@ export function conteudoCompra(c: CompraConfirmada, nome?: string | null): { ass
         'A assinatura não renova sozinha: nada é cobrado sem você pedir.',
         'Se algo não abrir, responda este e-mail.',
       ],
-      botao: { texto: 'COMEÇAR A TREINAR', url: `${urlBase()}/plataforma` },
+      faixa: [
+        { icone: 'ico1', linhas: [`Plano ${plano}`, reais(c.valor)] },
+        { icone: 'ico2', linhas: c.agendada ? ['Novo período até', dia(c.fim)] : ['Vale até', dia(c.fim)] },
+      ],
+      botao: { texto: 'Começar a treinar', url: `${urlBase()}/plataforma` },
     },
   }
 }
