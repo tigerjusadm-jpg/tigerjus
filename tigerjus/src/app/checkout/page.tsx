@@ -335,10 +335,11 @@ function CheckoutContent() {
           </div>
         </div>
 
-        <div style={{background:'var(--gray)',border:'1px solid rgba(212,168,67,0.15)',borderRadius:20,overflow:'hidden'}}>
+        <div className="ck-pagar" style={{background:'var(--gray)',border:'1px solid rgba(212,168,67,0.15)',borderRadius:20,overflow:'hidden'}}>
           <div style={{background:'linear-gradient(135deg,rgba(212,168,67,0.1),rgba(232,98,26,0.06))',padding:'20px 24px',borderBottom:'1px solid rgba(212,168,67,0.12)'}}>
             <div style={{fontFamily:'var(--font-display)',fontSize:20,fontWeight:900}}>Finalizar Assinatura</div>
             <div style={{fontSize:13,color:'var(--text-muted)',marginTop:4}}>TigerJus {plan.name} — R${precoExibido}{sufixoCiclo}</div>
+            <div className="ck-prazo" style={{fontSize:13,color:'var(--text-muted)',marginTop:4}}>{ehAnual ? '12 meses' : '30 dias'} de acesso, sem renovação automática</div>
           </div>
           <div style={{padding:24}}>
 
@@ -461,6 +462,9 @@ function CheckoutContent() {
       </div>
       <div className="grain-overlay" />
       <style>{`
+        /* No celular, os dados e o Pix vêm primeiro; o resumo do plano desce. */
+        .ck-prazo{display:none}
+        @media(max-width:700px){.ck-pagar{order:-1}.ck-prazo{display:block}}
         @keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:0.5;transform:scale(0.9)}}
       `}</style>
     </div>

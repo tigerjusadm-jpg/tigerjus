@@ -2132,8 +2132,9 @@ html[data-hero-anim="fim"] .lp-banner { display: block; animation: tjBannerEntra
   .lp-menu { top: 60px; }
   .lp-hero { padding: 76px 0 26px; }
   .lp-hero-in { grid-template-columns: 1fr; gap: 0; text-align: center; }
-  .lp-hero-arte { order: -1; aspect-ratio: 4 / 3; border-radius: 20px; }
-  .lp-hero-arte img { object-position: 50% 30%; }
+  .lp-hero-arte { order: -1; aspect-ratio: 16 / 9; border-radius: 20px; }
+  .lp-hero-arte img { object-position: 50% 32%; }
+  .lp-hero-arte .lp-pill-arte { bottom: 8px; }
   .lp-hero-txt > .lp-pill { display: none; }
   .lp-pill-arte { display: inline-flex; position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); font-size: 10.5px; padding: 6px 12px; }
   .lp-h1 { font-size: clamp(34px, 10.4vw, 46px); margin: 22px 0 12px; }
