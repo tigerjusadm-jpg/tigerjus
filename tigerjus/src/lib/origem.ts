@@ -22,5 +22,6 @@ export function nomeOrigem(m: Record<string, any> | null | undefined): string | 
   if (/(^|\.)google\./.test(o)) return 'Google'
   if (/(^|\.)bing\.|duckduckgo|yahoo/.test(o)) return 'Outros buscadores'
   if (o.includes('facebook')) return 'Facebook'
+  if (o.includes('tiktok')) return 'TikTok'
   return o
 }

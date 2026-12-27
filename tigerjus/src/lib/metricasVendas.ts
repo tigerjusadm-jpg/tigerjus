@@ -95,8 +95,16 @@ export function montarVendas({ perfis, assin, jornada, pagos, agora }: DadosDeVe
     }
   }).sort((a, b) => a.inicio.localeCompare(b.inicio)).slice(-40)
 
+  // As outras visitas da semana, uma linha cada, também sem dizer quem é: quando, aparelho, origem, tem conta, país, páginas e segundos.
+  const passagens7d = [...new Set(semana.map(e => e.visitante))].filter(v => !alvo.has(v)).map(v => {
+    const l = semana.filter(e => e.visitante === v).sort((a, b) => a.created_at.localeCompare(b.created_at))
+    const m = l.map(e => e.meta).find(x => x?.utm_source || x?.origem)
+    return [l[0].created_at.slice(0, 16), l[0].meta?.aparelho || null, m?.utm_source || m?.origem || null, l.some(e => !!e.user_id), l.find(e => e.meta?.pais)?.meta.pais || null,
+      l.slice(0, 6).map(e => (e.evento === 'page_view' ? e.pagina : e.evento)).join(' '), Math.round((Date.parse(l[l.length - 1].created_at) - Date.parse(l[0].created_at)) / 1000)] as const
+  }).sort((a, b) => a[0].localeCompare(b[0])).slice(-120)
+
   return {
-    metaDiaria: META_DIARIA, porDia, caminhos7d,
+    metaDiaria: META_DIARIA, porDia, caminhos7d, passagens7d,
     robosEmLote7d: [...new Set(semana.map(e => e.visitante))].filter(v => lote.has(v)).length,
     receitaRecorrente: cent(mrr), pagantes: vigentes.size,
     gratuitos: alunos.filter(p => !vigentes.has(p.id) && String(p.plano || 'gratuito') === 'gratuito').length,

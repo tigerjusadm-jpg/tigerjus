@@ -10,6 +10,14 @@ export const dynamic = 'force-dynamic'
 const EVENTOS = new Set(['page_view', 'login_ok', 'login_google', 'cadastro_enviado', 'pix_gerado', 'pix_copiado', 'checkout_aberto', 'checkout_preencheu', 'checkout_tentou', 'interagiu'])
 const BOT = /bot|crawl|spider|slurp|preview|facebookexternalhit|whatsapp|headless|lighthouse|vercel|compatible;|google-|googleother|inspectiontool|meta-external/i
 
+// Os aplicativos abrem o link num navegador próprio e nem sempre dizem de onde a pessoa veio. O nome do aplicativo fica no navegador.
+function aplicativo(ua: string) {
+  if (/Instagram/i.test(ua)) return 'instagram'
+  if (/musical_ly|BytedanceWebview|TikTok/i.test(ua)) return 'tiktok'
+  if (/FBAN|FBAV/i.test(ua)) return 'facebook'
+  return null
+}
+
 function aparelho(ua: string) {
   if (/iPad|Tablet/i.test(ua)) return 'Tablet'
   if (/Mobi|Android|iPhone/i.test(ua)) return 'Celular'
@@ -33,6 +41,12 @@ export async function POST(req: NextRequest) {
       if (typeof v === 'string') meta[k] = v.slice(0, 80)
       else if (typeof v === 'number' || typeof v === 'boolean' || v === null) meta[k] = v
     }
+
+    const app = aplicativo(ua)
+    if (app && meta.inicio_visita && !meta.utm_source && !meta.origem) meta.origem = app
+    // Só a sigla do país, dada pela hospedagem: ajuda a separar robô de fora. O endereço de internet não é guardado.
+    const pais = req.headers.get('x-vercel-ip-country')
+    if (meta.inicio_visita && pais && /^[A-Z]{2}$/.test(pais)) meta.pais = pais
 
     let userId: string | null = null
     const token = (req.headers.get('authorization') || '').replace('Bearer ', '').trim()
