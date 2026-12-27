@@ -13,10 +13,11 @@ export const maxDuration = 60
 
 const TIPO = 'parceria_lead'
 const MAX_DIA = 10
+const CAIXA_RESPOSTAS = 'tigerjusadm@gmail.com' // escolhida pelo JSouza em 27/12/2026
 
 const mandar = (para: string, tipo: string) =>
   enviarEmail({
-    para, tipo, agente: tipo === TIPO ? 'lobo-guara' : undefined, marketing: false,
+    para, tipo, responderPara: CAIXA_RESPOSTAS, agente: tipo === TIPO ? 'lobo-guara' : undefined, marketing: false,
     chaveUnica: tipo === TIPO ? `${TIPO}/${para}` : undefined, // se a chamada for repetida, o Resend não manda de novo
     assunto: tipo === TIPO ? ASSUNTO_PARCERIA : `[Teste] ${ASSUNTO_PARCERIA}`,
     conteudo: { titulo: ASSUNTO_PARCERIA, paragrafos: [] },

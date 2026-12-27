@@ -90,7 +90,7 @@ export async function mandarTreino(email: string, envios: number, { feito = null
   const corpo = ['São 10 questões de provas anteriores da 1ª fase, com a nota na hora. Leva poucos minutos.', 'Toda semana chega outro treino.']
   const rodape = 'Você recebeu este e-mail porque pediu treino no fim do Desafio OAB. Se não foi você ou não quer mais, saia por este link'
   return enviarEmail({
-    para: email, tipo: teste ? 'teste_treino' : ENVIO, marketing: false, linkSair: sair,
+    para: email, tipo: teste ? 'teste_treino' : ENVIO, marketing: false, linkSair: sair, responderPara: 'tigerjusadm@gmail.com',
     chaveUnica: teste ? undefined : `${ENVIO}/${codigoSaida(email)}/${envios}`,
     assunto: teste ? `[Teste] ${ASSUNTO}` : ASSUNTO,
     conteudo: { titulo, paragrafos: [] },
