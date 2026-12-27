@@ -29,7 +29,7 @@ export function montarVendas({ perfis, assin, jornada, pagos, agora }: DadosDeVe
 
   // Série por dia de Brasília. Dia sem movimento aparece com zero.
   const hoje = diaBr(agora)
-  const nova = () => ({ v: new Set<string>(), engajou: new Set<string>(), desafio: new Set<string>(), terminou: new Set<string>(), checkout: new Set<string>(), pix: new Set<string>(), contas: 0, vendas: 0, receita: 0 })
+  const nova = () => ({ v: new Set<string>(), engajou: new Set<string>(), abriu: new Set<string>(), desafio: new Set<string>(), terminou: new Set<string>(), checkout: new Set<string>(), pix: new Set<string>(), contas: 0, vendas: 0, receita: 0 })
   const dias = new Map<string, ReturnType<typeof nova>>()
   for (let i = DIAS_SERIE - 1; i >= 0; i--) dias.set(new Date(Date.parse(hoje) - i * DIA).toISOString().slice(0, 10), nova())
   const paginas = new Map<string, Set<string>>()
@@ -42,6 +42,7 @@ export function montarVendas({ perfis, assin, jornada, pagos, agora }: DadosDeVe
     const vistas = (paginas.get(k) || new Set()).add(`${e.evento}|${e.pagina}`)
     paginas.set(k, vistas)
     if (vistas.size > 1) d.engajou.add(e.visitante)
+    if (e.pagina === '/desafio') d.abriu.add(e.visitante)
     if (e.pagina === '/desafio/comecou') d.desafio.add(e.visitante)
     if (e.pagina === '/desafio/terminou') d.terminou.add(e.visitante)
     if (String(e.pagina || '').startsWith('/checkout')) d.checkout.add(e.visitante)
@@ -50,7 +51,7 @@ export function montarVendas({ perfis, assin, jornada, pagos, agora }: DadosDeVe
   for (const p of alunos) { const d = dias.get(diaBr(p.created_at)); if (d) d.contas++ }
   for (const p of vendas) { const d = dias.get(diaBr(p.created_at)); if (d) { d.vendas++; d.receita += Number(p.meta?.valor || 0) } }
   const porDia = [...dias].map(([dia, d]) => ({
-    dia, visitantes: d.v.size, qualificados: d.engajou.size, cadastros: d.contas, desafioComecou: d.desafio.size, desafioTerminou: d.terminou.size,
+    dia, visitantes: d.v.size, qualificados: d.engajou.size, cadastros: d.contas, desafioAbriu: d.abriu.size, desafioComecou: d.desafio.size, desafioTerminou: d.terminou.size,
     checkout: d.checkout.size, pix: d.pix.size, vendas: d.vendas, receita: cent(d.receita),
   }))
 
@@ -69,7 +70,13 @@ export function montarVendas({ perfis, assin, jornada, pagos, agora }: DadosDeVe
   const indicados = alunos.filter(p => p.referred_by)
   const ult7 = porDia.slice(-7).reduce((s, d) => ({ contas: s.contas + d.cadastros, pix: s.pix + d.pix, vendas: s.vendas + d.vendas }), { contas: 0, pix: 0, vendas: 0 })
   const de7 = porDia[porDia.length - 7].dia
-  const visitantes7 = new Set(publico.filter(e => diaBr(e.created_at) >= de7).map(e => e.visitante)).size
+  const semana = publico.filter(e => diaBr(e.created_at) >= de7)
+  const visitantes7 = new Set(semana.map(e => e.visitante)).size
+  const contar = (chave: (e: Evento) => string | null | undefined) => {
+    const m = new Map<string, Set<string>>()
+    for (const e of semana) { const k = chave(e); if (k) m.set(k, (m.get(k) || new Set()).add(e.visitante)) }
+    return [...m].map(([nome, v]) => [nome, v.size] as [string, number]).sort((a, b) => b[1] - a[1]).slice(0, 8)
+  }
 
   return {
     metaDiaria: META_DIARIA, porDia,
@@ -84,6 +91,7 @@ export function montarVendas({ perfis, assin, jornada, pagos, agora }: DadosDeVe
       exAssinantes: [...fim].filter(([, f]) => f <= agora).length,
     },
     indicacao: { indicados: indicados.length, indicadosPagantes: indicados.filter(p => vigentes.has(p.id)).length },
+    paginas7d: contar(e => e.pagina), aparelhos7d: contar(e => e.meta?.aparelho),
     gargalo7d: gargalo({ visitantes: visitantes7, contas: ult7.contas, pix: ult7.pix, vendas: ult7.vendas }, META_DIARIA * 7, 50 * 7),
   }
 }
@@ -94,7 +102,7 @@ export async function lerVendas(agora = new Date()) {
   const [perfis, assin, jornada, pagos] = await Promise.all([
     buscarTudo<Perfil>((a, b) => db.from('profiles').select('id, role, plano, referred_by, created_at').order('id').range(a, b)),
     buscarTudo<Assinatura>((a, b) => db.from('assinaturas').select('id, user_id, status, valor, inicio, fim, created_at, mp_payment_id').order('id').range(a, b)),
-    buscarTudo<Evento>((a, b) => db.from('jornada_eventos').select('id, visitante, user_id, evento, pagina, created_at').neq('visitante', 'servidor').gte('created_at', desde).order('id').range(a, b)),
+    buscarTudo<Evento>((a, b) => db.from('jornada_eventos').select('id, visitante, user_id, evento, pagina, meta, created_at').neq('visitante', 'servidor').gte('created_at', desde).order('id').range(a, b)),
     buscarTudo<Pagamento>((a, b) => db.from('jornada_eventos').select('id, user_id, meta, created_at').eq('evento', 'pagamento_aprovado').gte('created_at', desde).order('id').range(a, b)),
   ])
   // Pago com crédito de indicação não é dinheiro novo: fica fora das assinaturas pagas.
