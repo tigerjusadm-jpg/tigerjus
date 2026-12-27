@@ -94,7 +94,7 @@ export default function ModuloDepoimentos({ adminId }: { adminId?: string }) {
           <div style={{ ...card, marginBottom: 14 }}>
             <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', marginBottom: 10 }}>
               <input value={nome} onChange={e => setNome(e.target.value)} placeholder="Nome (ex.: Ana P.)" style={{ ...inp, flex: '1 1 200px' }} />
-              <input value={papel} onChange={e => setPapel(e.target.value)} placeholder="Papel (ex.: Aprovada OAB)" style={{ ...inp, flex: '1 1 200px' }} />
+              <input value={papel} onChange={e => setPapel(e.target.value)} placeholder="Papel (ex.: Estudante OAB)" style={{ ...inp, flex: '1 1 200px' }} />
             </div>
             <textarea value={texto} onChange={e => setTexto(e.target.value)} placeholder="Texto do depoimento..." rows={3} style={{ ...inp, width: '100%', resize: 'vertical', boxSizing: 'border-box' }} />
             <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 10 }}>

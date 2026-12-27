@@ -79,7 +79,7 @@ const OTIMISMO = [
   'O tigre não caça todos os dias com sorte; caça todos os dias com treino.',
   'Errar no treino é o jeito mais barato de acertar na prova.',
   'Seu preparo está sendo construído agora, uma lei seca por vez.',
-  'Quem revisa hoje lembra amanhã. Quem lembra amanhã, marca certo no dia da prova.',
+  'Quem revisa hoje lembra amanhã. Revise um pouco todo dia.',
   'Não compare o seu capítulo 3 com o capítulo 20 de ninguém. Siga no seu ritmo.',
   'Dez minutos de estudo valem mais que uma hora de intenção.',
   'A banca muda a questão; o artigo continua o mesmo. Domine o artigo.',
