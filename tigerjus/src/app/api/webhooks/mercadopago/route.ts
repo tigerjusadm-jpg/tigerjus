@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 import crypto from 'crypto'
 import { calcularPeriodo, rank } from '@/lib/trocaPlano'
+import { enviarCompraConfirmada } from '@/lib/emailCompra'
 
 const supabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -185,6 +186,10 @@ export async function POST(req: NextRequest) {
     }).then(() => {}, () => {})
 
     console.log(`✅ Plano "${plano}" (${troca.tipo}${troca.creditoDias ? `, +${troca.creditoDias} dias de crédito` : ''}) para ${userId} (pagamento ${paymentId})`)
+
+    // Confirmação da compra por e-mail. Falha aqui não afeta a ativação do plano.
+    await enviarCompraConfirmada(userId, String(paymentId), { plano, valor: valorPago, inicio: troca.inicio, fim: troca.fim, agendada: troca.agendada })
+      .then(r => { if (!r.ok) console.error('E-mail da compra não saiu:', r.erro) }, e => console.error('E-mail da compra não saiu:', e))
 
     // ── 6) COMISSÃO DE INDICAÇÃO — Programa Tigre Embaixador 2.0 ──────────
     // A cada pagamento aprovado do indicado, credita comissão em R$ na
