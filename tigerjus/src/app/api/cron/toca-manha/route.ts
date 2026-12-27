@@ -2,7 +2,7 @@
 // Onça (reativação), Lobo-guará (convite ao Elite), Tucano (indicação), Elefante (segunda), Jacaré (quarta)
 // e Macaco (relatório da IA ao administrador). Agendado em vercel.json.
 import { NextRequest, NextResponse } from 'next/server'
-import { cronAutorizado } from '@/lib/cronAuth'
+import { cronAutorizado, supervisorAutorizado } from '@/lib/cronAuth'
 import { enviarResumoAdmin, executarAgente, type SlugAgente } from '@/lib/tocaRun'
 import { enviarPlacarComercial } from '@/lib/placarComercial'
 import { enviarBalancoCampanha } from '@/lib/balancoCampanha'
@@ -11,7 +11,7 @@ export const dynamic = 'force-dynamic'
 export const maxDuration = 60
 
 export async function GET(req: NextRequest) {
-  if (!cronAutorizado(req)) return NextResponse.json({ error: 'Não autorizado' }, { status: 401 })
+  if (!cronAutorizado(req) && !supervisorAutorizado(req)) return NextResponse.json({ error: 'Não autorizado' }, { status: 401 })
   const resultados = []
   const ate = Date.now() + 50_000 // folga dentro dos 60 s da função
   // Placar de vendas ao administrador (a cada DIAS_PLACAR dias). Falha aqui não atrapalha os agentes.
