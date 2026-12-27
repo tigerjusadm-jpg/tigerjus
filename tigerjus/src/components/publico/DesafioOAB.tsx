@@ -4,6 +4,7 @@
 // A correção vem do servidor (/api/desafio).
 import Link from 'next/link'
 import { useEffect, useRef, useState } from 'react'
+import TreinoPorEmail from '@/components/publico/TreinoPorEmail'
 import { rastrear } from '@/lib/jornada'
 import { useAppSettings } from '@/contexts/AppSettingsContext'
 import { brl, precoVigente, tabelaDeMapa } from '@/lib/precos'
@@ -93,7 +94,7 @@ export default function DesafioOAB({ numero, questoes, notaAmigo }: { numero: nu
             <Link href="/#planos" className="qo-btn linha">COMPARAR PLANOS</Link>
           </div>
         </aside>
-        <p className="ds-outro"><Link href="/login?modo=cadastro">Ainda não quer assinar? Crie a conta grátis e responda mais 15 questões</Link></p>
+        <TreinoPorEmail numero={numero} />
         <section className="qo-bloco">
           <h2>Questão por questão</h2>
           <ul className="ds-lista">

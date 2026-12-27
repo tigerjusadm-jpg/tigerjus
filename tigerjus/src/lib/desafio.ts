@@ -55,6 +55,18 @@ export async function montarDesafio(numero: number): Promise<QuestaoDesafio[]> {
   return (await escolher(numero)).map(q => ({ ref: `${q.discSlug}/${q.slug}`, disciplina: q.disc, exame: q.exame, numero: q.numero, enunciado: q.enunciado, opcoes: q.opcoes }))
 }
 
+/** O desafio que menos repete questões do anterior. Mesma semente, mesma resposta. O acervo aberto é pequeno: pode sobrar repetição. */
+export async function desafioDiferente(semente: number, anterior: number | null): Promise<number> {
+  const antes = new Set(anterior ? (await escolher(anterior)).map(q => q.id) : [])
+  let melhor = semente, menos = Infinity
+  for (let i = 0; i < 60 && menos > 0; i++) {
+    const n = ((semente - 1 + i * 131) % MAX_DESAFIO) + 1
+    const iguais = (await escolher(n)).filter(q => antes.has(q.id)).length
+    if (iguais < menos) { menos = iguais; melhor = n }
+  }
+  return melhor
+}
+
 export async function corrigir(numero: number, respostas: Record<string, unknown>) {
   const itens = (await escolher(numero)).map(q => {
     const ref = `${q.discSlug}/${q.slug}`

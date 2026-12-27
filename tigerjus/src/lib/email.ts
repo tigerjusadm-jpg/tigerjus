@@ -44,6 +44,7 @@ export type EnvioEmail = {
   userId?: string | null
   marketing?: boolean         // default true: respeita opt-out e põe descadastro
   chaveUnica?: string         // o Resend recusa repetir o mesmo envio por 24 h
+  linkSair?: string           // descadastro de quem não tem conta (botão "cancelar inscrição" do Gmail)
   pronto?: { html: string; text: string } // corpo já montado, no lugar do modelo padrão
 }
 
@@ -306,6 +307,11 @@ export async function enviarEmail(e: EnvioEmail): Promise<ResultadoEnvio> {
       headers['List-Unsubscribe'] = `<${link}>`
       headers['List-Unsubscribe-Post'] = 'List-Unsubscribe=One-Click'
     }
+  }
+
+  if (e.linkSair) {
+    headers['List-Unsubscribe'] = `<${e.linkSair}>`
+    headers['List-Unsubscribe-Post'] = 'List-Unsubscribe=One-Click'
   }
 
   // Versão em texto leva os links diretos; a versão HTML mede abertura e clique (só relacionamento).

@@ -2840,6 +2840,15 @@ html[data-user-theme="claro"] { --danger: #B3261E !important; }
 .ds-lista li { display: flex; align-items: center; gap: 14px; padding: 13px 2px; border-bottom: 1px solid rgba(245,185,33,.18); color: #E9E2D4; font-size: 15px; }
 .ds-lista b { width: 62px; flex-shrink: 0; font-size: 13.5px; } .ds-lista b.ok { color: #4ADE80; } .ds-lista b.nao { color: #FCA5A5; }
 .ds-lista span { flex: 1; min-width: 0; } .ds-lista small { display: block; font-size: 13px; color: #A39C90; }
-.ds-outro { text-align: center; margin: 6px 0 20px; } .ds-outro a { color: #FFD66E; font-weight: 700; font-size: 14.5px; }
+.ds-treino { text-align: center; margin: 34px auto 40px; padding: 0 8px; max-width: 460px; }
+.ds-treino h2 { font-family: var(--font-display); font-weight: 800; font-size: 24px; color: #FFD66E; margin: 0 0 8px; }
+.ds-treino p { font-size: 15px; line-height: 1.65; color: #E9E2D4; margin: 0 0 16px; }
+.ds-treino input[type=email] { width: 100%; min-height: 52px; padding: 0 20px; border-radius: 999px; border: 1.5px solid rgba(245,185,33,.45); background: rgba(255,255,255,.05); color: #F8F1E2; font: 500 16px var(--font-body); text-align: center; }
+.ds-treino input[type=email]::placeholder { color: #B5AD9E; } .ds-treino input[type=email]:focus-visible { outline: 2px solid #FFD66E; outline-offset: 2px; }
+.ds-treino .ds-escondido { position: absolute; left: -9999px; width: 1px; height: 1px; }
+.ds-treino .ds-erro { margin: 4px 0; font-size: 14px; color: #FCA5A5; }
+.ds-treino .qo-btn { width: 100%; min-height: 52px; }
+.ds-treino small { display: block; margin: 12px 0 0; font-size: 13px; line-height: 1.55; color: #A39C90; } .ds-treino small a { color: inherit; }
+.ds-treino .ds-conta-gratis { display: inline-block; margin-top: 18px; padding: 8px 0; color: #FFD66E; font-weight: 700; font-size: 14.5px; }
 .lp-desafio-nota { margin-top: 14px; font-size: 14px; line-height: 1.5; color: var(--lp-texto); } .lp-desafio-nota a { color: var(--lp-ouro-cl); font-weight: 700; text-decoration: underline; white-space: nowrap; }
 @media (max-width: 520px) { .ds .ds-acoes .qo-btn { width: 100%; } }
