@@ -113,7 +113,7 @@ export function montarVendas({ perfis, assin, jornada, pagos, noApp = null, agor
   const trilha7d = {
     abriu: quantos(e => e.pagina === '/trilha' && !lote.has(e.visitante)), comecou: quantos(e => e.pagina === '/trilha/comecou'),
     paradas: [1, 2, 3, 4, 5].map(n => quantos(e => e.evento === 'trilha_parada' && Number(e.meta?.n) === n)),
-    terminou: quantos(e => e.pagina === '/trilha/terminou'), assinar: quantos(e => e.pagina === '/trilha/assinar'), gratis: quantos(e => e.pagina === '/trilha/gratis'),
+    terminou: quantos(e => e.pagina === '/trilha/terminou'), assinar: quantos(e => e.pagina === '/trilha/assinar'), gratis: quantos(e => e.pagina === '/trilha/gratis'), convidou: quantos(e => e.pagina === '/trilha/convidou'),
   }
   const viramPlanos7d = new Set(semana.filter(e => e.evento === 'planos_vistos').map(e => e.visitante)).size
 

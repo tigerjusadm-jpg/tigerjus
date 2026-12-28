@@ -9,6 +9,8 @@ import { useAppSettings } from '@/contexts/AppSettingsContext'
 import { brl, precoVigente, tabelaDeMapa } from '@/lib/precos'
 import type { QuestaoDesafio } from '@/lib/desafio'
 
+const SITE = 'https://www.tigerjus.com.br'
+
 type Correcao = { certa: boolean; correta: string; texto: string; comentario: string }
 const GUARDADO = 'tj-trilha'
 const ANIMAIS = [
@@ -115,6 +117,7 @@ export default function TrilhaOAB({ questoes: sorteadas }: { questoes: QuestaoDe
     const fracas = [...new Set(questoes.filter((_, i) => !certas[i]).map(x => x.disciplina))]
       .sort((a, b) => Number(b.startsWith('Ética')) - Number(a.startsWith('Ética'))).slice(0, 2)
     const preco = precoVigente(tabelaDeMapa(settings as unknown as Record<string, unknown>), 'pro')
+    const convite = `🐯 Acertei ${acertos} de ${total} na trilha da OAB do TigerJus. E você, acerta quantas? São ${total} questões reais, grátis e sem cadastro: ${SITE}/trilha?utm_source=trilha&utm_medium=whatsapp`
     return (
       <div className="tr">
         <main className="tr-tela" ref={topo} tabIndex={-1}>
@@ -133,6 +136,7 @@ export default function TrilhaOAB({ questoes: sorteadas }: { questoes: QuestaoDe
           <Link href="/checkout?plan=pro&ciclo=mensal&novo=1&de=trilha" className="tr-btn" onClick={() => rastrear('page_view', {}, '/trilha/assinar')}>ASSINAR O PRO</Link>
           <Link href="/login?modo=cadastro" className="tr-btn linha" onClick={() => rastrear('page_view', {}, '/trilha/gratis')}>Continuar grátis</Link>
           <p className="tr-mini">Na conta grátis são mais 15 questões para experimentar. Estas {total} servem para treinar, não para prever sua nota.</p>
+          <a className="tr-outra" href={`https://wa.me/?text=${encodeURIComponent(convite)}`} target="_blank" rel="noopener noreferrer" onClick={() => rastrear('page_view', { acertos }, '/trilha/convidou')}>Desafiar um colega no WhatsApp</a>
           <button type="button" className="tr-outra" onClick={() => { try { sessionStorage.removeItem(GUARDADO) } catch {} window.location.reload() }}>Fazer outra trilha</button>
         </main>
         <RodapePublico />
