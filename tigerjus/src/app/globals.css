@@ -2853,3 +2853,59 @@ html[data-user-theme="claro"] { --danger: #B3261E !important; }
 .ds-treino .ds-conta-gratis { display: inline-block; margin-top: 18px; padding: 8px 0; color: #FFD66E; font-weight: 700; font-size: 14.5px; }
 .lp-desafio-nota { margin-top: 14px; font-size: 14px; line-height: 1.5; color: var(--lp-texto); } .lp-desafio-nota a { color: var(--lp-ouro-cl); font-weight: 700; text-decoration: underline; white-space: nowrap; }
 @media (max-width: 520px) { .ds .ds-acoes .qo-btn { width: 100%; } }
+
+/* ── Trilha da OAB (/trilha): o caminho em forma de jogo até o plano ── */
+.tr { min-height: 100svh; background: linear-gradient(180deg, rgba(0,16,17,.82), rgba(0,16,17,.25) 240px), #001011 url(/trilha/selva-cel.webp) center top / cover no-repeat fixed; color: #F8F1E2; font-family: var(--font-body); color-scheme: dark; }
+.tr-tela { max-width: 480px; min-height: 100svh; margin: 0 auto; padding: 0 20px 24px; display: flex; flex-direction: column; align-items: center; text-align: center; outline: none; }
+.tr-topo { width: 100%; min-height: 52px; display: flex; align-items: center; justify-content: space-between; font-size: 14px; font-weight: 700; color: #FFD66E; }
+.tr-topo a { padding: 12px 0 12px 16px; color: #C9C2B4; text-decoration: none; }
+.tr-topo .tr-marca { display: flex; align-items: center; gap: 10px; padding-left: 0; font-family: var(--font-display); font-weight: 900; font-size: 19px; letter-spacing: 1.5px; color: #FFD66E; }
+.tr-marca b { width: 30px; height: 30px; border-radius: 8px; display: grid; place-items: center; background: linear-gradient(135deg, #F5B921, #F59E0B); color: #111; font-size: 18px; letter-spacing: 0; }
+.tr h1 { font-family: var(--font-display); font-weight: 900; font-size: clamp(28px, 8.8vw, 40px); line-height: 1.12; color: #FFD66E; margin: 4px 0 6px; }
+.tr-parada h1 { margin-bottom: 14px; }
+.tr-sub { font-size: 16px; line-height: 1.45; margin: 0; color: #F8F1E2; }
+.tr-mapa { height: clamp(320px, calc(100svh - 288px), 540px); width: 100%; margin: 10px 0 12px; overflow: visible; }
+.tr-mapa circle { fill: none; stroke: #1F8F56; stroke-width: 2; }
+.tr-mapa .atual circle, .tr-mapa-tela .atual circle { stroke: #FFD66E; stroke-width: 3; filter: drop-shadow(0 0 7px #F5B921); animation: tr-pulsa 1.8s ease-in-out infinite; }
+.tr-mapa .tigre circle { stroke: #1F8F56; stroke-width: 2.5; }
+.tr-linha, .tr-linha-sombra { fill: none; stroke: #F5B921; stroke-width: 3; stroke-linecap: round; }
+.tr-linha-sombra { stroke-width: 9; opacity: .22; }
+@keyframes tr-pulsa { 50% { filter: drop-shadow(0 0 13px #F5B921); } }
+.tr-btn { width: 100%; min-height: 54px; display: flex; align-items: center; justify-content: center; border: 0; border-radius: 999px; padding: 0 20px; background: linear-gradient(180deg, #FFD66E, #F5B921); color: #111; font: 800 15.5px var(--font-body); letter-spacing: .4px; text-align: center; text-decoration: none; cursor: pointer; }
+.tr-btn.linha { margin-top: 12px; background: rgba(0,16,17,.7); border: 1.5px solid #F5B921; color: #FFD66E; }
+.tr-btn:disabled { opacity: .7; cursor: default; }
+.tr a:focus-visible, .tr button:focus-visible { outline: 2px solid #FFF; outline-offset: 3px; }
+.tr-sub strong { white-space: nowrap; }
+.tr-outra { background: none; border: 0; padding: 14px; color: #FFD66E; font: 700 14.5px var(--font-body); text-decoration: underline; cursor: pointer; }
+.tr-mini { font-size: 13.5px; line-height: 1.5; color: #C9C2B4; margin: 10px 0 0; }
+.tr-fileira { list-style: none; display: flex; justify-content: center; gap: clamp(8px, 3vw, 16px); margin: 0 0 14px; padding: 0; }
+.tr-fileira li { position: relative; border-radius: 50%; border: 2px solid rgba(255,255,255,.18); }
+.tr-fileira img { display: block; width: 48px; height: 48px; border-radius: 50%; filter: brightness(.5) saturate(.7); }
+.tr-fileira .atual { border-color: #FFD66E; box-shadow: 0 0 12px #F5B921; } .tr-fileira .certa { border-color: #1FD67A; } .tr-fileira .errada { border-color: #8A9490; }
+.tr-fileira .atual img, .tr-fileira .certa img, .tr-fileira .errada img { filter: none; }
+.tr-fileira i { position: absolute; right: -5px; bottom: -5px; width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; font: 800 12px/1 var(--font-body); background: #1FD67A; color: #001011; } .tr-fileira .errada i { background: #8A9490; }
+.tr-painel { width: 100%; padding: 16px; border: 1px solid rgba(245,185,33,.6); border-radius: 16px; background: rgba(0,16,17,.88); text-align: left; }
+.tr-painel h2 { font-size: 17px; font-weight: 800; line-height: 1.4; color: #F8F1E2; margin: 0 0 8px; }
+.tr-painel p { font-size: 15.5px; line-height: 1.55; color: #F8F1E2; margin: 0 0 8px; } .tr-painel p:last-child { margin-bottom: 0; }
+.tr-questao small { display: block; font-size: 13px; font-weight: 700; color: #FFD66E; margin-bottom: 6px; }
+.tr-opcoes { width: 100%; min-width: 0; border: 0; margin: 12px 0 0; padding: 0; display: grid; gap: 8px; text-align: left; }
+.tr-opcoes label { position: relative; display: flex; gap: 12px; align-items: center; min-height: 48px; padding: 9px 14px; border: 1.5px solid rgba(255,255,255,.2); border-radius: 12px; background: rgba(0,16,17,.85); font-size: 15px; line-height: 1.45; cursor: pointer; }
+.tr-opcoes label.sel { border-color: #F5B921; background: rgba(60,45,8,.92); } .tr-opcoes b { color: #FFD66E; }
+.tr-opcoes label:focus-within { outline: 2px solid #FFD66E; outline-offset: 2px; }
+.tr-opcoes input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.tr-parada { padding-bottom: 0; }
+.tr-fixo { position: sticky; bottom: 0; width: calc(100% + 40px); margin-top: auto; padding: 14px 20px max(14px, env(safe-area-inset-bottom)); background: linear-gradient(180deg, rgba(0,16,17,0), #001011 24%); }
+.tr-erro { font-size: 14px; color: #FCA5A5; margin: 0; } .tr-erro:not(:empty) { margin-bottom: 8px; }
+.tr-retrato { border-radius: 50%; border: 3px solid #1FD67A; box-shadow: 0 0 22px rgba(31,214,122,.55); margin: 4px 0 10px; animation: tr-chega .45s ease-out; }
+.tr-retrato.errada { border-color: #8A9490; box-shadow: none; } .tr-retrato.tigre { margin-top: 20px; border-color: #FFD66E; box-shadow: 0 0 24px rgba(245,185,33,.6); }
+@keyframes tr-chega { from { transform: scale(.8); opacity: 0; } }
+.tr-sinais { list-style: none; display: flex; gap: 12px; margin: 14px 0; padding: 0; }
+.tr-sinais li { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; background: #1FD67A; color: #001011; } .tr-sinais .errada { background: #2C3936; color: #F8F1E2; }
+.tr-plano { text-align: center; margin-bottom: 14px; } .tr-plano h2 { font-family: var(--font-display); font-size: 24px; color: #FFD66E; margin-bottom: 4px; }
+.tr-plano strong { display: block; font-size: 22px; margin: 2px 0 4px; } .tr-plano small { font-size: 13.5px; color: #C9C2B4; }
+@media (min-width: 700px) {
+  .tr { background-image: linear-gradient(180deg, rgba(0,16,17,.7), rgba(0,16,17,.35)), url(/trilha/selva-pc.webp); }
+  .tr-parada { max-width: 660px; }
+}
+@media (max-height: 720px) { .tr-retrato.tigre { width: 118px; height: 118px; margin-top: 12px; } .tr-retrato.certa, .tr-retrato.errada { width: 130px; height: 130px; } .tr-sinais { margin: 10px 0; } }
+@media (prefers-reduced-motion: reduce) { .tr-mapa .atual circle, .tr-retrato { animation: none; } }

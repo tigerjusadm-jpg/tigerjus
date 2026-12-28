@@ -13,7 +13,7 @@ export type QuestaoDesafio = { ref: string; disciplina: string; exame: number; n
 const FORA = new Set(['direito-civil/exame-46-questao-37'])
 
 // Uma leitura por dia para todos os visitantes. Erro no banco não é guardado: vira exceção.
-const abertas = unstable_cache(async (): Promise<Item[]> => {
+export const abertas = unstable_cache(async (): Promise<Item[]> => {
   const grupos = await Promise.all(DISCIPLINAS.map(async d => (await questoesDaDisciplina(d)).map(q => ({ ...q, disc: d.nome, discSlug: d.slug }))))
   const lista = grupos.flat().filter(q => !FORA.has(`${q.discSlug}/${q.slug}`))
   if (lista.length < TOTAL) throw new Error(`desafio: só ${lista.length} questões abertas`)
@@ -27,11 +27,11 @@ export const numeroValido = (v: unknown): number | null => {
 /** Nota que veio no convite (0 a 10) ou nada. */
 export const notaValida = (v: unknown): number | null => (typeof v === 'string' && /^(10|\d)$/.test(v) ? Number(v) : null)
 
-function sorteio(semente: number) { // mulberry32: mesma semente, mesma ordem
+export function sorteio(semente: number) { // mulberry32: mesma semente, mesma ordem
   let a = semente * 2654435761 >>> 0
   return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296 }
 }
-function embaralhar<T>(l: T[], r: () => number): T[] {
+export function embaralhar<T>(l: T[], r: () => number): T[] {
   const a = [...l]
   for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]] }
   return a

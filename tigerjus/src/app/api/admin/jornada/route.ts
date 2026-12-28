@@ -27,13 +27,13 @@ const PAGINA: Record<string, string> = {
   '/': 'Landing (página inicial)', '/login': 'Login / cadastro', '/checkout': 'Checkout',
   '/plataforma': 'Plataforma', '/dashboard': 'Plataforma', '/termos': 'Termos de uso',
   '/privacidade': 'Política de privacidade', '/assinatura': 'Regras da assinatura',
-  '/desafio': 'Desafio OAB', '/desafio/comecou': 'Desafio OAB: começou', '/desafio/terminou': 'Desafio OAB: terminou', '/desafio/convidou': 'Desafio OAB: convidou amigos', '/questoes-oab': 'Questões da OAB (públicas)',
+  '/trilha': 'Trilha da OAB', '/trilha/comecou': 'Trilha da OAB: começou', '/trilha/terminou': 'Trilha da OAB: terminou', '/trilha/assinar': 'Trilha da OAB: tocou em assinar', '/trilha/gratis': 'Trilha da OAB: continuou grátis', '/desafio': 'Desafio OAB', '/desafio/comecou': 'Desafio OAB: começou', '/desafio/terminou': 'Desafio OAB: terminou', '/desafio/convidou': 'Desafio OAB: convidou amigos', '/questoes-oab': 'Questões da OAB (públicas)',
   '/bem-vindo': 'Boas-vindas', '/app': 'Instalar o app', '/reset-password': 'Redefinir senha',
 }
 const EVENTO: Record<string, string> = {
   login_ok: 'Entrou com e-mail e senha', login_google: 'Clicou em entrar com Google',
   cadastro_enviado: 'Criou a conta (recebe um e-mail para confirmar)', pix_gerado: 'Gerou o Pix', pix_copiado: 'Copiou o código Pix',
-  checkout_aberto: 'Abriu a tela com conta e Pix', checkout_preencheu: 'Começou a preencher os dados do pagamento', checkout_tentou: 'Tocou no botão de gerar o Pix', interagiu: 'Tocou na página', ficou: 'Ficou 10 segundos na página', planos_vistos: 'Viu os preços na página inicial', desafio_questao: 'Respondeu uma questão do Desafio', pix_falhou: 'O Pix não foi gerado (erro)',
+  checkout_aberto: 'Abriu a tela com conta e Pix', checkout_preencheu: 'Começou a preencher os dados do pagamento', checkout_tentou: 'Tocou no botão de gerar o Pix', interagiu: 'Tocou na página', ficou: 'Ficou 10 segundos na página', planos_vistos: 'Viu os preços na página inicial', desafio_questao: 'Respondeu uma questão do Desafio', trilha_parada: 'Passou por uma parada da Trilha', pix_falhou: 'O Pix não foi gerado (erro)',
   pagamento_aprovado: 'Pagamento confirmado', upgrade_click: 'Abriu os planos', limite_questoes: 'Acabaram as questões do plano', checkout_start: 'Escolheu um plano',
 }
 

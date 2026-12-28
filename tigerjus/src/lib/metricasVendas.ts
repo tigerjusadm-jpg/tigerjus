@@ -85,7 +85,7 @@ export function montarVendas({ perfis, assin, jornada, pagos, noApp = null, agor
   }
 
   // Caminho de quem abriu o pagamento ou o Desafio na semana, sem dizer quem é: serve para achar onde a pessoa para.
-  const alvo = new Set(semana.filter(e => /^\/(checkout|desafio)/.test(String(e.pagina || ''))).map(e => e.visitante))
+  const alvo = new Set(semana.filter(e => /^\/(checkout|desafio|trilha)/.test(String(e.pagina || ''))).map(e => e.visitante))
   const caminhos7d = [...alvo].map(v => {
     const l = publico.filter(e => e.visitante === v).sort((a, b) => a.created_at.localeCompare(b.created_at))
     const ini = Date.parse(l[0].created_at)
@@ -108,6 +108,13 @@ export function montarVendas({ perfis, assin, jornada, pagos, noApp = null, agor
   const maiorQuestao = new Map<string, number>()
   for (const e of semana) if (e.evento === 'desafio_questao') maiorQuestao.set(e.visitante, Math.max(maiorQuestao.get(e.visitante) || 0, Number(e.meta?.n) || 0))
   const desafioPorQuestao7d = Array.from({ length: 10 }, (_, i) => [...maiorQuestao.values()].filter(n => n > i).length)
+  // Trilha da OAB: quantos começaram, passaram por cada parada, terminaram e escolheram assinar ou seguir grátis.
+  const quantos = (f: (e: Evento) => boolean) => new Set(semana.filter(f).map(e => e.visitante)).size
+  const trilha7d = {
+    abriu: quantos(e => e.pagina === '/trilha' && !lote.has(e.visitante)), comecou: quantos(e => e.pagina === '/trilha/comecou'),
+    paradas: [1, 2, 3, 4, 5].map(n => quantos(e => e.evento === 'trilha_parada' && Number(e.meta?.n) === n)),
+    terminou: quantos(e => e.pagina === '/trilha/terminou'), assinar: quantos(e => e.pagina === '/trilha/assinar'), gratis: quantos(e => e.pagina === '/trilha/gratis'),
+  }
   const viramPlanos7d = new Set(semana.filter(e => e.evento === 'planos_vistos').map(e => e.visitante)).size
 
   // Quem já tem conta e usa a plataforma: por tipo de aluno, quantos entraram, esgotaram as questões, abriram os planos e tocaram em assinar.
@@ -123,7 +130,7 @@ export function montarVendas({ perfis, assin, jornada, pagos, noApp = null, agor
   })
 
   return {
-    metaDiaria: META_DIARIA, porDia, caminhos7d, passagens7d, desafioPorQuestao7d, viramPlanos7d, dentroDoApp,
+    metaDiaria: META_DIARIA, porDia, caminhos7d, passagens7d, desafioPorQuestao7d, trilha7d, viramPlanos7d, dentroDoApp,
     robosEmLote7d: [...new Set(semana.map(e => e.visitante))].filter(v => lote.has(v)).length,
     receitaRecorrente: cent(mrr), pagantes: vigentes.size,
     gratuitos: alunos.filter(p => !vigentes.has(p.id) && String(p.plano || 'gratuito') === 'gratuito').length,
