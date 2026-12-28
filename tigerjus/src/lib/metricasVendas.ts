@@ -96,12 +96,12 @@ export function montarVendas({ perfis, assin, jornada, pagos, noApp = null, agor
     }
   }).sort((a, b) => a.inicio.localeCompare(b.inicio)).slice(-40)
 
-  // As outras visitas da semana, uma linha cada, também sem dizer quem é: quando, aparelho, origem, tem conta, país, páginas e segundos.
+  // As outras visitas da semana, uma linha cada, também sem dizer quem é: quando, aparelho, origem, tem conta, país, páginas, segundos e tamanho da janela.
   const passagens7d = [...new Set(semana.map(e => e.visitante))].filter(v => !alvo.has(v)).map(v => {
     const l = semana.filter(e => e.visitante === v).sort((a, b) => a.created_at.localeCompare(b.created_at))
     const m = l.map(e => e.meta).find(x => x?.utm_source || x?.origem)
     return [l[0].created_at.slice(0, 16), l[0].meta?.aparelho || null, m?.utm_source || m?.origem || null, l.some(e => !!e.user_id), l.find(e => e.meta?.pais)?.meta.pais || null,
-      l.slice(0, 6).map(e => (e.evento === 'page_view' ? e.pagina : e.evento)).join(' '), Math.round((Date.parse(l[l.length - 1].created_at) - Date.parse(l[0].created_at)) / 1000)] as const
+      l.slice(0, 6).map(e => (e.evento === 'page_view' ? e.pagina : e.evento)).join(' '), Math.round((Date.parse(l[l.length - 1].created_at) - Date.parse(l[0].created_at)) / 1000), l.find(e => e.meta?.janela)?.meta.janela || null] as const
   }).sort((a, b) => a[0].localeCompare(b[0])).slice(-120)
 
   // Até que questão do Desafio as pessoas chegaram na semana, e quantas viram os preços da página inicial.

@@ -17,6 +17,7 @@ export default function RastreioPublico() {
       if (!sessionStorage.getItem('tj-visita')) {
         sessionStorage.setItem('tj-visita', '1')
         meta.inicio_visita = true
+        meta.janela = `${window.innerWidth}x${window.innerHeight}` // janela impossível para o aparelho denuncia robô
         const ref = document.referrer ? new URL(document.referrer).hostname : ''
         if (ref && ref !== window.location.hostname) meta.origem = ref
         for (const k of ['utm_source', 'utm_medium', 'utm_campaign']) { const v = params?.get(k); if (v) meta[k] = v.slice(0, 80) }
@@ -52,23 +53,25 @@ export default function RastreioPublico() {
     }, 10_000)
     return () => clearInterval(t)
   }, [pathname])
-  // Chegou a ver os preços da página inicial (a seção de planos ficou 1 segundo na tela). Uma vez por visita.
+  // Chegou a ver os preços da página inicial: a seção de planos na tela e pelo menos um toque na visita.
+  // Sem o toque não conta: robô com janela muito alta "vê" a página inteira sem rolar. Uma vez por visita.
   useEffect(() => {
     if (pathname !== '/') return
     const secao = document.getElementById('planos')
     if (!secao || typeof IntersectionObserver === 'undefined') return
-    let t: ReturnType<typeof setTimeout> | undefined
+    let t: ReturnType<typeof setInterval> | undefined
     const olho = new IntersectionObserver(([e]) => {
-      clearTimeout(t)
+      clearInterval(t)
       if (!e.isIntersecting) return
-      t = setTimeout(() => {
-        olho.disconnect()
+      t = setInterval(() => {
+        try { if (!sessionStorage.getItem('tj-gente')) return } catch { return }
+        clearInterval(t); olho.disconnect()
         try { if (sessionStorage.getItem('tj-planos')) return; sessionStorage.setItem('tj-planos', '1') } catch { return }
         rastrear('planos_vistos', {}, pathname)
       }, 1000)
     }, { rootMargin: '-40% 0px -40% 0px' })
     olho.observe(secao)
-    return () => { clearTimeout(t); olho.disconnect() }
+    return () => { clearInterval(t); olho.disconnect() }
   }, [pathname])
   return null
 }
