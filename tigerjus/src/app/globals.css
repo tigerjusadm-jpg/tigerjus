@@ -2890,8 +2890,8 @@ html[data-user-theme="claro"] { --danger: #B3261E !important; }
 .tr-questao small { display: block; font-size: 13px; font-weight: 700; color: #FFD66E; margin-bottom: 6px; }
 .tr-opcoes { width: 100%; min-width: 0; border: 0; margin: 12px 0 0; padding: 0; display: grid; gap: 8px; text-align: left; }
 .tr-opcoes label { position: relative; display: flex; gap: 12px; align-items: center; min-height: 48px; padding: 9px 14px; border: 1.5px solid rgba(255,255,255,.2); border-radius: 12px; background: rgba(0,16,17,.85); font-size: 15px; line-height: 1.45; cursor: pointer; }
-.tr-opcoes label.sel { border-color: #F5B921; background: rgba(60,45,8,.92); } .tr-opcoes b { color: #FFD66E; }
-.tr-opcoes label:focus-within { outline: 2px solid #FFD66E; outline-offset: 2px; }
+.tr-opcoes label.sel { border-color: #F5B921; background: rgba(60,45,8,.92); } .tr-opcoes b { color: #FFD66E; width: 13px; flex-shrink: 0; }
+.tr-opcoes label:has(input:focus-visible) { outline: 2px solid #FFD66E; outline-offset: 2px; }
 .tr-opcoes input { position: absolute; opacity: 0; width: 1px; height: 1px; }
 .tr-parada { padding-bottom: 0; }
 .tr-fixo { position: sticky; bottom: 0; width: calc(100% + 40px); margin-top: auto; padding: 14px 20px max(14px, env(safe-area-inset-bottom)); background: linear-gradient(180deg, rgba(0,16,17,0), #001011 24%); }
