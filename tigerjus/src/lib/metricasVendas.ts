@@ -19,10 +19,11 @@ type Perfil = { id: string; role?: string | null; plano?: string | null; referre
 type Assinatura = { user_id: string; status: string; valor: number | string | null; inicio: string; fim: string; created_at: string; mp_payment_id?: string | null }
 type Evento = { visitante: string; user_id?: string | null; evento?: string | null; pagina?: string | null; meta?: any; created_at: string }
 type Pagamento = { user_id: string; meta?: any; created_at: string }
-export type DadosDeVendas = { perfis: Perfil[]; assin: Assinatura[]; jornada: Evento[]; pagos: Pagamento[]; agora: string }
+type NoApp = { user_id: string; evento: string; aba?: string | null; created_at: string }
+export type DadosDeVendas = { perfis: Perfil[]; assin: Assinatura[]; jornada: Evento[]; pagos: Pagamento[]; noApp?: NoApp[] | null; agora: string }
 
 /** Sem acesso ao banco, para poder ser conferido com dados de exemplo. */
-export function montarVendas({ perfis, assin, jornada, pagos, agora }: DadosDeVendas) {
+export function montarVendas({ perfis, assin, jornada, pagos, noApp = null, agora }: DadosDeVendas) {
   const equipe = new Set(perfis.filter(ehEquipe).map(p => p.id))
   const alunos = perfis.filter(p => !ehEquipe(p))
   const ids = new Set(alunos.map(p => p.id))
@@ -41,7 +42,7 @@ export function montarVendas({ perfis, assin, jornada, pagos, agora }: DadosDeVe
     const d = dias.get(diaBr(e.created_at))
     if (!d) continue
     d.v.add(e.visitante)
-    if (e.evento === 'interagiu' || e.evento === 'ficou') { d.interagiu.add(e.visitante); continue } // sinal de gente, não é etapa
+    if (e.evento === 'interagiu' || e.evento === 'ficou' || e.evento === 'planos_vistos') { d.interagiu.add(e.visitante); continue } // sinal de gente, não é etapa
     // Qualificado = passou da primeira página ou fez algo. Quem abre uma página só pode ser curioso ou robô.
     const k = `${diaBr(e.created_at)}|${e.visitante}`
     const vistas = (paginas.get(k) || new Set()).add(`${e.evento}|${e.pagina}`)
@@ -91,7 +92,7 @@ export function montarVendas({ perfis, assin, jornada, pagos, agora }: DadosDeVe
     const de = l.map(e => e.meta).find(m => m?.utm_source || m?.origem)
     return {
       lote: lote.has(v), inicio: l[0].created_at.slice(0, 16), aparelho: l[0].meta?.aparelho || null, origem: de?.utm_source || de?.origem || null, conta: l.some(e => !!e.user_id),
-      passos: l.slice(0, 25).map(e => [e.evento === 'page_view' ? e.pagina : `${e.evento} ${e.pagina || ''}`.trim(), Math.round((Date.parse(e.created_at) - ini) / 1000)] as [string, number]),
+      passos: l.slice(0, 40).map(e => [e.evento === 'page_view' ? e.pagina : `${e.evento} ${e.meta?.n || e.pagina || ''}`.trim(), Math.round((Date.parse(e.created_at) - ini) / 1000)] as [string, number]),
     }
   }).sort((a, b) => a.inicio.localeCompare(b.inicio)).slice(-40)
 
@@ -103,8 +104,26 @@ export function montarVendas({ perfis, assin, jornada, pagos, agora }: DadosDeVe
       l.slice(0, 6).map(e => (e.evento === 'page_view' ? e.pagina : e.evento)).join(' '), Math.round((Date.parse(l[l.length - 1].created_at) - Date.parse(l[0].created_at)) / 1000)] as const
   }).sort((a, b) => a[0].localeCompare(b[0])).slice(-120)
 
+  // Até que questão do Desafio as pessoas chegaram na semana, e quantas viram os preços da página inicial.
+  const maiorQuestao = new Map<string, number>()
+  for (const e of semana) if (e.evento === 'desafio_questao') maiorQuestao.set(e.visitante, Math.max(maiorQuestao.get(e.visitante) || 0, Number(e.meta?.n) || 0))
+  const desafioPorQuestao7d = Array.from({ length: 10 }, (_, i) => [...maiorQuestao.values()].filter(n => n > i).length)
+  const viramPlanos7d = new Set(semana.filter(e => e.evento === 'planos_vistos').map(e => e.visitante)).size
+
+  // Quem já tem conta e usa a plataforma: por tipo de aluno, quantos entraram, esgotaram as questões, abriram os planos e tocaram em assinar.
+  const tipo = (p: Perfil) => vigentes.has(p.id) ? 'pagante' : String(p.plano || 'gratuito') === 'gratuito' ? 'gratuito' : 'cortesia'
+  const dentroDoApp = noApp && [7, 30].map(d => {
+    const de = new Date(Date.parse(agora) - d * DIA).toISOString()
+    const l = noApp.filter(e => ids.has(e.user_id) && e.created_at >= de)
+    return { dias: d, grupos: ['gratuito', 'cortesia', 'pagante'].map(g => {
+      const do_ = new Set(alunos.filter(p => tipo(p) === g).map(p => p.id))
+      const n = (ev?: string) => new Set(l.filter(e => do_.has(e.user_id) && (!ev || e.evento === ev)).map(e => e.user_id)).size
+      return { tipo: g, contas: do_.size, entraram: n(), esgotaram: n('limite_questoes'), abriramPlanos: n('upgrade_click'), tocaramAssinar: n('checkout_start') }
+    }) }
+  })
+
   return {
-    metaDiaria: META_DIARIA, porDia, caminhos7d, passagens7d,
+    metaDiaria: META_DIARIA, porDia, caminhos7d, passagens7d, desafioPorQuestao7d, viramPlanos7d, dentroDoApp,
     robosEmLote7d: [...new Set(semana.map(e => e.visitante))].filter(v => lote.has(v)).length,
     receitaRecorrente: cent(mrr), pagantes: vigentes.size,
     gratuitos: alunos.filter(p => !vigentes.has(p.id) && String(p.plano || 'gratuito') === 'gratuito').length,
@@ -126,12 +145,14 @@ export function montarVendas({ perfis, assin, jornada, pagos, agora }: DadosDeVe
 export async function lerVendas(agora = new Date()) {
   const db = supabaseAdmin()
   const desde = new Date(agora.getTime() - (DIAS_SERIE + 1) * DIA).toISOString()
-  const [perfis, assin, jornada, pagos] = await Promise.all([
+  const [perfis, assin, jornada, pagos, noApp] = await Promise.all([
     buscarTudo<Perfil>((a, b) => db.from('profiles').select('id, role, plano, referred_by, created_at').order('id').range(a, b)),
     buscarTudo<Assinatura>((a, b) => db.from('assinaturas').select('id, user_id, status, valor, inicio, fim, created_at, mp_payment_id').order('id').range(a, b)),
     buscarTudo<Evento>((a, b) => db.from('jornada_eventos').select('id, visitante, user_id, evento, pagina, meta, created_at').neq('visitante', 'servidor').gte('created_at', desde).order('id').range(a, b)),
     buscarTudo<Pagamento>((a, b) => db.from('jornada_eventos').select('id, user_id, meta, created_at').eq('evento', 'pagamento_aprovado').gte('created_at', desde).order('id').range(a, b)),
+    // Falhou a leitura: vai nulo, nunca zero.
+    buscarTudo<NoApp>((a, b) => db.from('analytics_eventos').select('user_id, evento, aba, created_at').in('evento', ['session_start', 'upgrade_click', 'limite_questoes', 'checkout_start']).gte('created_at', desde).order('created_at').range(a, b)).catch(() => null),
   ])
   // Pago com crédito de indicação não é dinheiro novo: fica fora das assinaturas pagas.
-  return montarVendas({ perfis, assin: assin.filter(a => !String(a.mp_payment_id || '').startsWith('credito-')), jornada, pagos, agora: agora.toISOString() })
+  return montarVendas({ perfis, assin: assin.filter(a => !String(a.mp_payment_id || '').startsWith('credito-')), jornada, pagos, noApp, agora: agora.toISOString() })
 }

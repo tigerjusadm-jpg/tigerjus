@@ -52,5 +52,23 @@ export default function RastreioPublico() {
     }, 10_000)
     return () => clearInterval(t)
   }, [pathname])
+  // Chegou a ver os preços da página inicial (a seção de planos ficou 1 segundo na tela). Uma vez por visita.
+  useEffect(() => {
+    if (pathname !== '/') return
+    const secao = document.getElementById('planos')
+    if (!secao || typeof IntersectionObserver === 'undefined') return
+    let t: ReturnType<typeof setTimeout> | undefined
+    const olho = new IntersectionObserver(([e]) => {
+      clearTimeout(t)
+      if (!e.isIntersecting) return
+      t = setTimeout(() => {
+        olho.disconnect()
+        try { if (sessionStorage.getItem('tj-planos')) return; sessionStorage.setItem('tj-planos', '1') } catch { return }
+        rastrear('planos_vistos', {}, pathname)
+      }, 1000)
+    }, { rootMargin: '-40% 0px -40% 0px' })
+    olho.observe(secao)
+    return () => { clearTimeout(t); olho.disconnect() }
+  }, [pathname])
   return null
 }

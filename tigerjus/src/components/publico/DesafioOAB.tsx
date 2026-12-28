@@ -22,6 +22,7 @@ export default function DesafioOAB({ numero, questoes, notaAmigo }: { numero: nu
   const [erro, setErro] = useState('')
   const [copiado, setCopiado] = useState(false)
   const topo = useRef<HTMLDivElement>(null)
+  const contadas = useRef<Set<number>>(new Set())
   const guardado = `tj-desafio-${numero}`
 
   // Atualizou a página no meio: continua de onde parou.
@@ -48,6 +49,8 @@ export default function DesafioOAB({ numero, questoes, notaAmigo }: { numero: nu
   const avancar = async () => {
     if (!marcada) { setErro('Escolha uma alternativa para continuar.'); return }
     setErro('')
+    // Até que questão a pessoa vai: só o número, nunca a resposta.
+    if (!contadas.current.has(passo)) { contadas.current.add(passo); rastrear('desafio_questao', { desafio: numero, n: passo + 1 }) }
     if (passo < questoes.length - 1) { setPasso(passo + 1); return }
     setCorrigindo(true)
     try {
