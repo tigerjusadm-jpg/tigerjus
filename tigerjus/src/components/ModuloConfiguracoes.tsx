@@ -80,7 +80,7 @@ const LABELS: Record<string, string> = {
   site_name: 'Nome do site', site_tagline: 'Slogan', site_description: 'Descrição (SEO)',
   primary_color: 'Cor principal', secondary_color: 'Cor secundária',
   hero_badge: 'Selo do topo (badge)', hero_headline: 'Título principal', hero_subtitle: 'Subtítulo',
-  hero_quote: 'Frase de efeito', hero_cta_primary: 'Botão principal',
+  hero_quote: 'Frase de efeito', hero_cta_primary: 'Botão do menu do celular (o do topo é fixo: Começar a trilha)',
   final_cta_title: 'CTA final — título', final_cta_subtitle: 'CTA final — subtítulo',
   final_cta_button: 'CTA final — botão', final_cta_footer: 'CTA final — rodapé',
   footer_copyright: 'Copyright do rodapé',

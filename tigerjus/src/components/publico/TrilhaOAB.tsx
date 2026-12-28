@@ -15,7 +15,8 @@ const ANIMAIS = [
   { img: 'arara', nome: 'Arara' }, { img: 'coruja', nome: 'Coruja' }, { img: 'onca', nome: 'Onça' },
   { img: 'elefante', nome: 'Elefante' }, { img: 'lobo-guara', nome: 'Lobo-guará' },
 ]
-const foto = (img: string) => `/toca/${img}.webp`
+// Cópias dos retratos da Toca sem o arco verde do anel original, que brigava com a cor do anel da trilha.
+const foto = (img: string) => `/trilha/${img}.webp`
 // Mapa da abertura: o centro de cada parada fica em cima da linha dourada.
 const PONTOS = [[82, 372], [232, 330], [104, 262], [244, 214], [122, 172]]
 const TOPO = [196, 74]
