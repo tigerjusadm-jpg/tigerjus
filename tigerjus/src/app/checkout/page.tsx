@@ -298,7 +298,8 @@ function CheckoutContent() {
       <div style={{position:'absolute',inset:0,background:'radial-gradient(ellipse 60% 50% at 50% 50%, rgba(212,168,67,0.05), transparent)',pointerEvents:'none'}} />
 
       <div style={{maxWidth:960,margin:'0 auto',marginBottom:24}}>
-        <Link href="/" style={{display:'inline-flex',alignItems:'center',gap:8,color:'var(--text-muted)',fontSize:13,textDecoration:'none',marginBottom:20}}>← Voltar</Link>
+        {/* Quem veio da trilha volta para o próprio resultado, não para a página inicial. */}
+        <Link href={params.get('de') === 'trilha' ? '/trilha' : '/'} style={{display:'inline-flex',alignItems:'center',gap:8,color:'var(--text-muted)',fontSize:13,textDecoration:'none',marginBottom:20}}>← Voltar</Link>
         <div style={{display:'flex',alignItems:'center',gap:10}}>
           {settings.logo_url
             ? <img src={settings.logo_url} alt={settings.site_name||'TigerJus'} style={{width:36,height:36,borderRadius:8,objectFit:'contain',flexShrink:0}}/>
@@ -382,7 +383,7 @@ function CheckoutContent() {
                   placeholder="DDD + número (ex.: 11987654321)"
                   inputMode="numeric"
                   maxLength={20}
-                  style={{width:'100%',background:'var(--gray-mid)',border:`1px solid ${whatsErro?'var(--danger)':'rgba(255,255,255,0.1)'}`,borderRadius:10,padding:'12px 14px',color:'var(--white)',fontSize:14,fontFamily:'var(--font-body)',outline:'none'}}
+                  style={{width:'100%',background:'var(--gray-mid)',border:`1px solid ${whatsErro?'var(--danger)':'rgba(255,255,255,0.1)'}`,borderRadius:10,padding:'12px 14px',color:'var(--white)',fontSize:16,fontFamily:'var(--font-body)',outline:'none'}}
                 />
                 {whatsErro
                   ? <div style={{fontSize:12,color:'var(--danger)',marginTop:6}}>{whatsErro}</div>

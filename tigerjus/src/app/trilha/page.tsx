@@ -6,7 +6,7 @@ const title = 'A trilha da OAB: 5 questões reais para saber por onde começar �
 const description = 'Responda 5 questões reais da 1ª fase da OAB (FGV), veja a explicação de cada uma na hora e descubra por onde começar a estudar. Grátis e sem cadastro.'
 export const metadata: Metadata = {
   title, description, alternates: { canonical: '/trilha' },
-  openGraph: { title, description, url: '/trilha', siteName: 'TigerJus', type: 'website', locale: 'pt_BR' },
+  openGraph: { images: ['/opengraph-image'], title, description, url: '/trilha', siteName: 'TigerJus', type: 'website', locale: 'pt_BR' },
 }
 export const dynamic = 'force-dynamic'
 

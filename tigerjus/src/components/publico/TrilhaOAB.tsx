@@ -130,7 +130,7 @@ export default function TrilhaOAB({ questoes: sorteadas }: { questoes: QuestaoDe
             <strong>{preco ? `R$ ${brl(preco)} por 30 dias` : '30 dias de acesso'}</strong>
             <small>Pagamento por Pix, sem renovação automática</small>
           </section>
-          <Link href="/checkout?plan=pro&ciclo=mensal&novo=1" className="tr-btn" onClick={() => rastrear('page_view', {}, '/trilha/assinar')}>ASSINAR O PRO</Link>
+          <Link href="/checkout?plan=pro&ciclo=mensal&novo=1&de=trilha" className="tr-btn" onClick={() => rastrear('page_view', {}, '/trilha/assinar')}>ASSINAR O PRO</Link>
           <Link href="/login?modo=cadastro" className="tr-btn linha" onClick={() => rastrear('page_view', {}, '/trilha/gratis')}>Continuar grátis</Link>
           <p className="tr-mini">Na conta grátis são mais 15 questões para experimentar. Estas {total} servem para treinar, não para prever sua nota.</p>
           <button type="button" className="tr-outra" onClick={() => { try { sessionStorage.removeItem(GUARDADO) } catch {} window.location.reload() }}>Fazer outra trilha</button>
