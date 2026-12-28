@@ -138,6 +138,8 @@ export function montarEmail(c: ConteudoEmail, agora = new Date()): { html: strin
   const saud = `${saudacao(agora)},`
   const frase = otimismoDoDia(agora)
   const assinaturaAgente = c.agente ? `${c.agente.nome} • Toca do Tigre` : ''
+  // A base já é a versão de celular e se ajusta à largura. O computador é que depende do ajuste (@media):
+  // aplicativo que ignora esse ajuste mostra a versão de celular, sem cortar nada.
   const cenas = `${urlBase()}/email/selva`
   const pecas = `${urlBase()}/email/parceria`
   const preheader = (c.paragrafos[0] || c.titulo).slice(0, 110)
@@ -154,9 +156,11 @@ export function montarEmail(c: ConteudoEmail, agora = new Date()): { html: strin
   const abertura = (tamanho: number) => gm(`<p style="margin:0 0 10px;font-size:16px;line-height:1.4;font-weight:bold;color:#f9c95a;">${esc(saud)}</p>
 <h1 style="margin:0;font-size:${tamanho}px;line-height:1.08;letter-spacing:-.8px;font-weight:800;color:#ffffff;">${esc(c.titulo).replace(/e-mails?/gi, '<span style="white-space:nowrap;">$&</span>')}</h1>`)
 
+  const aberturaPc = `<table role="presentation" width="100%" cellspacing="0" cellpadding="0"><tr><td valign="middle" height="426" background="${cenas}/abertura-pc.jpg" style="height:426px;padding:0 0 30px 36px;background-color:#021c13;background-image:url('${cenas}/abertura-pc.jpg');background-size:cover;background-position:center;"><table role="presentation" width="272" cellspacing="0" cellpadding="0" style="width:272px;"><tr><td class="tit">${abertura(letra.pc)}</td></tr></table></td></tr></table>`
+
   const faixaHtml = c.faixa?.length
     ? `<tr><td bgcolor="#fbefdc" style="padding:24px 18px 26px;"><table role="presentation" width="100%" cellspacing="0" cellpadding="0"><tr>${c.faixa.map((f, i) =>
-      `<td class="ic" width="${Math.floor(100 / c.faixa!.length)}%" align="center" valign="top" style="padding:0 12px;${i ? 'border-left:1px solid #e6d3b3;' : ''}"><img src="${pecas}/${f.icone}.png" width="105" alt="" style="margin:0 auto;"><p style="margin:8px 0 0;font-size:17px;line-height:1.3;font-weight:bold;color:#0b2a1d;">${f.linhas.map(esc).join('<br>')}</p></td>`).join('')}</tr></table></td></tr>`
+      `<td class="ic" width="${Math.floor(100 / c.faixa!.length)}%" align="center" valign="top" style="padding:0 6px;${i ? 'border-left:1px solid #e6d3b3;' : ''}"><img src="${pecas}/${f.icone}.png" width="90" alt="" style="width:90px;height:auto;margin:0 auto;"><p style="margin:8px 0 0;font-size:16px;line-height:1.3;font-weight:bold;color:#0b2a1d;">${f.linhas.map(esc).join('<br>')}</p></td>`).join('')}</tr></table></td></tr>`
     : ''
 
   const corpoHtml = c.paragrafos
@@ -164,11 +168,11 @@ export function montarEmail(c: ConteudoEmail, agora = new Date()): { html: strin
     .join('')
 
   const botaoHtml = c.botao
-    ? `<table role="presentation" class="bt" cellspacing="0" cellpadding="0" style="margin:30px 0 0;"><tr><td align="center" bgcolor="#f9b62c" style="border-radius:40px;background:#f9b62c;"><a href="${esc(c.botao.url)}" target="_blank" style="display:inline-block;padding:16px 32px;font-size:17px;line-height:1.2;font-weight:bold;color:#0b2318;text-decoration:none;">${esc(c.botao.texto)}</a></td></tr></table>`
+    ? `<table role="presentation" class="bt" width="100%" cellspacing="0" cellpadding="0" style="margin:30px 0 0;"><tr><td align="center" bgcolor="#f9b62c" style="border-radius:40px;background:#f9b62c;"><a href="${esc(c.botao.url)}" target="_blank" style="display:block;padding:16px 32px;font-size:17px;line-height:1.2;font-weight:bold;color:#0b2318;text-decoration:none;">${esc(c.botao.texto)}</a></td></tr></table>`
     : ''
 
   const botao2Html = c.botao2
-    ? `<table role="presentation" class="bt" cellspacing="0" cellpadding="0" style="margin:14px 0 0;"><tr><td align="center" style="border-radius:40px;border:2px solid #0b2a1d;"><a href="${esc(c.botao2.url)}" target="_blank" style="display:inline-block;padding:14px 30px;font-size:17px;line-height:1.2;font-weight:bold;color:#0b2a1d;text-decoration:none;">${esc(c.botao2.texto)}</a></td></tr></table>`
+    ? `<table role="presentation" class="bt" width="100%" cellspacing="0" cellpadding="0" style="margin:14px 0 0;"><tr><td align="center" style="border-radius:40px;border:2px solid #0b2a1d;"><a href="${esc(c.botao2.url)}" target="_blank" style="display:block;padding:14px 30px;font-size:17px;line-height:1.2;font-weight:bold;color:#0b2a1d;text-decoration:none;">${esc(c.botao2.texto)}</a></td></tr></table>`
     : ''
 
   const rodapeHtml = `Você recebeu este e-mail por ter conta no TigerJus.`
@@ -179,34 +183,37 @@ export function montarEmail(c: ConteudoEmail, agora = new Date()): { html: strin
 <html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><meta name="supported-color-schemes" content="light"><title>${esc(c.titulo)}</title>
 <style>
 img{display:block;border:0;outline:none;text-decoration:none}
-@media only screen and (max-width:640px){
- .fora{padding:0!important}.email{width:100%!important;border-radius:0!important}
- .pc{display:none!important}.cel{display:block!important;max-height:none!important;overflow:visible!important}
- .lado{padding-left:24px!important;padding-right:24px!important}
- .ic{padding-left:6px!important;padding-right:6px!important}.ic p{font-size:16px!important}.ic img{width:90px!important;height:auto!important}
- .bt{width:100%!important}.bt a{display:block!important;text-align:center!important}
+@media only screen and (min-width:641px){
+ .fora{padding:28px 12px!important}.email{border-radius:18px!important}
+ .cel{display:none!important}.pc{display:block!important;max-height:none!important;overflow:visible!important}
+ .lado{padding-left:36px!important;padding-right:36px!important}
+ .ic{padding-left:12px!important;padding-right:12px!important}.ic p{font-size:17px!important}.ic img{width:105px!important}
+ .bt{width:auto!important}.bt a{display:inline-block!important}
 }
 u + .body .gm-s{background:#000;mix-blend-mode:screen}u + .body .gm-d{background:#000;mix-blend-mode:difference}u + .body .gm-h{filter:hue-rotate(180deg)}
 </style></head>
 <body class="body" style="margin:0;padding:0;background:#e9e4d8;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;">
 <div style="display:none;max-height:0;overflow:hidden;opacity:0;mso-hide:all;">${esc(preheader)}</div>
-<table role="presentation" width="100%" cellspacing="0" cellpadding="0" bgcolor="#e9e4d8"><tr><td class="fora" align="center" style="padding:28px 12px;">
-<table role="presentation" class="email" width="640" cellspacing="0" cellpadding="0" bgcolor="#021c13" style="width:640px;max-width:640px;background:#021c13;border-radius:18px;overflow:hidden;">
-<tr><td class="lado" bgcolor="#021c13" style="padding:14px 36px;${verde}"><img src="${pecas}/logo.png" height="50" alt="TigerJus" style="height:50px;width:auto;color:#ffffff;font-size:22px;font-weight:bold;"></td></tr>
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0" bgcolor="#e9e4d8"><tr><td class="fora" align="center" style="padding:0;">
+<!--[if mso]><table role="presentation" width="640" cellspacing="0" cellpadding="0"><tr><td><![endif]-->
+<table role="presentation" class="email" width="100%" cellspacing="0" cellpadding="0" bgcolor="#021c13" style="width:100%;max-width:640px;background:#021c13;overflow:hidden;">
+<tr><td class="lado" bgcolor="#021c13" style="padding:14px 24px;${verde}"><img src="${pecas}/logo.png" height="50" alt="TigerJus" style="height:50px;width:auto;color:#ffffff;font-size:22px;font-weight:bold;"></td></tr>
 <tr><td bgcolor="#021c13" style="${verde}">
-<div class="pc"><table role="presentation" width="100%" cellspacing="0" cellpadding="0"><tr><td valign="middle" height="426" background="${cenas}/abertura-pc.jpg" style="height:426px;padding:0 0 30px 36px;background-color:#021c13;background-image:url('${cenas}/abertura-pc.jpg');background-size:cover;background-position:center;"><table role="presentation" width="272" cellspacing="0" cellpadding="0" style="width:272px;"><tr><td class="tit">${abertura(letra.pc)}</td></tr></table></td></tr></table></div>
-<!--[if !mso]><!--><div class="cel" style="display:none;max-height:0;overflow:hidden;"><table role="presentation" width="100%" cellspacing="0" cellpadding="0"><tr><td align="center" valign="top" height="557" background="${cenas}/abertura-cel.jpg" style="height:557px;padding:30px 24px 0;text-align:center;background-color:#021c13;background-image:url('${cenas}/abertura-cel.jpg');background-size:cover;background-position:center bottom;">${abertura(letra.cel)}</td></tr></table></div><!--<![endif]-->
+<!--[if mso]>${aberturaPc}<![endif]-->
+<!--[if !mso]><!--><div class="cel" style="max-width:480px;margin:0 auto;"><table role="presentation" width="100%" cellspacing="0" cellpadding="0"><tr><td align="center" valign="top" height="557" background="${cenas}/abertura-cel.jpg" style="height:557px;padding:30px 24px 0;text-align:center;background-color:#021c13;background-image:url('${cenas}/abertura-cel.jpg');background-size:cover;background-position:center bottom;">${abertura(letra.cel)}</td></tr></table></div><div class="pc" style="display:none;max-height:0;overflow:hidden;">${aberturaPc}</div><!--<![endif]-->
 </td></tr>
 ${faixaHtml}
-<tr><td class="lado" bgcolor="#fffaf1" style="padding:36px 36px 38px;">
+<tr><td class="lado" bgcolor="#fffaf1" style="padding:36px 24px 38px;">
 ${corpoHtml}
 ${botaoHtml}
 ${botao2Html}
 <p style="margin:30px 0 0;font-size:16px;line-height:1.5;color:#2b3d34;">Conte com a gente,<br><b style="color:#0b2a1d;">TigerJus</b>${assinaturaAgente ? `<br><span style="font-size:13px;color:#5d6f65;">${esc(assinaturaAgente)}</span>` : ''}</p>
 <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="margin:24px 0 0;"><tr><td bgcolor="#fbefdc" style="padding:15px 18px;border-left:4px solid #f9b62c;border-radius:8px;font-size:15px;line-height:1.55;color:#2b3d34;"><b style="color:#0b2a1d;">Mensagem do dia</b><br>${esc(frase)}</td></tr></table>
 </td></tr>
-<tr><td class="lado" bgcolor="#021c13" style="padding:26px 36px 28px;${verde}font-size:13px;line-height:1.6;color:#b9c9bf;">${gm(rodapeHtml)}</td></tr>
-</table></td></tr></table></body></html>`
+<tr><td class="lado" bgcolor="#021c13" style="padding:26px 24px 28px;${verde}font-size:13px;line-height:1.6;color:#b9c9bf;">${gm(rodapeHtml)}</td></tr>
+</table>
+<!--[if mso]></td></tr></table><![endif]-->
+</td></tr></table></body></html>`
 
   const linhas = [
     saud,
