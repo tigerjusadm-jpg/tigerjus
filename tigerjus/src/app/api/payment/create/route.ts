@@ -1,8 +1,10 @@
+import crypto from 'crypto'
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 import { createServerClient } from '@supabase/ssr'
 import { rank } from '@/lib/trocaPlano'
 import { carregarPrecos, precoVigente } from '@/lib/precos'
+import { PREFIXO_PEDIDO } from '@/lib/pagamento'
 
 const supabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -81,12 +83,28 @@ export async function POST(req: NextRequest) {
     if (!accessToken) return NextResponse.json({ error: 'Mercado Pago não configurado' }, { status: 500 })
 
     if (method === 'pix') {
+      // O pedido nasce antes da cobrança, e o número dele vai nela. É isso que liga o pagamento a este pedido, e a nenhum outro.
+      const { data: pedido, error: pErr } = await supabase.from('assinaturas').insert({
+        user_id: userId,
+        plano: plan,
+        status: 'pendente',
+        mp_payment_id: `${PREFIXO_PEDIDO}${crypto.randomUUID()}`,
+        valor: amount,
+        inicio: new Date().toISOString(),
+        fim: new Date(Date.now() + diasAcesso * 24 * 60 * 60 * 1000).toISOString(),
+      }).select('id').single()
+      if (pErr || !pedido) {
+        console.error('Pedido não gravado:', pErr?.message)
+        return NextResponse.json({ error: 'Não foi possível gerar o Pix agora. Tente de novo.' }, { status: 500 })
+      }
+      const desfazer = () => supabase.from('assinaturas').delete().eq('id', pedido.id).eq('status', 'pendente')
+
       const mpResponse = await fetch('https://api.mercadopago.com/v1/payments', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
           'Authorization': `Bearer ${accessToken}`,
-          'X-Idempotency-Key': `${userId}-${plan}-${Date.now()}`,
+          'X-Idempotency-Key': pedido.id,
         },
         body: JSON.stringify({
           transaction_amount: amount,
@@ -98,6 +116,7 @@ export async function POST(req: NextRequest) {
             last_name: name?.split(' ').slice(1).join(' ') || 'TigerJus',
           },
           notification_url: `${process.env.NEXT_PUBLIC_APP_URL}/api/webhooks/mercadopago`,
+          external_reference: pedido.id,
           metadata: { user_id: userId, plan, ciclo: ehAnual ? 'anual' : 'mensal' },
         }),
       })
@@ -106,18 +125,13 @@ export async function POST(req: NextRequest) {
 
       if (!mpResponse.ok) {
         console.error('MP Error:', mpData)
-        return NextResponse.json({ error: 'Erro ao gerar PIX', details: mpData }, { status: 500 })
+        await desfazer()
+        return NextResponse.json({ error: 'Não foi possível gerar o Pix agora. Tente de novo.' }, { status: 500 })
       }
 
-      await supabase.from('assinaturas').insert({
-        user_id: userId,
-        plano: plan,
-        status: 'pendente',
-        mp_payment_id: String(mpData.id),
-        valor: amount,
-        inicio: new Date().toISOString(),
-        fim: new Date(Date.now() + diasAcesso * 24 * 60 * 60 * 1000).toISOString(),
-      })
+      // Se esta gravação falhar, o pagamento ainda acha o pedido pelo número que foi na cobrança.
+      const { error: uErr } = await supabase.from('assinaturas').update({ mp_payment_id: String(mpData.id) }).eq('id', pedido.id).eq('status', 'pendente')
+      if (uErr) console.error('Número da cobrança não gravado no pedido:', uErr.message)
 
       return NextResponse.json({
         payment_id: mpData.id,
@@ -130,41 +144,10 @@ export async function POST(req: NextRequest) {
         },
       })
 
-    } else if (method === 'credit_card') {
-      const prefResponse = await fetch('https://api.mercadopago.com/checkout/preferences', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${accessToken}`,
-        },
-        body: JSON.stringify({
-          items: [{
-            title: `TigerJus ${plan} - ${rotuloCiclo}`,
-            quantity: 1,
-            unit_price: amount,
-            currency_id: 'BRL',
-          }],
-          payer: { email },
-          back_urls: {
-            success: `${process.env.NEXT_PUBLIC_APP_URL}/dashboard?payment=success`,
-            failure: `${process.env.NEXT_PUBLIC_APP_URL}/checkout?plan=${plan}&payment=error`,
-            pending: `${process.env.NEXT_PUBLIC_APP_URL}/checkout?plan=${plan}&payment=pending`,
-          },
-          auto_return: 'approved',
-          notification_url: `${process.env.NEXT_PUBLIC_APP_URL}/api/webhooks/mercadopago`,
-          metadata: { user_id: userId, plan, ciclo: ehAnual ? 'anual' : 'mensal' },
-        }),
-      })
-
-      const prefData = await prefResponse.json()
-
-      return NextResponse.json({
-        checkout_url: prefData.init_point,
-        payment_id: prefData.id,
-        status: 'redirect',
-      })
     }
 
+    // Cartão: a tela não oferece. A rota antiga cobrava sem criar pedido, por isso foi retirada; para voltar, precisa
+    // nascer com pedido e external_reference, como o Pix.
     return NextResponse.json({ error: 'Método inválido' }, { status: 400 })
 
   } catch (error) {

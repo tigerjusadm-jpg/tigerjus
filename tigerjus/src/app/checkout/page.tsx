@@ -59,9 +59,6 @@ function CheckoutContent() {
   const [tab, setTab] = useState<'pix'|'card'>('pix')
   const [pixData, setPixData] = useState<any>(null)
   const [pixDone, setPixDone] = useState(false)
-  const [card, setCard] = useState({ number:'', name:'', expiry:'', cvv:'' })
-  const [cardLoading, setCardLoading] = useState(false)
-  const [cardDone, setCardDone] = useState(false)
   const [loading, setLoading] = useState(false)
   const [user, setUser] = useState<any>(null)
   const [authChecked, setAuthChecked] = useState(false)
@@ -257,23 +254,6 @@ function CheckoutContent() {
       }
     } catch (e) { console.error(e); rastrear('pix_falhou', { status: 0 }); alert('Não foi possível gerar o Pix agora. Confira a internet e tente de novo.') }
     finally { setLoading(false) }
-  }
-
-  const handleCard = async () => {
-    if (!user?.id) { irParaLogin(); return }
-    if (!(await salvarWhats())) return
-    setCardLoading(true)
-    try {
-      const res = await fetch('/api/payment/create', {
-        method:'POST', headers:{'Content-Type':'application/json'},
-        body: JSON.stringify({ plan:planId, method:'credit_card', ciclo, userId:user?.id, email:user?.email, name:card.name }),
-      })
-      const data = await res.json()
-      if (!res.ok && data?.error) { alert(data.error); return }
-      if (data.checkout_url) { window.location.href = data.checkout_url; return }
-      if (data.status === 'approved' || data.payment_id) setCardDone(true)
-    } catch (e) { console.error(e) }
-    finally { setCardLoading(false) }
   }
 
   const onSuccess = () => router.push('/dashboard')

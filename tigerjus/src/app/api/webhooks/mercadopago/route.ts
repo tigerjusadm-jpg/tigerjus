@@ -1,186 +1,129 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
-import crypto from 'crypto'
 import { calcularPeriodo, rank } from '@/lib/trocaPlano'
 import { enviarCompraConfirmada } from '@/lib/emailCompra'
+import { conferirAssinatura, diasDoPedido, motivoRecusa, pedidoDaCobranca, type Pedido } from '@/lib/pagamento'
 
 const supabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
   process.env.SUPABASE_SERVICE_ROLE_KEY!
 )
 
-// ── Validação de assinatura HMAC do Mercado Pago ────────────────────────────
-// Estágios controlados por env:
-//   MERCADOPAGO_WEBHOOK_SECRET  → habilita o cálculo da assinatura.
-//   MERCADOPAGO_WEBHOOK_ENFORCE → "true" rejeita requisições inválidas.
-// Sem o secret configurado, a validação é ignorada (comportamento idêntico
-// ao atual). Roda em TODA notificação (order, payment, etc.).
-function validarAssinaturaMP(
-  req: NextRequest,
-  dataIdFallback: string
-): { ok: boolean; motivo: string } {
-  const secret = process.env.MERCADOPAGO_WEBHOOK_SECRET
-  if (!secret) return { ok: true, motivo: 'secret-nao-configurado' }
+// Regras deste aviso:
+//   • sem assinatura válida do Mercado Pago, é recusado (401), sempre;
+//   • o pagamento ativa SÓ o pedido dele, com aluno, plano, valor, moeda e prazo conferidos (lib/pagamento.ts);
+//   • se algo falhar no meio, responde 500 para o Mercado Pago avisar de novo, e o novo aviso termina o que faltou.
+const COLUNAS = 'id, user_id, plano, status, valor, inicio, fim, agendada, mp_payment_id'
+const REPARO_MS = 3 * 24 * 60 * 60 * 1000
 
-  const xSignature = req.headers.get('x-signature') || ''
-  const xRequestId = req.headers.get('x-request-id') || ''
-  if (!xSignature) return { ok: false, motivo: 'sem-x-signature' }
-
-  // x-signature vem como: "ts=1700000000,v1=abcdef..."
-  let ts = ''
-  let v1 = ''
-  for (const parte of xSignature.split(',')) {
-    const idx = parte.indexOf('=')
-    if (idx === -1) continue
-    const chave = parte.slice(0, idx).trim()
-    const valor = parte.slice(idx + 1).trim()
-    if (chave === 'ts') ts = valor
-    else if (chave === 'v1') v1 = valor
-  }
-  if (!ts || !v1) return { ok: false, motivo: 'x-signature-malformado' }
-
-  // data.id: preferir o da query string (?data.id=...); se alfanumérico, minúsculo.
-  const bruto = req.nextUrl.searchParams.get('data.id') || dataIdFallback || ''
-  const dataId = /[a-zA-Z]/.test(bruto) ? bruto.toLowerCase() : bruto
-
-  const manifest = `id:${dataId};request-id:${xRequestId};ts:${ts};`
-  const calculado = crypto.createHmac('sha256', secret).update(manifest).digest('hex')
-
-  // Comparação timing-safe (exige mesmo tamanho pra não lançar exceção)
-  const a = Buffer.from(calculado, 'utf8')
-  const b = Buffer.from(v1, 'utf8')
-  const match = a.length === b.length && crypto.timingSafeEqual(a, b)
-  return { ok: match, motivo: match ? 'match' : 'mismatch' }
+function exigir<T extends { error: any }>(r: T, oque: string): T {
+  if (r.error) throw new Error(`${oque}: ${r.error.message}`)
+  return r
 }
 
-// ── Lógica de badges por número de indicações ──────────────────────────────
-function calcularBadge(count: number): string | null {
-  if (count >= 10) return 'Embaixador Ouro'
-  if (count >= 5)  return 'Embaixador Prata'
-  if (count >= 3)  return 'Embaixador Bronze'
-  if (count >= 1)  return 'Recrutador'
-  return null
+// Pagamento aprovado que não bate com pedido nenhum: não libera nada e fica registrado para uma pessoa conferir.
+async function registrarRecusa(paymentId: string, motivo: string, pedido?: Pedido | null) {
+  console.error(`Pagamento ${paymentId} aprovado, mas não liberado: ${motivo}`)
+  const { error } = await supabase.from('admin_audit_logs').insert({
+    user_id: pedido?.user_id || null, action_type: 'pagamento_nao_liberado', target_type: 'payment', target_id: paymentId,
+    metadata: { motivo, pedido: pedido?.id || null },
+  })
+  if (error) console.error('Recusa sem registro:', error.message)
 }
 
 export async function POST(req: NextRequest) {
   try {
-    const body = await req.json()
-    console.log('Webhook MP recebido:', JSON.stringify(body))
+    const body = await req.json().catch(() => null)
 
-    const dataId = body?.data?.id || body?.resource || ''
-
-    // 0) Validação de assinatura HMAC — roda em TODA notificação, antes de tudo.
-    const sig = validarAssinaturaMP(req, String(dataId))
-    const enforce = process.env.MERCADOPAGO_WEBHOOK_ENFORCE === 'true'
-    console.log(`Webhook HMAC: ${sig.motivo} | enforce: ${enforce}`)
-    if (enforce && !sig.ok) {
-      console.error(`❌ Webhook rejeitado por assinatura inválida: ${sig.motivo} (data.id ${dataId})`)
+    // 0) O número assinado e o número processado têm de ser o mesmo.
+    const daUrl = req.nextUrl.searchParams.get('data.id') || ''
+    const doCorpo = String(body?.data?.id || body?.resource || '')
+    const paymentId = daUrl || doCorpo
+    const sig = conferirAssinatura({
+      segredo: process.env.MERCADOPAGO_WEBHOOK_SECRET, assinatura: req.headers.get('x-signature'),
+      requisicao: req.headers.get('x-request-id'), dataId: paymentId,
+    })
+    if (!sig.ok) {
+      console.error(`Aviso do Mercado Pago recusado: ${sig.motivo}`)
       return NextResponse.json({ error: 'invalid signature' }, { status: 401 })
+    }
+    if (daUrl && doCorpo && daUrl.toLowerCase() !== doCorpo.toLowerCase()) {
+      return NextResponse.json({ error: 'id mismatch' }, { status: 400 })
     }
 
     // 1) Filtrar apenas eventos de pagamento
-    const tipo = body?.type || body?.action || ''
-    const isPagamento = String(tipo).includes('payment')
-    const paymentId = dataId
-
-    if (!isPagamento || !paymentId) {
-      return NextResponse.json({ ok: true })
-    }
+    const tipo = String(body?.type || body?.action || '')
+    if (!tipo.includes('payment') || !/^\d{1,30}$/.test(paymentId)) return NextResponse.json({ ok: true })
 
     // 2) Confirmar status real do pagamento no Mercado Pago
     const mpResponse = await fetch(`https://api.mercadopago.com/v1/payments/${paymentId}`, {
       headers: { 'Authorization': `Bearer ${process.env.MERCADOPAGO_ACCESS_TOKEN}` },
     })
+    if (mpResponse.status === 404) return NextResponse.json({ ok: true })
+    if (!mpResponse.ok) throw new Error(`Mercado Pago respondeu ${mpResponse.status}`)
     const payment = await mpResponse.json()
-    console.log('Pagamento MP:', paymentId, 'status:', payment?.status)
+    if (String(payment?.id) !== paymentId) throw new Error('Mercado Pago devolveu outro pagamento')
+    if (payment.status !== 'approved') return NextResponse.json({ ok: true })
 
-    if (payment?.status !== 'approved') {
-      return NextResponse.json({ ok: true })
+    // 3) Achar o pedido DESTE pagamento: pelo número da cobrança ou pelo número do pedido que foi nela.
+    let { data: assinatura } = exigir(await supabase
+      .from('assinaturas').select(COLUNAS).eq('mp_payment_id', paymentId).maybeSingle(), 'pedido') as { data: Pedido | null; error: any }
+    const ref = pedidoDaCobranca(payment)
+    if (!assinatura && ref) {
+      ({ data: assinatura } = exigir(await supabase
+        .from('assinaturas').select(COLUNAS).eq('id', ref).eq('status', 'pendente').maybeSingle(), 'pedido') as { data: Pedido | null; error: any })
     }
+    if (!assinatura) { await registrarRecusa(paymentId, 'sem_pedido'); return NextResponse.json({ ok: true }) }
+    const motivo = motivoRecusa(payment, assinatura)
+    if (motivo) { await registrarRecusa(paymentId, motivo, assinatura); return NextResponse.json({ ok: true }) }
 
-    // 3) Identificar o usuário e plano
-    let { data: assinatura } = await supabase
-      .from('assinaturas')
-      .select('id, user_id, plano, status, valor, inicio, fim')
-      .eq('mp_payment_id', String(paymentId))
-      .maybeSingle()
+    const userId = assinatura.user_id
+    const plano = assinatura.plano
+    const valorPago = Number(assinatura.valor)
+    const pedidoId = assinatura.id
 
-    const userId = assinatura?.user_id || payment?.metadata?.user_id
-    const plano  = assinatura?.plano    || payment?.metadata?.plan
-
-    if (!userId || !plano) {
-      console.error('Webhook: não foi possível identificar user/plano.', { paymentId, userId, plano })
-      return NextResponse.json({ ok: true })
-    }
-
-    // Idempotência: o MP reenvia notificações; se já foi ativado, não recalcula o período.
-    if (assinatura?.status === 'ativo') {
-      return NextResponse.json({ ok: true })
-    }
-
-    // Pagamento por cartão (checkout) não grava o id na criação: usa a pendente mais recente do mesmo plano.
-    if (!assinatura) {
-      const { data: pend } = await supabase
-        .from('assinaturas')
-        .select('id, user_id, plano, status, valor, inicio, fim')
-        .eq('user_id', userId).eq('plano', plano).eq('status', 'pendente')
-        .order('inicio', { ascending: false }).limit(1).maybeSingle()
-      assinatura = pend
-    }
-
-    // 4) Regra de troca de plano — calcula o período deste pagamento
-    const DIA = 24 * 60 * 60 * 1000
-    const diasPagos = assinatura?.inicio && assinatura?.fim
-      ? Math.round((new Date(assinatura.fim).getTime() - new Date(assinatura.inicio).getTime()) / DIA)
-      : (payment?.metadata?.ciclo === 'anual' ? 365 : 30)
-    const valorPago = Number(payment?.transaction_amount) || Number(assinatura?.valor) || 0
-
-    const { data: vigentes } = await supabase
+    const { data: vigentes } = exigir(await supabase
       .from('assinaturas')
       .select('id, plano, valor, inicio, fim')
       .eq('user_id', userId).eq('status', 'ativo')
-      .gt('fim', new Date().toISOString())
-      .order('fim', { ascending: false })
-    const outras = (vigentes || []).filter((a: any) => a.id !== assinatura?.id)
-    // Período de referência: o de plano mais alto; empate → o que termina por último.
-    const atual = outras.sort((a: any, b: any) =>
-      (rank(b.plano) - rank(a.plano)) || (new Date(b.fim).getTime() - new Date(a.fim).getTime()))[0] || null
+      .gt('fim', new Date().toISOString()), 'períodos em vigor')
+    const outras = (vigentes || []).filter((a: any) => a.id !== pedidoId)
 
-    const troca = calcularPeriodo({ plano, valor: valorPago, dias: diasPagos }, atual)
+    let troca: { tipo: string; inicio: Date; fim: Date; creditoDias: number; agendada: boolean }
+    if (assinatura.status === 'pendente') {
+      // 4) Regra de troca de plano. Referência: o plano mais alto em vigor; empate → o que termina por último.
+      const atual = [...outras].sort((a: any, b: any) =>
+        (rank(b.plano) - rank(a.plano)) || (new Date(b.fim).getTime() - new Date(a.fim).getTime()))[0] || null
+      troca = calcularPeriodo({ plano, valor: valorPago, dias: diasDoPedido(assinatura) }, atual as any)
 
-    if (troca.encerrarAtual) {
-      // Upgrade: os períodos menores em vigor terminam agora (o saldo virou crédito de dias).
-      const ids = outras.filter((a: any) => rank(a.plano) < rank(plano)).map((a: any) => a.id)
-      if (ids.length) {
-        await supabase.from('assinaturas')
-          .update({ fim: new Date().toISOString(), agendada: false })
-          .in('id', ids)
+      // Só um aviso consegue passar o pedido de 'pendente' para 'ativo'; o repetido não acha mais a linha.
+      const { data: ganhou } = exigir(await supabase.from('assinaturas').update({
+        status: 'ativo', mp_payment_id: paymentId,
+        inicio: troca.inicio.toISOString(), fim: troca.fim.toISOString(), agendada: troca.agendada,
+      }).eq('id', pedidoId).eq('status', 'pendente').select('id'), 'ativação')
+      if (!ganhou?.length) return NextResponse.json({ ok: true })
+    } else if (assinatura.status === 'ativo' && Date.now() - new Date(assinatura.inicio).getTime() < REPARO_MS && new Date(assinatura.fim).getTime() > Date.now()) {
+      // Aviso repetido de um pagamento recém-ativado: refaz só os passos seguintes, que não se repetem se já foram feitos.
+      troca = { tipo: 'repetido', inicio: new Date(assinatura.inicio), fim: new Date(assinatura.fim), creditoDias: 0, agendada: !!assinatura.agendada }
+    } else {
+      return NextResponse.json({ ok: true })
+    }
+
+    // 5) Upgrade: os períodos menores em vigor terminam agora (o saldo virou crédito de dias). E o perfil recebe o plano.
+    //    Renovação antecipada só muda o plano quando o período começar.
+    if (!troca.agendada) {
+      const menores = outras.filter((a: any) => rank(a.plano) < rank(plano)).map((a: any) => a.id)
+      if (menores.length) {
+        exigir(await supabase.from('assinaturas')
+          .update({ fim: new Date().toISOString(), agendada: false }).in('id', menores), 'fim do período anterior')
+      }
+      if (!outras.some((a: any) => rank(a.plano) > rank(plano))) {
+        exigir(await supabase.from('profiles').update({ plano }).eq('id', userId), 'plano no perfil')
       }
     }
 
-    const dadosAtivacao = {
-      status: 'ativo',
-      mp_payment_id: String(paymentId),
-      inicio: troca.inicio.toISOString(),
-      fim: troca.fim.toISOString(),
-      agendada: troca.agendada,
-    }
-    if (assinatura?.id) {
-      await supabase.from('assinaturas').update(dadosAtivacao).eq('id', assinatura.id)
-    } else {
-      await supabase.from('assinaturas').insert({ user_id: userId, plano, valor: valorPago, ...dadosAtivacao })
-    }
-
-    // 5) Liberar plano no perfil (renovação antecipada/downgrade só mudam o plano quando o período começar)
-    if (!troca.agendada) {
-      await supabase
-        .from('profiles')
-        .update({ plano })
-        .eq('id', userId)
-    }
-
     // Jornada do visitante: registra a etapa final (pagou) — vista no Admin › Marketing
-    await supabase.from('jornada_eventos').insert({
+    if (troca.tipo !== 'repetido') await supabase.from('jornada_eventos').insert({
       visitante: 'servidor', user_id: userId, evento: 'pagamento_aprovado', pagina: null,
       meta: { plano, valor: valorPago, tipo: troca.tipo },
     }).then(() => {}, () => {})
@@ -266,7 +209,8 @@ export async function POST(req: NextRequest) {
 
   } catch (error) {
     console.error('Webhook Error:', error)
-    return NextResponse.json({ ok: false }, { status: 200 })
+    // 500 de propósito: o Mercado Pago avisa de novo. Antes a falha respondia 200 e o pagamento podia se perder.
+    return NextResponse.json({ ok: false }, { status: 500 })
   }
 }
 
