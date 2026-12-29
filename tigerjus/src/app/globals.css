@@ -949,8 +949,14 @@ html:not([data-user-theme="claro"]) .tj-ticker {
     border-color: rgba(255,190,90,0.7);
     box-shadow: 0 0 16px -4px rgba(245,166,35,0.7);
   }
-  .tj-app-main { padding-bottom: 92px; }
+  .tj-app-main { padding-bottom: calc(92px + env(safe-area-inset-bottom, 0px)); }
   html[data-user-theme="claro"] .tj-bottomnav { background: rgba(255,255,255,0.96); }
+}
+/* A página não rola: só o conteúdo rola, dentro de .tj-rolagem. As barras fixas ficam fora dele e não saem do lugar. */
+@media (max-width: 768px) {
+  html.tj-app-aberto, html.tj-app-aberto body { height: 100%; overflow: hidden; overscroll-behavior: none; }
+  html.tj-app-aberto .tj-app { height: 100vh; height: 100dvh; min-height: 0 !important; overflow: hidden; }
+  html.tj-app-aberto .tj-rolagem { height: 100%; overflow-x: hidden; overflow-y: auto; -webkit-overflow-scrolling: touch; }
 }
 
 /* ── Movimento reduzido ────────────────────────────────────────────────── */

@@ -3588,6 +3588,17 @@ export default function TigerJusApp() {
   // O evento 'tj-theme-toggle' faz o tema virar na hora, sem recarregar a página.
   const [claroOn,setClaroOn]=useState(false)
   useEffect(()=>{ if(typeof window!=='undefined') setClaroOn(window.localStorage.getItem('tj-tema-v2')==='claro') },[])
+  // Celular: a página fica parada e só .tj-rolagem rola (globals.css). Assim as barras fixas não sobem junto com
+  // o texto no iPhone. O iPhone também empurra a página ao abrir o teclado: ao fechar, ela volta ao lugar.
+  useEffect(()=>{
+    const raiz=document.documentElement,vv=window.visualViewport
+    raiz.classList.add('tj-app-aberto')
+    const digitando=()=>{const e=document.activeElement as HTMLElement|null;return !!e&&(/^(INPUT|TEXTAREA|SELECT)$/.test(e.tagName)||e.isContentEditable)}
+    const assentar=()=>{if(window.innerWidth<=768&&!digitando()&&(window.scrollY||vv?.offsetTop)&&(vv?.scale||1)<=1.01)window.scrollTo({top:0,left:0,behavior:'instant'})}
+    const depois=()=>{setTimeout(assentar,60);setTimeout(assentar,400)}
+    window.addEventListener('focusout',depois);window.addEventListener('pageshow',depois);vv?.addEventListener('resize',depois)
+    return()=>{raiz.classList.remove('tj-app-aberto');window.removeEventListener('focusout',depois);window.removeEventListener('pageshow',depois);vv?.removeEventListener('resize',depois)}
+  },[])
   const toggleClaro=()=>{
     const next=!claroOn
     setClaroOn(next)
@@ -3748,7 +3759,7 @@ export default function TigerJusApp() {
     let ultimaAtividade=Date.now(), ativos=0
     const marcar=()=>{ ultimaAtividade=Date.now() }
     const eventos=['pointerdown','keydown','touchstart','wheel','scroll','mousemove']
-    eventos.forEach(e=>window.addEventListener(e,marcar,{passive:true}))
+    eventos.forEach(e=>window.addEventListener(e,marcar,{passive:true,capture:true}))
     const enviar=async()=>{
       if(ativos<=0) return
       const seg=Math.min(60,ativos); ativos=0
@@ -3763,7 +3774,7 @@ export default function TigerJusApp() {
     },1000)
     const aoOcultar=()=>{ if(document.visibilityState==='hidden') enviar() }
     document.addEventListener('visibilitychange',aoOcultar)
-    return()=>{ clearInterval(tick); eventos.forEach(e=>window.removeEventListener(e,marcar)); document.removeEventListener('visibilitychange',aoOcultar); enviar() }
+    return()=>{ clearInterval(tick); eventos.forEach(e=>window.removeEventListener(e,marcar,{capture:true})); document.removeEventListener('visibilitychange',aoOcultar); enviar() }
   },[profile?.id])
   const goBack=()=>{
     if(navHist.length>0){
@@ -3895,6 +3906,7 @@ export default function TigerJusApp() {
           </div>
         </div>
       )}
+      <div className="tj-rolagem">
       <div style={{display:'flex',paddingTop:64,minHeight:'100vh'}}>
         {!PAGINAS_SEM_MENU_LATERAL.has(page)&&(
         <aside className="dash-sidebar nav-desktop tj-sidebar">
@@ -3952,6 +3964,7 @@ export default function TigerJusApp() {
         {page==='comunidade'&&<ComunidadeChat profile={profile} showUpgrade={showUpgrade} onlineIds={onlineIds}/>}
         {page==='perfil'&&<MeuPerfilPage profile={profile} onXp={handleXp} onNav={navTo} showUpgrade={showUpgrade} suporteUrl={settings.whatsapp_url} nomeCard={cardDaDisciplina} discIcone={(n:string)=>DISCIPLINES.find(d=>d.name===n)?.icon||'📚'} onUpdate={(c:any)=>setProfile((pr:any)=>pr?{...pr,...c}:pr)}/>}
         </div>
+      </div>
       </div>
       <nav className="tj-bottomnav" aria-label="Navegação principal">
         {[
