@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import './mundo.mjs'
+import './carregar.mjs'
 const { letraDoComentario, semelhanca } = await import('../src/lib/comentarios.ts')
 
 test('comentário de outra questão fica perto de zero; o certo, não', () => {
