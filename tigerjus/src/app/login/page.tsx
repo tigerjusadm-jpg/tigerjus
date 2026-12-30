@@ -29,7 +29,7 @@ function LoginForm() {
   const voltouDoLink = params.get('error') === 'auth_callback_failed'
 
   const modoParam = params.get('modo') || params.get('mode')
-  const [mode, setMode] = useState<Mode>(modoParam === 'cadastro' ? 'cadastro' : 'login')
+  const [mode, setMode] = useState<Mode>(modoParam === 'cadastro' || (!modoParam && params.get('ref')) ? 'cadastro' : 'login') // convite de aluno (?ref=) abre no cadastro: quem recebe ainda não tem conta
 
   // ── REFERRAL: captura ?ref= da URL ──────────────────────────────────────
   const refCode = params.get('ref') || null
