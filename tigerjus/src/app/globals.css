@@ -1997,6 +1997,8 @@ html[data-user-theme="claro"] .tj-tarja-selo, html[data-user-theme="claro"] .tj-
   background: radial-gradient(ellipse 60% 40% at 78% 6%, rgba(245,158,11,.16), transparent 70%), radial-gradient(ellipse 50% 35% at 10% 55%, rgba(245,158,11,.07), transparent 70%), var(--lp-bg);
   color: var(--lp-creme); min-height: 100vh; position: relative; overflow-x: hidden; font-family: var(--font-body); }
 .lp a { color: inherit; text-decoration: none; }
+.lp a.qo-entrar { color: #1a1205; }
+.lp a.pl-marca { color: #FFD66E; }
 .lp-in { max-width: 1160px; margin: 0 auto; padding: 0 24px; }
 /* capa preta antes do vídeo (decidida por script antes do 1º paint); some sozinha mesmo sem JS */
 .lp-capa { position: fixed; inset: 0; z-index: 89; background: #050506 url(/animacao/inicio-landing-desktop-v1.jpg) center/cover no-repeat; pointer-events: none; display: none; }
