@@ -26,6 +26,8 @@ const nextConfig = {
           { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
         ],
       },
+      // Artes das campanhas: abrem para quem publica, mas ficam fora dos buscadores.
+      { source: '/campanha/:file*', headers: [{ key: 'X-Robots-Tag', value: 'noindex, nofollow, noarchive' }] },
       // Mídia do pacote skins-3d: cache longo (ao trocar um arquivo, mudar o nome).
       {
         source: '/:dir(animacao|icones3d|avatares|landing)/:file*',
