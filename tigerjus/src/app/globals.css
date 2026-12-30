@@ -2036,6 +2036,7 @@ html:has(.lp-menu) { overflow: hidden; }
 .lp-hero { position: relative; padding: 104px 0 40px; }
 .lp-hero-in { max-width: 1160px; margin: 0 auto; padding: 0 24px; display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, .95fr); gap: 34px 48px; align-items: center; }
 .lp-pill { display: inline-flex; align-items: center; gap: 8px; padding: 7px 14px; border: 1px solid var(--lp-borda); border-radius: 999px; font-size: 11.5px; font-weight: 800; letter-spacing: 1.2px; color: var(--lp-ouro); background: rgba(5,5,6,.65); white-space: nowrap; }
+.lp-pill.prova { background: #F5B921; border-color: #F5B921; color: #1a1205; } .lp-pill.prova i { display: none; }
 .lp-pill i, .lp-tag i { width: 6px; height: 6px; border-radius: 50%; background: var(--lp-ouro); box-shadow: 0 0 8px var(--lp-ouro); }
 .lp-h1 { font-family: var(--font-display); font-weight: 900; font-size: clamp(44px, 5.4vw, 78px); line-height: 1.02; letter-spacing: -.5px; margin: 22px 0 18px; color: var(--lp-creme); }
 .lp-h1 > span { display: block; }
@@ -2097,7 +2098,9 @@ html:has(.lp-menu) { overflow: hidden; }
 .lp-plano ul { list-style: none; margin: 14px 0 20px; padding: 0; display: grid; gap: 9px; flex: 1; }
 .lp-plano li { display: flex; gap: 8px; font-size: 13px; line-height: 1.45; color: var(--lp-creme); }
 .lp-plano li span { color: var(--lp-ouro); font-weight: 900; flex-shrink: 0; }
-.lp-plano li.nao { color: #7d776c; } .lp-plano li.nao span { color: #5c574e; }
+.lp-plano li.nao { color: #A39C90; } .lp-plano li.nao span { color: #F0806A; }
+.lp-plano li.grupo { font-size: 11px; font-weight: 800; letter-spacing: 1.2px; text-transform: uppercase; color: var(--lp-texto); } .lp-plano li + li.grupo { margin-top: 8px; padding-top: 12px; border-top: 1px solid rgba(245,185,33,.22); }
+.lp-confianca { text-align: center; font-size: 15px; font-weight: 700; color: var(--lp-creme); margin: 0 0 20px; }
 .lp-plano .lp-btn { width: 100%; min-height: 44px; font-size: 12.5px; }
 .lp-planos-nota { text-align: center; font-size: 13px; color: var(--lp-texto); margin: 22px 0 0; }
 /* depoimentos */
@@ -2835,7 +2838,7 @@ html[data-user-theme="claro"] { --danger: #B3261E !important; }
 .ds-inicio { text-align: center; padding: clamp(24px, 7vw, 72px) 0; }
 .ds-inicio .qo-lead { margin: 0 auto 28px; }
 .ds-selo { font-size: 13px; font-weight: 800; letter-spacing: 2px; color: #FFD66E; margin: 0 0 12px; }
-.ds-mini { font-size: 13.5px; color: #A39C90; margin: 16px 0 0; }
+.ds-mini { font-size: 13.5px; color: #A39C90; margin: 16px 0 0; } .ds-mini b { font-size: 15px; color: #F8F1E2; } .ds-antes { max-width: 430px; margin: 8px auto 0; font-size: 14px; line-height: 1.6; color: #C9C2B4; }
 .ds-barra { height: 6px; border-radius: 99px; background: rgba(255,255,255,.1); overflow: hidden; margin: 0 0 16px; }
 .ds-barra i { display: block; height: 100%; background: #F5B921; transition: width .25s; }
 .ds-conta { font-size: 13.5px; font-weight: 700; color: #FFD66E; margin: 0 0 14px; }
@@ -2977,3 +2980,8 @@ html[data-user-theme="claro"] { --danger: #B3261E !important; }
 .cn-materias { list-style: none; margin: 0 0 20px; padding: 0; display: grid; gap: 10px; } .cn-materias li { padding: 14px 16px; border: 1px solid rgba(255,255,255,.18); border-radius: 14px; background: rgba(20,18,14,.8); }
 .cn-materias span { display: flex; justify-content: space-between; gap: 12px; font-size: 15.5px; font-weight: 700; color: #F8F1E2; } .cn-materias b { flex-shrink: 0; font-weight: 700; color: #FFD66E; }
 .cn-materias i { display: block; height: 7px; margin-top: 10px; border-radius: 99px; background: rgba(255,255,255,.14); overflow: hidden; } .cn-materias em { display: block; height: 100%; background: #F5B921; }
+/* aviso de medição (LGPD): Aceitar e Recusar com o mesmo peso */
+.av-med { position: fixed; left: 12px; right: 12px; bottom: 12px; z-index: 90; max-width: 720px; margin: 0 auto; display: flex; align-items: center; gap: 12px 18px; padding: 12px 16px; border: 1px solid rgba(245,185,33,.45); border-radius: 14px; background: #0c0b09; color: #E9E2D4; font-family: var(--font-body); }
+.av-med p { margin: 0; flex: 1; font-size: 13.5px; line-height: 1.45; } .av-med a { color: #FFD66E; text-decoration: underline; text-underline-offset: 3px; }
+.av-med div { display: flex; gap: 8px; } .av-med button { min-height: 44px; padding: 0 18px; border-radius: 999px; border: 1.5px solid #F5B921; background: transparent; color: #FFD66E; font: 800 13px var(--font-body); cursor: pointer; }
+@media (max-width: 560px) { .av-med { flex-direction: column; align-items: stretch; } .av-med button { flex: 1; } }

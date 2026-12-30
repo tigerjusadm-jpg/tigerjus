@@ -27,7 +27,7 @@ export default function QuestoesOabPage() {
         <h2>Como estudar por questões</h2>
         <p>Responda antes de abrir o gabarito. Depois leia o comentário e confira na lei o artigo citado, inclusive quando acertar. Anote a disciplina em que você mais erra e volte a ela no dia seguinte.</p>
       </section>
-      <Convite titulo="Treine com correção na hora" texto="No TigerJus você responde, vê o comentário e acompanha seu desempenho por disciplina. O plano grátis tem 15 questões para experimentar, sem cartão." />
+      <Convite titulo="Treine com correção na hora" texto="No TigerJus você responde, vê o comentário e acompanha seu desempenho por disciplina. Plano grátis: 15 questões para experimentar, sem renovação e sem cartão." />
     </PaginaQuestoes>
   )
 }

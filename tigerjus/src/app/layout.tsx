@@ -4,6 +4,7 @@ import './globals.css'
 import ClientProviders from '@/components/ClientProviders'
 import { Analytics } from '@vercel/analytics/next'
 import { Suspense } from 'react'
+import AvisoMedicao from '@/components/publico/AvisoMedicao'
 import RastreioPublico from '@/components/RastreioPublico'
 
 const playfair = Playfair_Display({
@@ -75,6 +76,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <Analytics />
         {/* Jornada dos visitantes (páginas e etapas até o pagamento) — dados próprios, ver /admin › Marketing */}
         <Suspense fallback={null}><RastreioPublico /></Suspense>
+        <AvisoMedicao />
       </body>
     </html>
   )

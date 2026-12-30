@@ -46,7 +46,7 @@ test('no banco não aparece nome, e-mail nem WhatsApp; linha trocada de dono nã
   assert.deepEqual((await L.lerLeads()).map(l => l.nome), ['Bia'])
 })
 test('prova no banco: passa e não deixa rastro; apagar tira só a pessoa pedida', async () => {
-  assert.deepEqual(await L.provarLeads(), { ok: true, apagado: true }); assert.equal((await q('select * from email_envios')).length, 0)
+  const pv = await L.provarLeads(); assert.equal(pv.ok, true); assert.equal(pv.apagado, true); assert.ok(pv.campos.origem && !isNaN(Date.parse(pv.campos.aceite_em))); assert.equal((await q('select * from email_envios')).length, 0)
   await L.gravarLead(lead()); await L.gravarLead(lead({ email: 'b@ensaio.test' })); await L.apagarLead('ana@ensaio.test')
   assert.deepEqual((await L.lerLeads()).map(l => l.email), ['b@ensaio.test'])
 })

@@ -124,7 +124,7 @@ export function cartaBoasVindas(l: LeadCarta, sair: string, agora = new Date()) 
       `${l.aceite_em ? 'Boas-vindas ao TigerJus. ' : ''}Este é o seu resultado no Desafio OAB, com questões de provas anteriores da 1ª fase.`,
       errou.length ? `Para reforçar no próximo treino: ${errou.join(', ')}.` : 'Você acertou todas. Agora é manter o ritmo de treino até a prova.',
       // Sem o aceite, vai só o resultado: nenhum convite.
-      ...(l.aceite_em ? ['Com a conta grátis você responde mais 15 questões, com correção na hora e desempenho por disciplina.'] : []),
+      ...(l.aceite_em ? ['A conta grátis tem 15 questões para experimentar, sem renovação, com correção na hora e desempenho por disciplina.'] : []),
     ],
     botao: !l.aceite_em ? undefined : { texto: 'Criar minha conta grátis', url: `${urlBase()}/login?modo=cadastro&utm_source=email&utm_medium=boas_vindas&utm_campaign=desafio` },
     motivo: `Você recebeu este e-mail porque pediu o resultado do Desafio OAB.${l.aceite_em ? '' : ' Não vamos enviar ofertas.'} Se não foi você, saia pelo link abaixo.`,
@@ -153,13 +153,17 @@ export async function sairDosLeads(email: string) {
 /** Prova no banco de verdade, com um contato inventado que é apagado no fim. Nenhum e-mail sai. */
 export async function provarLeads() {
   const email = `prova-${randomBytes(6).toString('hex')}@lead.invalid`
-  const d: Dados = { nome: 'Prova Çã', email, whatsapp: '5569999990000', desafio: 1, acertos: 6, total: 10, reforcar: ['Direito Processual do Trabalho'], utm_source: 'prova', utm_medium: null, utm_campaign: null, aceite_texto: 'prova' }
-  let ok = false
+  const d: Dados = { nome: 'Prova Çã', email, whatsapp: '5569999990000', desafio: 1, acertos: 6, total: 10, reforcar: ['Direito Processual do Trabalho'], utm_source: 'prova', utm_medium: 'teste', utm_campaign: null, aceite_texto: 'prova' }
+  let ok = false, campos: Record<string, unknown> = {}
   try {
     await gravarLead(d); await gravarLead({ ...d, acertos: 9 })
     await sairDosLeads(email)
     const [l, ...resto] = await lerLeads(email)
-    ok = !resto.length && l?.acertos === 9 && l.nome === d.nome && l.whatsapp === d.whatsapp && !!l.aceite_em && !!l.saiu_em && l.aceites_anteriores.length === 1
+    campos = {
+      nome: l?.nome === d.nome, email: l?.email === email, whatsapp: l?.whatsapp === d.whatsapp, nota: l?.acertos === 9 && l.total === 10,
+      origem: l?.utm_source === 'prova' && l.utm_medium === 'teste', aceite_texto: l?.aceite_texto === 'prova', aceite_em: l?.aceite_em ?? null, saida_em: l?.saiu_em ?? null,
+    }
+    ok = !resto.length && Object.values(campos).every(Boolean) && l?.acertos === 9 && l.nome === d.nome && l.whatsapp === d.whatsapp && !!l.aceite_em && !!l.saiu_em && l.aceites_anteriores.length === 1
   } finally { await apagarLead(email) }
-  return { ok, apagado: !(await lerLeads(email)).length }
+  return { ok, campos, apagado: !(await lerLeads(email)).length }
 }
