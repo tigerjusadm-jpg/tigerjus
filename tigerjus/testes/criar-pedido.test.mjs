@@ -29,3 +29,14 @@ test('cartão, que cobrava sem pedido, não é mais aceito', async () => {
   const a = await aluno(); assert.equal((await criar(a, { plan: 'pro', method: 'credit_card' })).status, 400); assert.equal(mundo.cobrancas.length, 0)
 })
 test('sem sessão, não cria nada', async () => { assert.equal((await criar(null, { plan: 'pro', method: 'pix' })).status, 401) })
+test('valor do Pix de cada plano, no mensal e no anual, com o painel nos preços de 30/12/2026', async () => {
+  const { TABELAS } = await import('../src/lib/trocaPrecos.ts')
+  const linhasPainel = { ...TABELAS.novos, desconto_anual_ativo: 'true', desconto_anual_percent: '20' }
+  for (const [k, v] of Object.entries(linhasPainel)) await q('insert into app_settings (key, value) values ($1, $2)', [k, v])
+  const certo = { start: [12.99, 124.7], pro: [17.99, 172.7], elite: [43.99, 422.3] }
+  for (const [plan, [mes, ano]] of Object.entries(certo)) for (const [ciclo, valor] of [['mensal', mes], ['anual', ano]]) {
+    await criar(await aluno(), { plan, method: 'pix', ciclo })
+    assert.equal(mundo.cobrancas.at(-1).corpo.transaction_amount, valor, `${plan} ${ciclo}`)
+  }
+  await q('delete from app_settings')
+})

@@ -98,7 +98,7 @@ export default function Inicio({ dias }: { dias: number | null }) {
   const entrada = precoVigente(tabelaDeMapa(mapa), 'start')
   const reta = faltam !== null
   const selo = reta ? seloProva(faltam) : '1ª FASE DA OAB • QUESTÕES E SIMULADOS'
-  const aPartir = entrada ? ` Planos a partir de R$ ${brl(entrada)} por mês.` : ''
+  const aPartir = entrada ? ` Planos a partir de R$\u00a0${brl(entrada)} por mês.` : ''
 
   const navItems = [
     { label:'Plataforma', action: () => { document.getElementById('plataforma')?.scrollIntoView({behavior:'smooth'}); setMenuOpen(false) } },
