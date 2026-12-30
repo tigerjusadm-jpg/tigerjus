@@ -27,7 +27,7 @@ const PAGINA: Record<string, string> = {
   '/': 'Landing (página inicial)', '/login': 'Login / cadastro', '/checkout': 'Checkout',
   '/plataforma': 'Plataforma', '/dashboard': 'Plataforma', '/termos': 'Termos de uso',
   '/privacidade': 'Política de privacidade', '/assinatura': 'Regras da assinatura',
-  '/trilha': 'Trilha da OAB', '/trilha/comecou': 'Trilha da OAB: começou', '/trilha/terminou': 'Trilha da OAB: terminou', '/trilha/assinar': 'Trilha da OAB: tocou em assinar', '/trilha/convidou': 'Trilha da OAB: convidou um colega', '/trilha/gratis': 'Trilha da OAB: continuou grátis', '/desafio': 'Desafio OAB', '/desafio/comecou': 'Desafio OAB: começou', '/desafio/terminou': 'Desafio OAB: terminou', '/desafio/convidou': 'Desafio OAB: convidou amigos', '/questoes-oab': 'Questões da OAB (públicas)',
+  '/trilha': 'Trilha da OAB', '/trilha/comecou': 'Trilha da OAB: começou', '/trilha/terminou': 'Trilha da OAB: terminou', '/trilha/assinar': 'Trilha da OAB: tocou em assinar', '/trilha/convidou': 'Trilha da OAB: convidou um colega', '/trilha/gratis': 'Trilha da OAB: continuou grátis', '/desafio': 'Desafio OAB', '/desafio/comecou': 'Desafio OAB: começou', '/desafio/terminou': 'Desafio OAB: terminou', '/desafio/deixou-contato': 'Desafio OAB: deixou o contato', '/desafio/fechou-formulario': 'Desafio OAB: fechou o formulário', '/desafio/convidou': 'Desafio OAB: convidou amigos', '/questoes-oab': 'Questões da OAB (públicas)',
   '/bem-vindo': 'Boas-vindas', '/app': 'Instalar o app', '/reset-password': 'Redefinir senha',
 }
 const EVENTO: Record<string, string> = {

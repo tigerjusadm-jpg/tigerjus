@@ -18,7 +18,7 @@ create table carteira_transacoes (id uuid primary key default gen_random_uuid(),
 create table xp_historico (id bigserial primary key, user_id uuid, xp int, motivo text, created_at timestamptz default now());
 create table questoes_oab (id uuid primary key, resposta_correta text, comentario text);
 create table questoes_usadas (user_id uuid, questao_id uuid, em timestamptz default now(), primary key (user_id, questao_id));
-create table email_envios (id bigserial primary key, user_id uuid, tipo text, status text, created_at timestamptz default now());
+create table email_envios (id bigserial primary key, user_id uuid, destinatario text, tipo text, assunto text, agente text, status text, resend_id text, erro text, created_at timestamptz default now());
 create function indicacao_suspeita(p_indicado uuid, p_indicador uuid) returns text language sql as $$ select null::text $$;
 create function debitar_carteira(p_user uuid, p_valor numeric, p_tipo text, p_desc text) returns boolean language plpgsql as $$
 begin

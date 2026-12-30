@@ -10,7 +10,7 @@ registerHooks({
     if (alvo.startsWith('@/')) base = path.join(raiz, alvo.slice(2))
     else if (alvo.startsWith('.') && ctx.parentURL?.startsWith('file:') && !ctx.parentURL.includes('node_modules')) base = path.resolve(path.dirname(fileURLToPath(ctx.parentURL)), alvo)
     if (base) for (const f of [base, base + '.ts', base + '.tsx', base + '.mjs']) if (existsSync(f) && path.extname(f)) return segue(pathToFileURL(f).href, ctx)
-    if (alvo === 'next/server') return segue('next/server.js', ctx)
+    if (alvo === 'next/server' || alvo === 'next/cache') return segue(alvo + '.js', ctx)
     return segue(alvo, ctx)
   },
 })

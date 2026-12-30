@@ -1,4 +1,5 @@
-// POST { numero, respostas: { ref: 'A'|'B'|'C'|'D' } } → nota e gabarito do Desafio OAB. Não grava nada.
+// POST { numero, respostas: { ref: 'A'|'B'|'C'|'D' } } → só quantas acertou. Não grava nada.
+// O gabarito comentado sai por /api/desafio/lead, depois do formulário.
 import { NextRequest, NextResponse } from 'next/server'
 import { corrigir, numeroValido } from '@/lib/desafio'
 
@@ -9,7 +10,8 @@ export async function POST(req: NextRequest) {
   const numero = numeroValido(b?.numero)
   if (!numero || typeof b?.respostas !== 'object' || !b.respostas) return NextResponse.json({ error: 'dados inválidos' }, { status: 400 })
   try {
-    return NextResponse.json(await corrigir(numero, b.respostas))
+    const { acertos, total } = await corrigir(numero, b.respostas)
+    return NextResponse.json({ acertos, total })
   } catch (e) {
     console.error('[desafio]', e)
     return NextResponse.json({ error: 'falha' }, { status: 500 })

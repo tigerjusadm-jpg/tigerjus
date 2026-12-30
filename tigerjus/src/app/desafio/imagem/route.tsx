@@ -15,7 +15,7 @@ export function GET(req: NextRequest) {
           ? <div style={{ display: 'flex', fontSize: 170, color: '#FFD66E', margin: '10px 0 6px' }}>{nota} de 10</div>
           : <div style={{ display: 'flex', fontSize: 84, color: '#FFD66E', margin: '34px 0 26px' }}>Você acerta quantas de 10?</div>}
         <div style={{ display: 'flex', fontSize: 46 }}>{nota ? 'E você, acerta quantas?' : 'Questões reais da 1ª fase'}</div>
-        <div style={{ display: 'flex', fontSize: 28, color: '#A39C90', marginTop: 34 }}>Grátis e sem cadastro · tigerjus.com.br/desafio</div>
+        <div style={{ display: 'flex', fontSize: 28, color: '#A39C90', marginTop: 34 }}>Grátis, resultado na hora · tigerjus.com.br/desafio</div>
       </div>
     ),
     { width: 1200, height: 630, headers: { 'Cache-Control': 'public, max-age=86400, s-maxage=2592000' } },

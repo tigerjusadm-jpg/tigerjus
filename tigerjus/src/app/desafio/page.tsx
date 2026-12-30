@@ -9,7 +9,7 @@ const um = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v)
 export async function generateMetadata({ searchParams }: P): Promise<Metadata> {
   const nota = notaValida(um((await searchParams).n))
   const title = 'Desafio OAB grátis: você acerta quantas de 10? — TigerJus'
-  const description = 'Responda 10 questões reais da 1ª fase da OAB (FGV), veja sua nota na hora e desafie os amigos. Grátis e sem cadastro.'
+  const description = 'Responda 10 questões reais da 1ª fase da OAB (FGV), veja sua nota na hora e desafie os amigos. Grátis, resultado na hora.'
   return {
     title, description, alternates: { canonical: '/desafio' },
     openGraph: {

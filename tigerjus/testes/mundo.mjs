@@ -50,7 +50,8 @@ async function rest(u, metodo, corpo, cab) {
       if (k === 'limit') { fim += ' limit ' + Number(x); continue }
       if (k === 'offset') { fim += ' offset ' + Number(x); continue }
       const [op, ...res] = x.split('.'); const alvo = res.join('.')
-      if (op === 'in') conds.push(`${id(k)}::text = any(${v('{' + alvo.slice(1, -1) + '}')}::text[])`)
+      if (x === 'is.null') conds.push(`${id(k)} is null`)
+      else if (op === 'in') conds.push(`${id(k)}::text = any(${v('{' + alvo.slice(1, -1) + '}')}::text[])`)
       else if (op === 'ilike') conds.push(`${id(k)} ilike ${v(alvo)}`)
       else if (op in { eq: 1, neq: 1, gt: 1, gte: 1, lt: 1, lte: 1 }) conds.push(`${id(k)} ${{ eq: '=', neq: '<>', gt: '>', gte: '>=', lt: '<', lte: '<=' }[op]} ${v(alvo)}`)
       else throw new Error('filtro não previsto no ensaio: ' + k + '=' + x)

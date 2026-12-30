@@ -5,6 +5,7 @@ import { supabase } from '@/lib/supabase'
 import AdminShell, { type AdminSection } from '@/components/AdminShell'
 import { ehEquipe } from '@/lib/socios'
 import AdminAnalytics from '@/components/AdminAnalytics'          // ← NOVO: dashboard de marketing
+import ModuloLeads from '@/components/ModuloLeads'
 import ModuloResumos from '@/components/ModuloResumos'
 import ModuloUsuarios from '@/components/ModuloUsuarios'
 import ModuloQuestoes from '@/components/ModuloQuestoes'
@@ -117,6 +118,7 @@ function renderSection(section: AdminSection | string, adminId?: string) {
   switch (section) {
     case 'overview':    return <SectionOverview />
     case 'marketing':   return <AdminAnalytics />
+    case 'leads':       return <ModuloLeads />
     case 'toca':        return <ModuloTocaDoTigre />
     case 'resumos':     return <ModuloResumos adminId={adminId} />
     case 'usuarios':    return <ModuloUsuarios adminId={adminId} />

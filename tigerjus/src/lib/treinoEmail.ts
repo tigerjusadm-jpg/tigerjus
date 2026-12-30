@@ -6,6 +6,8 @@ import { createHmac, timingSafeEqual } from 'crypto'
 import { urlBase } from '@/lib/email'
 import { montarTreino } from '@/lib/emailParceria'
 import { MAX_DESAFIO, desafioDiferente } from '@/lib/desafio'
+import { BOAS_VINDAS } from '@/lib/leadsDesafio'
+import { limparEmail } from '@/lib/leadCampos'
 import { supabaseAdmin } from '@/lib/supabase'
 
 export const ACEITE = 'treino_aceite'
@@ -19,10 +21,7 @@ const ESPERA = 3_600_000 // depois de uma falha, tenta de novo em 1 hora
 type Linha = { destinatario: string; tipo: string; assunto: string; status: string; created_at: string }
 export type Pessoa = { email: string; ativo: boolean; envios: number; falhas: number; falhou: number; feito: number | null }
 
-export const limparEmail = (v: unknown): string | null => {
-  const e = typeof v === 'string' ? v.trim().toLowerCase() : ''
-  return e.length <= 254 && /^[^\s@<>"',;]+@[^\s@<>"',;]+\.[a-z]{2,}$/.test(e) ? e : null
-}
+export { limparEmail }
 
 function resumo(email: string): Buffer {
   const chave = process.env.SUPABASE_SERVICE_ROLE_KEY
@@ -71,7 +70,7 @@ export async function anotar(email: string, tipo: typeof ACEITE | typeof SAIDA, 
 export async function enviadosHoje(): Promise<number> {
   const hoje = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Porto_Velho', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date())
   const { count, error } = await supabaseAdmin().from('email_envios').select('id', { count: 'exact', head: true })
-    .eq('tipo', ENVIO).eq('status', 'enviado').gte('created_at', `${hoje}T00:00:00-04:00`)
+    .in('tipo', [ENVIO, BOAS_VINDAS]).eq('status', 'enviado').gte('created_at', `${hoje}T00:00:00-04:00`)
   if (error) throw new Error(error.message)
   return count ?? 0
 }

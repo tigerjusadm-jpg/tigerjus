@@ -1,6 +1,7 @@
 // Saída do treino por e-mail (LGPD). GET mostra a confirmação, porque antivírus abre links sozinho.
 // POST tira a pessoa da lista e atende também o "cancelar inscrição" do Gmail e do Outlook (RFC 8058).
 import { NextRequest, NextResponse } from 'next/server'
+import { sairDosLeads } from '@/lib/leadsDesafio'
 import { SAIDA, anotar, codigoConfere, lerPessoas, limparEmail } from '@/lib/treinoEmail'
 
 export const dynamic = 'force-dynamic'
@@ -24,7 +25,7 @@ const invalido = () => pagina('Link inválido', 'Este link não é válido. Resp
 
 export async function GET(req: NextRequest) {
   if (!quem(req)) return invalido()
-  return pagina('Parar de receber e-mails?', `<p style="margin:0 0 20px;">Você não vai mais receber e-mails do Desafio OAB.</p>
+  return pagina('Parar de receber e-mails?', `<p style="margin:0 0 20px;">Você não vai mais receber e-mails nem WhatsApp do Desafio OAB.</p>
 <form method="POST"><button type="submit" style="background:#D4A843;color:#111;border:0;border-radius:10px;padding:13px 24px;font-weight:800;font-size:15px;cursor:pointer;">Sim, quero parar</button></form>`)
 }
 
@@ -32,8 +33,9 @@ export async function POST(req: NextRequest) {
   const email = quem(req)
   if (!email) return invalido()
   try {
+    await sairDosLeads(email)
     if ((await lerPessoas(email))[0]?.ativo) await anotar(email, SAIDA, 'Saiu pelo link do e-mail')
-    return pagina('Pronto', 'Você não vai mais receber e-mails do Desafio OAB. Bons estudos!')
+    return pagina('Pronto', 'Você não vai mais receber e-mails nem WhatsApp do Desafio OAB. Bons estudos!')
   } catch (e) {
     console.error('[treino/sair]', e)
     return pagina('Algo deu errado', 'Tente de novo em alguns minutos.', 500)

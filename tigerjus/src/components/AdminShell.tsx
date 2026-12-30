@@ -19,6 +19,7 @@ export interface FeatureFlag {
 export type AdminSection =
   | 'overview'
   | 'marketing'
+  | 'leads'
   | 'banners'
   | 'usuarios'
   | 'questoes'
@@ -125,6 +126,7 @@ function AdminUIProvider({ children }: { children: ReactNode }) {
 const CMD_ITEMS: { label: string; icon: string; section?: AdminSection; action?: string }[] = [
   { label: 'Dashboard',        icon: '🏠', section: 'overview'   },
   { label: 'Marketing / Analytics', icon: '📊', section: 'marketing' },
+  { label: 'Leads do Desafio', icon: '📥', section: 'leads'      },
   { label: 'Toca do Tigre',    icon: '🐯', section: 'toca'       },
   { label: 'Usuários',         icon: '👥', section: 'usuarios'   },
   { label: 'Questões',         icon: '📝', section: 'questoes'   },
@@ -201,6 +203,7 @@ function CommandPalette() {
 const NAV_ITEMS: { label: string; icon: string; section?: AdminSection; href?: string; group: string }[] = [
   { label: 'Dashboard',     icon: '🏠', section: 'overview',   group: 'principal' },
   { label: 'Marketing',     icon: '📊', section: 'marketing',  group: 'principal' },
+  { label: 'Leads',         icon: '📥', section: 'leads',      group: 'principal' },
   { label: 'Toca do Tigre', icon: '🐯', section: 'toca',       group: 'principal' },
   { label: 'Usuários',      icon: '👥', section: 'usuarios',   group: 'conteudo'  },
   { label: 'Questões',      icon: '📝', section: 'questoes',   group: 'conteudo'  },
@@ -294,7 +297,7 @@ function Topbar({ adminEmail }: { adminEmail: string }) {
   const { sidebarOpen, setSidebarOpen, setCmdOpen, section } = useAdminUI()
   const router = useRouter()
   const SECTION_LABELS: Record<AdminSection, string> = {
-    overview:'Dashboard', marketing:'Inteligência de Marketing', usuarios:'Usuários', questoes:'Questões',
+    overview:'Dashboard', marketing:'Inteligência de Marketing', leads:'Leads do Desafio', usuarios:'Usuários', questoes:'Questões',
     simulados:'Simulados', flashcards:'Flashcards', resumos:'Resumos',
     media:'Media Library', banners:'Central de Banners', planos:'Planos',
     settings:'Configurações', depoimentos:'Depoimentos', indicacoes:'Indicações', toca:'Toca do Tigre', atualizacoes:'Atualizações jurídicas',

@@ -1,4 +1,4 @@
-// Desafio OAB grátis (/desafio): 10 questões sem cadastro, com nota e convite para os amigos. Só servidor.
+// Desafio OAB grátis (/desafio): 10 questões, com nota e convite para os amigos. Só servidor.
 // Usa apenas as questões já abertas ao público (lib/questoesPublicas). O número do desafio (s) define
 // quais questões caem: quem recebe o convite responde exatamente as mesmas de quem convidou.
 import { unstable_cache } from 'next/cache'
@@ -71,7 +71,7 @@ export async function corrigir(numero: number, respostas: Record<string, unknown
   const itens = (await escolher(numero)).map(q => {
     const ref = `${q.discSlug}/${q.slug}`
     const marcada = String(respostas[ref] ?? '')
-    return { ref, disciplina: q.disc, exame: q.exame, numero: q.numero, marcada: /^[A-D]$/.test(marcada) ? marcada : null, correta: q.correta, certa: marcada === q.correta }
+    return { ref, disciplina: q.disc, exame: q.exame, numero: q.numero, marcada: /^[A-D]$/.test(marcada) ? marcada : null, correta: q.correta, certa: marcada === q.correta, comentario: q.comentario }
   })
   return { acertos: itens.filter(i => i.certa).length, total: itens.length, itens }
 }
