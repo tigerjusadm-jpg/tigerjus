@@ -39,6 +39,7 @@ import DashboardTopBanner from '@/components/DashboardTopBanner'
 import LandingTopBanner from '@/components/LandingTopBanner'
 import LeiSecaPage from '@/components/LeiSecaPage'
 import TigerCastPage from '@/components/TigerCastPage'
+import AtalhoTigerCast from '@/components/AtalhoTigerCast'
 import ComentarioComLei from '@/components/ComentarioComLei'
 import CronometroSimulado from '@/components/CronometroSimulado'
 import { canAccess, isAdmin, getLimites, hojeBrasilia, isPago, normalizePlano, getQuizModes, getResumoTier, planoMinimoExame, getNivelByXp, getNextNivel, type Plano } from '@/lib/planos'
@@ -833,6 +834,7 @@ function DashHome({ profile, onNav, onMini, showUpgrade, isPago, canAccessPremiu
       {/* ── AÇÃO PRIMEIRO ───────────────────────────────────────── */}
       <div className="tj-inicio-acoes">
         <h2 className="tj-inicio-h2">O que você quer fazer agora?</h2>
+        <AtalhoTigerCast elite={canAccessElite} abrir={()=>canAccessElite?onNav('tigercast'):showUpgrade()}/>
         <div className="tj-acoes-grid">
           {[
             {icon:'livro',label:'Estudar questões',sub:'Quiz OAB',key:'quiz',lock:false,grad:'linear-gradient(135deg,rgba(212,168,67,0.16),rgba(232,98,26,0.08))',bd:'rgba(212,168,67,0.3)'},
@@ -2198,7 +2200,7 @@ function ControleFonte({escala,onMudar}:{escala:number;onMudar:(n:number)=>void}
   )
 }
 
-function SimuladosPage({ showUpgrade, freeQ, setFreeQ, onXp, profile, isPago, canAccessElite, intentMini, onConsumeIntent }: any) {
+function SimuladosPage({ showUpgrade, freeQ, setFreeQ, onXp, profile, isPago, canAccessElite, intentMini, onConsumeIntent, onNav }: any) {
   const [escalaFonte,mudarFonte]=useEscalaFonte()
   const [running,setRunning]=useState(false)
   const [cur,setCur]=useState(0)
@@ -2462,6 +2464,7 @@ function SimuladosPage({ showUpgrade, freeQ, setFreeQ, onXp, profile, isPago, ca
   return(
     <div className="tj-pagina-estreita" style={{padding:'24px 20px',flex:1}}>
       <PageHero titulo="Simulados" icone3d="prancheta" subtitulo="Treine com provas reais da OAB, com o Simuladão Tiger ou com um treino rápido de aquecimento." arte="tigre" compacto/>
+      <div className="tj-atalho-faixa"><AtalhoTigerCast elite={canAccessElite} abrir={()=>canAccessElite?onNav('tigercast'):showUpgrade()}/></div>
       <AvisoCota freeQ={freeQ} simulado/>
       {!isPago&&<div style={{background:'rgba(212,168,67,0.06)',border:'1px solid rgba(212,168,67,0.15)',borderRadius:12,padding:'12px 16px',marginBottom:20,fontSize:13,color:'var(--gold)'}}>🔒 Plano gratuito: apenas Mini Simulados disponíveis. <button onClick={showUpgrade} style={{color:'var(--gold)',background:'none',border:'none',cursor:'pointer',fontSize:13,fontFamily:'var(--font-body)',fontWeight:700}}>Fazer upgrade →</button></div>}
       <div style={{display:'flex',gap:8,marginBottom:24,flexWrap:'wrap'}}>
@@ -3954,7 +3957,7 @@ export default function TigerJusApp() {
         {page==='disciplines'&&<DisciplinesPage showUpgrade={showUpgrade} profile={profile} isPago={userIsPago} canAccessPremium={canAccessPremium} podePDF={podePDF} freeQ={freeQ} setFreeQ={setFreeQ} onXp={handleXp}/>}
         {page==='quiz'&&<QuizPage freeQ={freeQ} setFreeQ={setFreeQ} showUpgrade={showUpgrade} onXp={handleXp} profile={profile} isPago={userIsPago}/>}
         {page==='flashcards'&&<FlashCardsPage isPago={userIsPago} showUpgrade={showUpgrade}/>}
-        {page==='simulados'&&<SimuladosPage showUpgrade={showUpgrade} freeQ={freeQ} setFreeQ={setFreeQ} onXp={handleXp} profile={profile} isPago={userIsPago} canAccessElite={canAccessElite} intentMini={simIntentMini} onConsumeIntent={()=>setSimIntentMini(false)}/>}
+        {page==='simulados'&&<SimuladosPage onNav={navTo} showUpgrade={showUpgrade} freeQ={freeQ} setFreeQ={setFreeQ} onXp={handleXp} profile={profile} isPago={userIsPago} canAccessElite={canAccessElite} intentMini={simIntentMini} onConsumeIntent={()=>setSimIntentMini(false)}/>}
         {page==='ia'&&<IAPage freeIA={freeIA} setFreeIA={setFreeIA} showUpgrade={showUpgrade} profile={profile} isPago={userIsPago} iaIlimitada={iaIlimitada}/>}
         {page==='ranking'&&<RankingPage profile={profile} onNav={navTo}/>}
         {page==='indice'&&<IndiceJuridico showUpgrade={showUpgrade} isPago={canAccessPremium}/>}
