@@ -27,6 +27,10 @@ export const PRECOS_PADRAO: TabelaPrecos = {
   lancamento: { start: 9.99, pro: 14.99, elite: 39.99 },
 }
 
+// Desconto do anual em vigor. Vale na tela enquanto o painel não responde e na cobrança se a leitura falhar:
+// sem isto, a primeira pintura mostrava o anual cheio (R$ 119,88) e trocava para o valor certo (R$ 95,90).
+export const DESCONTO_ANUAL_PADRAO = 20
+
 /** Chaves em app_settings. */
 export const CHAVES_PRECO = [
   'preco_lancamento_ativo',
@@ -94,6 +98,27 @@ export function precoNormal(t: TabelaPrecos, plano: string | null | undefined): 
 export function precoAnual(mensal: number, descontoPct = 0): number {
   const d = Math.min(50, Math.max(0, Number(descontoPct) || 0))
   return Math.round(Math.round(mensal * 12 * 100) / 100 * (1 - d / 100) * 100) / 100
+}
+
+/** Desconto anual vigente (0–50), a partir de app_settings. Sem a informação, vale o padrão. */
+export function descontoAnual(m: Record<string, unknown>): number {
+  if (!bool(m['desconto_anual_ativo'], true)) return 0
+  const bruto = m['desconto_anual_percent']
+  const d = bruto === undefined || bruto === null || bruto === '' ? DESCONTO_ANUAL_PADRAO : Number(bruto)
+  return Number.isFinite(d) ? Math.min(50, Math.max(0, d)) : 0
+}
+
+/** Servidor: lê o desconto anual (cai no padrão só se o banco falhar). */
+export async function carregarDescontoAnual(db: { from: (t: string) => any }): Promise<number> {
+  try {
+    const { data, error } = await db.from('app_settings').select('key, value').in('key', ['desconto_anual_ativo', 'desconto_anual_percent'])
+    if (error || !data) return DESCONTO_ANUAL_PADRAO
+    const m: Record<string, unknown> = { desconto_anual_ativo: false }
+    for (const r of data as { key: string; value: string }[]) m[r.key] = r.value
+    return descontoAnual(m)
+  } catch {
+    return DESCONTO_ANUAL_PADRAO
+  }
 }
 
 /** 9.99 → "9,99" */

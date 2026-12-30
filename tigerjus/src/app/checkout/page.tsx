@@ -6,7 +6,7 @@ import { useSearchParams, useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { supabase } from '@/lib/supabase'
 import { useAppSettings } from '@/contexts/AppSettingsContext'
-import { brl, emLancamento, precoAnual, precoVigente, tabelaDeMapa } from '@/lib/precos'
+import { brl, descontoAnual, emLancamento, precoAnual, precoVigente, tabelaDeMapa } from '@/lib/precos'
 import PrecoLancamento, { SeloLancamento } from '@/components/PrecoLancamento'
 
 const PLANS: Record<string, any> = {
@@ -44,8 +44,9 @@ function CheckoutContent() {
 
   // Valor exibido conforme o ciclo = o mesmo que o servidor cobra (lib/precos.ts):
   // preço vigente (lançamento, se ligado) · anual = 12x com o desconto anual (Pix único).
-  const [descontoPercent, setDescontoPercent] = useState(0)
-  const tabela = tabelaDeMapa(settings as unknown as Record<string, unknown>)
+  const mapa = settings as unknown as Record<string, unknown>
+  const tabela = tabelaDeMapa(mapa)
+  const descontoPercent = descontoAnual(mapa)
   const planoChave = PLANS[planId] ? planId : 'pro'
   const mensalVigente = precoVigente(tabela, planoChave) ?? 0
   const lancamento = emLancamento(tabela, planoChave)
@@ -88,24 +89,6 @@ function CheckoutContent() {
     })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
-
-  // Lê o desconto anual do banco (só para EXIBIÇÃO).
-  useEffect(() => {
-    if (!ehAnual) return
-    supabase
-      .from('app_settings')
-      .select('key, value')
-      .in('key', ['desconto_anual_ativo', 'desconto_anual_percent'])
-      .then(({ data }) => {
-        const map: Record<string, string> = {}
-        for (const c of (data || []) as { key: string; value: string }[]) map[c.key] = c.value
-        const ativo = map['desconto_anual_ativo'] === 'true' || map['desconto_anual_ativo'] === '1'
-        if (ativo) {
-          const bruto = Number(map['desconto_anual_percent'] || '0')
-          setDescontoPercent(Number.isFinite(bruto) ? Math.min(50, Math.max(0, bruto)) : 0)
-        }
-      })
-  }, [ehAnual])
 
   // Validade real do Pix, informada pelo Mercado Pago (antes havia um cronômetro fixo de 10 min
   // que zerava com o código ainda válido e fazia o aluno desistir).

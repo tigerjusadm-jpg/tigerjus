@@ -4,7 +4,7 @@ import {
   useCallback, type ReactNode,
 } from 'react'
 import { supabasePublic } from '@/lib/supabase'
-import { PRECOS_PADRAO } from '@/lib/precos'
+import { DESCONTO_ANUAL_PADRAO, PRECOS_PADRAO } from '@/lib/precos'
 
 // ─── TIPOS ────────────────────────────────────────────────────────────────────
 
@@ -241,8 +241,8 @@ const FALLBACKS: AppSettings = {
   dashboard_banner_max_width:  0,
   maintenance_mode:     false,
   maintenance_message:  'Voltamos em breve.',
-  desconto_anual_ativo:   false,
-  desconto_anual_percent: 0,
+  desconto_anual_ativo:   true,
+  desconto_anual_percent: DESCONTO_ANUAL_PADRAO,
   preco_lancamento_ativo: PRECOS_PADRAO.lancamentoAtivo,
   preco_start_normal: PRECOS_PADRAO.normal.start, preco_start_lancamento: PRECOS_PADRAO.lancamento.start,
   preco_pro_normal: PRECOS_PADRAO.normal.pro, preco_pro_lancamento: PRECOS_PADRAO.lancamento.pro,
