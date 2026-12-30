@@ -75,3 +75,12 @@ test('CSV: aspas, ponto e vírgula e fórmula não quebram a planilha', () => {
   const csv = C.csvDosLeads([{ id: 1, nome: '=1+1;"x"', email: 'a@x.com', whatsapp: '5569999990000', acertos: 3, total: 10, origem: 'WhatsApp', campanha: null, atualizado_em: '2026-12-30T01:30:00Z', aceite_em: '2026-12-30T01:30:00Z', saiu_em: null }])
   assert.ok(csv.startsWith('\ufeff"Nome";"E-mail"')); assert.match(csv, /"'=1\+1;""x""";"a@x.com";"\(69\) 99999-0000";"3 de 10";"WhatsApp";"";"29\/12\/2026 21:30"/)
 })
+test('sem o aceite: guarda sem WhatsApp, manda só o resultado e não apaga aceite que já existia', async () => {
+  await L.gravarLead(lead({ whatsapp: null, aceite_texto: null }))
+  let r = (await q('select * from leads_desafio'))[0]; assert.equal(r.aceite_em, null); assert.equal(r.whatsapp, null)
+  const c = L.cartaBoasVindas((await L.leadsSemBoasVindas(5))[0], T.linkSaida('ana@ensaio.test'))
+  for (const corpo of [c.html, c.text]) { assert.match(corpo, /Direito Civil/); assert.match(corpo, /treino\/sair/); assert.doesNotMatch(corpo, /modo=cadastro|conta grátis/) }
+  await assert.rejects(L.gravarLead(lead({ aceite_texto: null }))) // WhatsApp sem aceite o banco recusa
+  await L.gravarLead(lead()); await sair.POST(new NextRequest(T.linkSaida('ana@ensaio.test'), { method: 'POST' })); await L.gravarLead(lead({ whatsapp: null, aceite_texto: null, acertos: 8 }))
+  r = (await q('select * from leads_desafio'))[0]; assert.ok(r.aceite_em); assert.ok(r.saiu_em); assert.equal(r.acertos, 8); assert.equal(r.whatsapp, '5569999990000')
+})

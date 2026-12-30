@@ -27,7 +27,7 @@ export default function ModuloLeads() {
   useEffect(() => { carregar() }, [carregar])
 
   const b = busca.trim().toLowerCase(), n = b.replace(/\D/g, '')
-  const lista = (leads || []).filter(l => !b || `${l.nome} ${l.email} ${l.origem}`.toLowerCase().includes(b) || (n.length > 2 && l.whatsapp.includes(n)))
+  const lista = (leads || []).filter(l => !b || `${l.nome} ${l.email} ${l.origem}`.toLowerCase().includes(b) || (n.length > 2 && l.whatsapp?.includes(n)))
   const exportar = () => {
     const url = URL.createObjectURL(new Blob([csvDosLeads(lista)], { type: 'text/csv;charset=utf-8' }))
     const a = document.createElement('a')
@@ -57,9 +57,9 @@ export default function ModuloLeads() {
             <tbody>
               {lista.slice(0, mostrar).map(l => (
                 <tr key={l.id}>
-                  <td style={{ ...td, color: '#fff', fontWeight: 600 }}>{l.nome}{l.saiu_em && <span title="Não enviar e-mail nem WhatsApp" style={{ marginLeft: 8, fontSize: 11, color: '#F87171', background: 'rgba(248,113,113,0.12)', borderRadius: 6, padding: '2px 7px' }}>Saiu da lista</span>}</td>
+                  <td style={{ ...td, color: '#fff', fontWeight: 600 }}>{l.nome}{l.saiu_em && <span title="Não enviar e-mail nem WhatsApp" style={{ marginLeft: 8, fontSize: 11, color: '#F87171', background: 'rgba(248,113,113,0.12)', borderRadius: 6, padding: '2px 7px' }}>Saiu da lista</span>}{!l.aceite_em && !l.saiu_em && <span title="Recebe só o resultado. Não enviar ofertas" style={{ marginLeft: 8, fontSize: 11, color: '#bbb', background: 'rgba(255,255,255,0.08)', borderRadius: 6, padding: '2px 7px' }}>Não aceitou ofertas</span>}</td>
                   <td style={td}>{l.email}</td>
-                  <td style={td}>{mascaraCelular(l.whatsapp)}</td>
+                  <td style={td}>{l.whatsapp ? mascaraCelular(l.whatsapp) : '—'}</td>
                   <td style={{ ...td, color: '#D4A843', fontWeight: 700 }}>{l.acertos} de {l.total}</td>
                   <td style={td}>{l.origem}</td>
                   <td style={td}>{dataHora(l.atualizado_em)}</td>

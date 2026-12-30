@@ -29,8 +29,8 @@ export const limparEmail = (v: unknown): string | null => {
 }
 
 export type LeadPainel = {
-  id: number; nome: string; email: string; whatsapp: string; acertos: number; total: number
-  origem: string; campanha: string | null; atualizado_em: string; aceite_em: string; saiu_em: string | null
+  id: number; nome: string; email: string; whatsapp: string | null; acertos: number; total: number
+  origem: string; campanha: string | null; atualizado_em: string; aceite_em: string | null; saiu_em: string | null
 }
 const quando = (v: string | null) => (v ? new Date(v).toLocaleString('pt-BR', { timeZone: 'America/Porto_Velho', dateStyle: 'short', timeStyle: 'short' }).replace(',', '') : '')
 export { quando as dataHora }
@@ -38,6 +38,6 @@ export { quando as dataHora }
 /** Planilha para o Excel em português. Texto que começa como fórmula ganha um apóstrofo, para nunca ser executado. */
 export function csvDosLeads(l: LeadPainel[]): string {
   const c = (v: unknown) => { const s = String(v ?? ''); return `"${(/^\s*[=+\-@\t\r]/.test(s) ? `'${s}` : s).replace(/"/g, '""')}"` }
-  const linhas = l.map(x => [x.nome, x.email, mascaraCelular(x.whatsapp), `${x.acertos} de ${x.total}`, x.origem, x.campanha, quando(x.atualizado_em), quando(x.aceite_em), x.saiu_em ? `Saiu em ${quando(x.saiu_em)}` : 'Pode receber'])
+  const linhas = l.map(x => [x.nome, x.email, mascaraCelular(x.whatsapp), `${x.acertos} de ${x.total}`, x.origem, x.campanha, quando(x.atualizado_em), quando(x.aceite_em), x.saiu_em ? `Saiu em ${quando(x.saiu_em)}` : x.aceite_em ? 'Pode receber' : 'Não aceitou ofertas'])
   return '\ufeff' + [['Nome', 'E-mail', 'WhatsApp', 'Nota', 'Origem', 'Campanha', 'Data', 'Aceite em', 'Contato'], ...linhas].map(r => r.map(c).join(';')).join('\r\n')
 }

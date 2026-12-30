@@ -1,11 +1,11 @@
 'use client'
-// Fim do Desafio: nome, e-mail, WhatsApp e aceite para ver a nota com o gabarito comentado. Quem não quer fecha e vê só quantas acertou.
+// Fim do Desafio: nome, e-mail, WhatsApp e aceite de ofertas (livre, nunca condição) para ver a nota com o gabarito comentado. Quem não quer fecha e vê só quantas acertou.
 import Link from 'next/link'
 import { useState } from 'react'
 import { TEXTO_ACEITE_LEAD, limparCelular, limparEmail, limparNome, mascaraCelular } from '@/lib/leadCampos'
 
 export type Contato = { nome: string; email: string; whatsapp: string; aceite: boolean; site: string }
-const AVISO = { nome: 'Escreva o seu nome.', email: 'Confira o e-mail: falta alguma parte.', whatsapp: 'Confira o WhatsApp: DDD e 9 números.', aceite: 'Marque o aceite para ver o gabarito comentado.' }
+const AVISO = { nome: 'Escreva o seu nome.', email: 'Confira o e-mail: falta alguma parte.', whatsapp: 'Confira o WhatsApp: DDD e 9 números.' }
 type Campo = keyof typeof AVISO
 
 export default function FormularioDesafio({ enviar, fechar, ocupado, falha }: { enviar: (c: Contato) => void; fechar: () => void; ocupado: '' | 'enviar' | 'fechar'; falha: string }) {
@@ -17,7 +17,7 @@ export default function FormularioDesafio({ enviar, fechar, ocupado, falha }: { 
     ev.preventDefault()
     const form = ev.currentTarget, f = new FormData(form)
     const c: Contato = { nome: String(f.get('nome') || ''), email: String(f.get('email') || ''), whatsapp: fone, aceite: f.get('aceite') === 'sim', site: String(f.get('site') || '') }
-    const faltam = ([!limparNome(c.nome) && 'nome', !limparEmail(c.email) && 'email', !limparCelular(c.whatsapp) && 'whatsapp', !c.aceite && 'aceite'] as (Campo | false)[]).filter((x): x is Campo => !!x)
+    const faltam = ([!limparNome(c.nome) && 'nome', !limparEmail(c.email) && 'email', (c.aceite || c.whatsapp) && !limparCelular(c.whatsapp) && 'whatsapp'] as (Campo | false)[]).filter((x): x is Campo => !!x)
     setErros(Object.fromEntries(faltam.map(k => [k, AVISO[k]])))
     if (faltam.length) { form.querySelector<HTMLInputElement>(`[name=${faltam[0]}]`)?.focus(); return }
     enviar(c)
@@ -40,12 +40,11 @@ export default function FormularioDesafio({ enviar, fechar, ocupado, falha }: { 
       <input {...campo('whatsapp')} type="tel" inputMode="numeric" autoComplete="tel-national" placeholder="(00) 00000-0000" value={fone} onChange={e => { setFone(mascaraCelular(e.target.value)); limpa('whatsapp') }} />
       {erro('whatsapp')}
       <input name="site" className="ds-escondido" tabIndex={-1} autoComplete="off" aria-hidden="true" />
-      <label className="ds-aceite" htmlFor="df-aceite"><input {...campo('aceite')} type="checkbox" value="sim" onChange={() => limpa('aceite')} /><span>{TEXTO_ACEITE_LEAD.split(/(e-mail)/).map((t, i) => (t === 'e-mail' ? <span key={i} style={{ whiteSpace: 'nowrap' }}>{t}</span> : t))}</span></label>
-      {erro('aceite')}
+      <label className="ds-aceite" htmlFor="df-aceite"><input id="df-aceite" name="aceite" type="checkbox" value="sim" onChange={() => limpa('whatsapp')} /><span>{TEXTO_ACEITE_LEAD.split(/(e-mail)/).map((t, i) => (t === 'e-mail' ? <span key={i} style={{ whiteSpace: 'nowrap' }}>{t}</span> : t))}</span></label>
       <button type="submit" className="qo-btn" disabled={!!ocupado}>{ocupado === 'enviar' ? 'ENVIANDO...' : 'VER NOTA E GABARITO'}</button>
       <p className="ds-erro" aria-live="polite">{falha}</p>
       <button type="button" className="ds-volta" onClick={fechar} disabled={!!ocupado}>{ocupado === 'fechar' ? 'Corrigindo...' : 'Fechar e ver só quantas acertei'}</button>
-      <small>O gabarito comentado é liberado com o aceite. Seus dados ficam com o TigerJus. <Link href="/privacidade" target="_blank">Privacidade</Link></small>
+      <small>Marcar é opcional: o gabarito comentado abre do mesmo jeito. Sem marcar, você recebe só o resultado por e-mail, e o WhatsApp não é guardado. <Link href="/privacidade" target="_blank">Privacidade</Link></small>
     </form>
   )
 }

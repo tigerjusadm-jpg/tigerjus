@@ -2860,7 +2860,7 @@ html[data-user-theme="claro"] { --danger: #B3261E !important; }
 .ds-form input:not([type=checkbox]):not(.ds-escondido) { width: 100%; min-height: 50px; padding: 0 16px; border-radius: 12px; border: 1.5px solid rgba(245,185,33,.45); background: rgba(255,255,255,.05); color: #F8F1E2; font: 500 16px var(--font-body); }
 .ds-form input::placeholder { color: #A39C90; } .ds-form input[aria-invalid=true] { border-color: #FCA5A5 !important; } .ds-form input:focus-visible { outline: 2px solid #FFD66E; outline-offset: 2px; }
 .ds-form .ds-erro { display: block; text-align: left; min-height: 20px; margin: 3px 0 6px; font-size: 13.5px; color: #FCA5A5; } .ds-form p.ds-erro { text-align: center; margin: 6px 0 0; }
-.ds-form .ds-aceite { display: flex; gap: 12px; align-items: flex-start; margin: 6px 0 0; font-weight: 500; line-height: 1.5; color: #E9E2D4; cursor: pointer; }
+.ds-form .ds-aceite { display: flex; gap: 12px; align-items: flex-start; margin: 6px 0 20px; font-weight: 500; line-height: 1.5; color: #E9E2D4; cursor: pointer; }
 .ds-form .ds-aceite input { flex-shrink: 0; width: 24px; height: 24px; margin: 0; accent-color: #F5B921; }
 .ds-form .ds-escondido { position: absolute; left: -9999px; width: 1px; height: 1px; }
 .ds-form .qo-btn { width: 100%; min-height: 52px; } .ds-form .ds-volta { text-decoration: underline; }
