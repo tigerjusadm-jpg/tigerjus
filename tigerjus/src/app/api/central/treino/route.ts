@@ -1,9 +1,12 @@
 // Treino por e-mail do Desafio, para a Central enviar pelo Gmail da empresa. Só com a chave do Supervisor.
 // {} devolve os números e as cartas prontas de quem pediu e ainda não recebeu. { contar: true } devolve só os números.
+// Junto vai o e-mail de boas-vindas de quem preencheu o formulário do Desafio (tipo desafio_boas_vindas; a Central devolve o tipo).
+// { provarLeads: true } testa a gravação no banco e apaga o teste. { apagarLead: email } apaga um contato (pedido de exclusão).
 // { para, envio } ou { para, erro } anota o que aconteceu com uma carta.
 import { NextRequest, NextResponse } from 'next/server'
 import { supervisorAutorizado } from '@/lib/cronAuth'
-import { anotarEnvio, cartaDoTreino, enviadosHoje, faltaMandar, lerPessoas, limparEmail, vagasHoje } from '@/lib/treinoEmail'
+import { BOAS_VINDAS, anotarBoasVindas, apagarLead, cartaBoasVindas, leadsSemBoasVindas, provarLeads } from '@/lib/leadsDesafio'
+import { anotarEnvio, cartaDoTreino, enviadosHoje, faltaMandar, lerPessoas, limparEmail, linkSaida, vagasHoje } from '@/lib/treinoEmail'
 
 export const dynamic = 'force-dynamic'
 
@@ -11,19 +14,34 @@ const POR_VEZ = 5
 
 export async function POST(req: NextRequest) {
   if (!supervisorAutorizado(req)) return NextResponse.json({ error: 'Não autorizado' }, { status: 401 })
-  const b = (await req.json().catch(() => null)) as { contar?: boolean; para?: unknown; envio?: unknown; erro?: unknown } | null
+  const b = (await req.json().catch(() => null)) as { contar?: boolean; para?: unknown; tipo?: unknown; envio?: unknown; erro?: unknown; provarLeads?: boolean; apagarLead?: unknown } | null
   try {
+    if (b?.provarLeads === true) return NextResponse.json(await provarLeads())
+    if (b?.apagarLead !== undefined) {
+      const email = limparEmail(b.apagarLead)
+      if (!email) return NextResponse.json({ error: 'pedido inválido' }, { status: 400 })
+      await apagarLead(email)
+      return NextResponse.json({ ok: true })
+    }
     if (b?.para !== undefined) {
       const email = limparEmail(b.para)
       const envio = typeof b.envio === 'string' && b.envio ? b.envio.slice(0, 200) : null
+      if (email && b.tipo === BOAS_VINDAS) {
+        if (!envio && typeof b.erro !== 'string') return NextResponse.json({ error: 'pedido inválido' }, { status: 400 })
+        const achou = await anotarBoasVindas(email, envio, envio ? null : String(b.erro).slice(0, 200))
+        return NextResponse.json({ ok: achou }, { status: achou ? 200 : 400 })
+      }
       const p = email ? (await lerPessoas(email))[0] : undefined
       if (!p || (!envio && typeof b.erro !== 'string')) return NextResponse.json({ error: 'pedido inválido' }, { status: 400 })
       if (!p.envios) await anotarEnvio(p.email, envio, envio ? null : String(b.erro).slice(0, 200))
       return NextResponse.json({ ok: true })
     }
     const pessoas = await lerPessoas()
-    const fila = b?.contar === true ? [] : pessoas.filter(p => faltaMandar(p))
-    const cartas = fila.length ? await Promise.all(fila.slice(0, Math.min(POR_VEZ, vagasHoje(await enviadosHoje()))).map(cartaDoTreino)) : []
+    const vagas = b?.contar === true ? 0 : Math.min(POR_VEZ, vagasHoje(await enviadosHoje()))
+    // Quem acabou de fazer o Desafio vem primeiro. Falha aqui não para o treino de quem já pediu.
+    const novos = await leadsSemBoasVindas(vagas).catch(e => { console.error('[central/treino] leads', e); return [] })
+    const fila = vagas > novos.length ? pessoas.filter(p => faltaMandar(p)).slice(0, vagas - novos.length) : []
+    const cartas = [...novos.map(l => cartaBoasVindas(l, linkSaida(l.email))), ...(await Promise.all(fila.map(cartaDoTreino)))]
     return NextResponse.json({ ativos: pessoas.filter(p => p.ativo).length, sairam: pessoas.filter(p => !p.ativo).length, cartas })
   } catch (e) {
     console.error('[central/treino]', e)

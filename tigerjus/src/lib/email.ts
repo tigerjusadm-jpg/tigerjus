@@ -33,6 +33,7 @@ export type ConteudoEmail = {
   botao2?: BotaoEmail         // segunda ação (opcional), botão com contorno dourado
   agente?: { emoji: string; nome: string } // assinatura do agente da Toca
   faixa?: { icone: 'ico1' | 'ico2' | 'ico3'; linhas: string[] }[] // ícones de public/email/parceria
+  motivo?: string             // por que a pessoa recebeu; sem isso, "por ter conta no TigerJus"
   linkDescadastro?: string    // presente apenas em e-mails de relacionamento
 }
 
@@ -175,7 +176,7 @@ export function montarEmail(c: ConteudoEmail, agora = new Date()): { html: strin
     ? `<table role="presentation" class="bt" width="100%" cellspacing="0" cellpadding="0" style="margin:14px 0 0;"><tr><td align="center" style="border-radius:40px;border:2px solid #0b2a1d;"><a href="${esc(c.botao2.url)}" target="_blank" style="display:block;padding:14px 30px;font-size:17px;line-height:1.2;font-weight:bold;color:#0b2a1d;text-decoration:none;">${esc(c.botao2.texto)}</a></td></tr></table>`
     : ''
 
-  const rodapeHtml = `Você recebeu este e-mail por ter conta no TigerJus.`
+  const rodapeHtml = esc(c.motivo || 'Você recebeu este e-mail por ter conta no TigerJus.')
     + (c.linkDescadastro ? `<br><a href="${esc(c.linkDescadastro)}" style="color:#f9b62c;">Não quero mais receber estes e-mails</a>` : '')
     + `<br><span style="color:#93a79b;">TigerJus é da FOCO Consultoria e Marketing - E. da Rocha · CNPJ 01.631.077/0001-22</span>`
 
@@ -229,6 +230,7 @@ ${botao2Html}
     '',
     '---',
     `Mensagem do dia: ${frase}`,
+    ...(c.motivo ? ['', c.motivo] : []),
     ...(c.linkDescadastro ? ['', `Não quer mais receber estes e-mails? ${c.linkDescadastro}`] : []),
   ]
   return { html, text: linhas.join('\n') }
