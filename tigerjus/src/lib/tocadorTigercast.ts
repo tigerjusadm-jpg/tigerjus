@@ -3,7 +3,7 @@
 import type { Fila } from './tigercast'
 
 export type Momento = 'questao' | 'pensar' | 'resposta'
-export interface Estado { carregando: boolean; tocando: boolean; erro: 'SO_ELITE' | 'SEM_SINAL' | null; total: number; ouvidas: number; materia: string; duracao: number; segundo: number; momento: Momento; faltam: number }
+export interface Estado { carregando: boolean; tocando: boolean; erro: 'SO_ELITE' | 'SEM_SINAL' | null; total: number; ouvidas: number; materia: string; duracao: number; segundo: number; momento: Momento; faltam: number; letra: string }
 type Item = Fila['fila'][number] & { local?: string }
 /** O tempo para pensar dura 8 s e termina 1,14 s antes da resposta (bip final e respiro). */
 export const PENSAR = 8
@@ -21,7 +21,7 @@ export class Tocador {
   private fila: Item[] = []
   private buscando: Promise<void> | null = null
   private guardado = -99
-  private estado: Estado = { carregando: true, tocando: false, erro: null, total: 0, ouvidas: 0, materia: '', duracao: 0, segundo: 0, momento: 'questao', faltam: 0 }
+  private estado: Estado = { carregando: true, tocando: false, erro: null, total: 0, ouvidas: 0, materia: '', duracao: 0, segundo: 0, momento: 'questao', faltam: 0, letra: '' }
   private solta: (() => void)[] = []
 
   constructor(private audio: HTMLAudioElement, private pedir: (corpo?: object) => Promise<Response>, private avisar: (e: Estado) => void) {
@@ -87,7 +87,7 @@ export class Tocador {
       this.audio.addEventListener('loadedmetadata', () => { if (this.audio.currentTime < s - 1) this.audio.currentTime = s }, { once: true })
     }
     this.guardado = s
-    this.muda({ materia: q.materia, duracao: q.duracao })
+    this.muda({ materia: q.materia, duracao: q.duracao, letra: q.letra || '' })
     this.pinta(s); this.prepara()
   }
   /** Baixa a próxima inteira, para a troca não depender do sinal. */

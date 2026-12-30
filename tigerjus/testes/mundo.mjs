@@ -22,7 +22,7 @@ export async function zerar() {
   for (const f of mundo.sql) await pool.query(readFileSync(new URL('../' + f, import.meta.url), 'utf8'))
   mundo.pagamentos.clear(); mundo.usuarios.clear(); mundo.falhar = null; mundo.mp = null; mundo.cobrancas = []
 }
-export const mundo = { pagamentos: new Map(), usuarios: new Map(), falhar: null, mp: null, cobrancas: [], sql: [], assinados: [], pasta: new Set() }
+export const mundo = { pagamentos: new Map(), usuarios: new Map(), falhar: null, mp: null, cobrancas: [], sql: [], assinados: [], pasta: new Set(), oab: [] }
 
 const id = s => '"' + s.replace(/"/g, '""') + '"'
 const json = (c, s = 200, h = {}) => new Response(s === 204 ? null : JSON.stringify(c), { status: s, headers: { 'content-type': 'application/json', ...h } })
@@ -31,6 +31,7 @@ const json = (c, s = 200, h = {}) => new Response(s === 204 ? null : JSON.string
 async function rest(u, metodo, corpo, cab) {
   const nome = u.pathname.replace('/rest/v1/', '')
   if (mundo.falhar?.(nome, metodo, corpo)) return json({ message: 'falha provocada', code: 'XX000' }, 500)
+  if (nome === 'questoes_oab' && u.searchParams.get('select')?.includes('numero_exame')) return json(mundo.oab.map(([e, n, l]) => ({ numero_questao: n, resposta_correta: l, provas_oab: { numero_exame: e } })))
   const par = [], v = x => { par.push(x !== null && typeof x === 'object' ? JSON.stringify(x) : x); return '$' + par.length }
   const pref = cab.get('prefer') || '', um = (cab.get('accept') || '').includes('pgrst.object')
   const cli = await pool.connect()

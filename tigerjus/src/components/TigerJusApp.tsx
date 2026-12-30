@@ -38,6 +38,7 @@ function useAbaOculta(): boolean {
 import DashboardTopBanner from '@/components/DashboardTopBanner'
 import LandingTopBanner from '@/components/LandingTopBanner'
 import LeiSecaPage from '@/components/LeiSecaPage'
+import TigerCastPage from '@/components/TigerCastPage'
 import ComentarioComLei from '@/components/ComentarioComLei'
 import CronometroSimulado from '@/components/CronometroSimulado'
 import { canAccess, isAdmin, getLimites, hojeBrasilia, isPago, normalizePlano, getQuizModes, getResumoTier, planoMinimoExame, getNivelByXp, getNextNivel, type Plano } from '@/lib/planos'
@@ -3618,7 +3619,7 @@ export default function TigerJusApp() {
   const limites=getLimites(plano)
   const iaIlimitada=isAdmin(profile?.role)||false // Elite limitado a 500/dia pelo backend (plan_settings)
   const podePDF=!!(isAdmin(profile?.role)||limites.permite_pdf)
-  const NAV_REQ:Record<string,'start'|'pro'|'elite'>={ia:'elite',flashcards:'start',resumos:'start',indice:'pro',trilhas:'pro',radar:'elite'}
+  const NAV_REQ:Record<string,'start'|'pro'|'elite'>={ia:'elite',flashcards:'start',resumos:'start',indice:'pro',trilhas:'pro',radar:'elite',tigercast:'elite'}
   const navLocked=(k:string)=>{const r=NAV_REQ[k];return r?!(isAdmin(profile?.role)||canAccess(plano,r)):false}
 
   useEffect(()=>{
@@ -3794,12 +3795,13 @@ export default function TigerJusApp() {
   )
 
   // Skins aprovados: nestas telas o menu lateral não aparece (navegação pelo topo).
-  const PAGINAS_SEM_MENU_LATERAL=new Set(['quiz','simulados','flashcards','resumos','indice','leis','ia'])
+  const PAGINAS_SEM_MENU_LATERAL=new Set(['quiz','simulados','flashcards','resumos','indice','leis','ia','tigercast'])
   const SIDEBAR_GROUPS=[
     {title:'',items:[{icon:'🏠',label:'Início',key:'dashboard',ico:'inicio' as NomeIcone}]},
     {title:'ESTUDAR',items:[
       {icon:'📝',label:'Quiz',key:'quiz',ico:'quiz' as NomeIcone},
       {icon:'📋',label:'Simulados',key:'simulados',ico:'simulados' as NomeIcone},
+      {icon:'🎧',label:'TigerCast',key:'tigercast',ico:'fone' as NomeIcone},
       {icon:'🃏',label:'Flashcards',key:'flashcards',ico:'flashcards' as NomeIcone},
       {icon:'📚',label:'Disciplinas',key:'disciplines',ico:'disciplinas' as NomeIcone},
       {icon:'📒',label:'Resumos',key:'resumos',ico:'resumos' as NomeIcone},
@@ -3957,6 +3959,7 @@ export default function TigerJusApp() {
         {page==='ranking'&&<RankingPage profile={profile} onNav={navTo}/>}
         {page==='indice'&&<IndiceJuridico showUpgrade={showUpgrade} isPago={canAccessPremium}/>}
         {page==='leis'&&<LeiSecaPage/>}
+        {page==='tigercast'&&canAccessElite&&<TigerCastPage/>}
         {page==='novidades'&&<NovidadesJuridicas/>}
         {page==='resumos'&&<ResumosPage profile={profile} showUpgrade={showUpgrade} onNav={navTo}/>}
         {page==='trilhas'&&<TrilhasPage canAccessPremium={canAccessPremium} showUpgrade={showUpgrade} onNav={navTo}/>}

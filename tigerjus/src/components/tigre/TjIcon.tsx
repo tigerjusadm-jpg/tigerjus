@@ -8,7 +8,7 @@ export type NomeIcone =
   | 'admin' | 'sair' | 'sol' | 'lua' | 'coroa' | 'seta' | 'busca' | 'livro' | 'bussola'
   | 'balanca' | 'cadeado' | 'fogo' | 'raio' | 'alvo' | 'grafico' | 'trofeu' | 'calendario'
   | 'link' | 'compartilhar' | 'carteira' | 'presente' | 'escudo' | 'info' | 'enviar' | 'sino'
-  | 'diamante' | 'infinito' | 'moedas' | 'historico' | 'editar' | 'engrenagem' | 'ajuda' | 'cartao' | 'flecha' | 'olho' | 'curtir' | 'comentar' | 'mais' | 'copiar' | 'usuarios' | 'estrela' | 'medalha' | 'relogio' | 'check'
+  | 'diamante' | 'infinito' | 'moedas' | 'historico' | 'editar' | 'engrenagem' | 'ajuda' | 'cartao' | 'flecha' | 'olho' | 'curtir' | 'comentar' | 'mais' | 'copiar' | 'usuarios' | 'estrela' | 'medalha' | 'relogio' | 'check' | 'fone'
 
 const P: Record<NomeIcone, string> = {
   inicio: 'M3 10.5 12 3l9 7.5M5.5 8.6V20a1 1 0 0 0 1 1H10v-6h4v6h3.5a1 1 0 0 0 1-1V8.6',
@@ -43,6 +43,7 @@ const P: Record<NomeIcone, string> = {
   medalha: 'M8 3h8l-2 6h-4L8 3Zm4 18a5 5 0 1 0 0-10 5 5 0 0 0 0 10Zm0-7 1 2h2l-1.5 1.3.5 2-2-1.2-2 1.2.5-2L9 16h2l1-2Z',
   relogio: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Zm0-13v4l3 2',
   check: 'M5 12.5l4.5 4.5L19 7.5',
+  fone: 'M4 15v-3a8 8 0 0 1 16 0v3M4 14h3v6H5a1 1 0 0 1-1-1v-5Zm16 0h-3v6h2a1 1 0 0 0 1-1v-5Z',
   busca: 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14Zm5-2 5 5',
   livro: 'M4 19.5V5a2 2 0 0 1 2-2h13v15H6.5a2.5 2.5 0 0 0 0 5H19v-5M8 7h7',
   bussola: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Zm3.5-12.5-2 5-5 2 2-5 5-2Z',

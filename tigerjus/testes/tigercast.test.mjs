@@ -14,7 +14,7 @@ const ver = async a => { const r = await pedir(a); assert.equal(r.status, 200); 
 const elite = () => aluno({ perfil: { plano: 'elite' } })
 const por = (n, exame = 46, ativa = true) => q("insert into tigercast_questoes (id, materia, duracao, resposta, ativa) select $1 || '-' || i, 'Direito Penal', 90, 60, $3 from generate_series(1, $2::int) i", [String(exame), n, ativa])
 const ouvirTodas = async (a, n) => { const o = []; for (let i = 0; i < n; i++) { const c = await ver(a); o.push(c.fila[0].id); assert.equal((await pedir(a, { questao: c.fila[0].id, terminou: true })).status, 200) } return o }
-beforeEach(async () => { await zerar(); mundo.assinados = [] }); after(() => pool.end())
+beforeEach(async () => { await zerar(); mundo.assinados = []; mundo.oab = Array.from({ length: 20 }, (_, i) => [46, i + 1, 'ABCD'[i % 4]]) }); after(() => pool.end())
 
 test('sem conta não abre; quem não é Elite não ouve nem grava', async () => {
   await por(3)
@@ -29,6 +29,7 @@ test('Elite e admin recebem a fila com endereços temporários; saiu do Elite, p
   await por(10)
   for (const a of [await elite(), await aluno({ perfil: { plano: 'gratuito', role: 'admin' } })]) {
     const c = await ver(a); assert.equal(c.fila.length, 6); assert.equal(c.total, 10); assert.equal(c.ouvidas, 0); assert.equal(c.vale_segundos, 7200)
+    for (const x of c.fila) assert.equal(x.letra, 'ABCD'[(+x.id.split('-')[1] - 1) % 4])
     for (const x of c.fila) assert.match(x.url, new RegExp(`/tigercast/${x.id}\\.m4a\\?token=`))
   }
   assert.ok(mundo.assinados.every(x => x.expiresIn === 7200))
@@ -66,6 +67,9 @@ test('banco vazio devolve fila vazia; pedido sem sentido é recusado; ninguém g
   assert.equal((await pedir(a, { questao: '46-99', segundo: 1 })).status, 404)
   await pedir(a, { questao: '46-1', segundo: 5, user_id: b.id }); assert.equal((await q('select 1 from tigercast_estado where user_id=$1', [b.id])).length, 0)
 })
+test('gabarito fora do ar não para o áudio: a fila vai sem a letra', async () => {
+  await por(2); mundo.falhar = t => t === 'questoes_oab'; const c = await ver(await elite()); assert.equal(c.fila.length, 2); assert.equal(c.fila[0].letra, undefined)
+})
 test('falha no banco não abre o áudio', async () => {
   await por(2); const a = await elite()
   for (const t of ['profiles', 'rpc/tigercast_fila']) { mundo.falhar = x => x === t; assert.equal((await pedir(a)).status, 500, t) }
@@ -78,7 +82,7 @@ test('o navegador não lê as tabelas nem chama as funções; o SQL roda duas ve
   }
 })
 test('entrada dos áudios: só com a chave do Supervisor', async () => {
-  for (const h of [{}, { authorization: 'Bearer errada' }]) for (const c of [{}, { enviar: ['46-1'] }, { gravar: [{ id: '46-1', materia: 'Penal', duracao: 90, resposta: 60, ativa: false }] }]) {
+  for (const h of [{}, { authorization: 'Bearer errada' }]) for (const c of [{}, { enviar: ['46-1'] }, { gravar: [{ id: '46-1', materia: 'Penal', duracao: 90, resposta: 60, letra: 'A', ativa: false }] }]) {
     const r = await central.POST(new NextRequest('http://site.teste/api/central/tigercast', { method: 'POST', headers: h, body: JSON.stringify(c) })); assert.equal(r.status, 401)
   }
   assert.equal((await q('select 1 from tigercast_questoes')).length, 0)
@@ -91,10 +95,11 @@ test('entrada dos áudios: com a chave, só ativa o que já está na pasta e rec
   const { syncBuiltinESMExports } = await import('node:module'); syncBuiltinESMExports()
   try {
     const mandar = async c => { const r = await central.POST(new NextRequest('http://site.teste/api/central/tigercast', { method: 'POST', headers: { authorization: 'Bearer chave-de-ensaio' }, body: JSON.stringify(c) })); return [r.status, await r.json()] }
-    const x = { id: '46-1', materia: 'Penal', duracao: 90, resposta: 60, ativa: true }
+    const x = { id: '46-1', materia: 'Penal', duracao: 90, resposta: 60, letra: 'A', ativa: true }
     mundo.pasta.clear()
     let [s, c] = await mandar({}); assert.equal(s, 200); assert.deepEqual([c.tabelas, c.pasta, c.ativas], [true, true, []]);
     [s, c] = await mandar({ enviar: ['46-1'] }); assert.equal(s, 200); assert.match(c.enderecos[0].url, /upload\/sign\/tigercast\/46-1\.m4a\?token=envio/)
+    assert.deepEqual((await mandar({ gravar: [{ ...x, letra: 'B' }] })), [409, { error: 'letra diferente do gabarito', ids: ['46-1'] }])
     assert.deepEqual((await mandar({ gravar: [x] })), [409, { error: 'sem áudio', ids: ['46-1'] }])
     mundo.pasta.add('46-1.m4a'); assert.equal((await mandar({ gravar: [x] }))[0], 200); assert.equal((await mandar({ gravar: [{ ...x, duracao: 95 }] }))[0], 200)
     assert.deepEqual((await q('select id, ativa, duracao from tigercast_questoes')), [{ id: '46-1', ativa: true, duracao: 95 }])

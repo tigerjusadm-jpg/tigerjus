@@ -1,17 +1,18 @@
 // Entrada dos áudios do TigerCast, só com a chave do Supervisor. Nenhum passo pede login no banco.
 //   {}                               diz se as tabelas e a pasta existem e quantas questões estão ativas
 //   { enviar: ['46-66'] }            endereços temporários para subir <id>.m4a na pasta fechada
-//   { gravar: [{ id, materia, duracao, resposta, ativa }] }   só ativa se o áudio já estiver na pasta
+//   { gravar: [{ id, materia, duracao, resposta, letra, ativa }] }   só ativa se o áudio já estiver
+//                                    na pasta e se a letra falada for a do gabarito do banco
 import { NextRequest, NextResponse } from 'next/server'
 import { supervisorAutorizado } from '@/lib/cronAuth'
 import { supabaseAdmin } from '@/lib/supabase'
-import { PASTA } from '@/lib/tigercast'
+import { PASTA, letrasCertas } from '@/lib/tigercast'
 
 export const dynamic = 'force-dynamic'
 const ID = /^\d{1,3}-\d{1,3}$/
 const responde = (corpo: object, status = 200) => NextResponse.json(corpo, { status, headers: { 'Cache-Control': 'no-store' } })
 const questaoValida = (q: any) => typeof q?.id === 'string' && ID.test(q.id) && typeof q.materia === 'string' && !!q.materia.trim() && q.materia.length <= 60
-  && typeof q.duracao === 'number' && typeof q.resposta === 'number' && q.resposta > 0 && q.duracao > q.resposta && q.duracao < 900 && typeof q.ativa === 'boolean'
+  && typeof q.duracao === 'number' && typeof q.resposta === 'number' && q.resposta > 0 && q.duracao > q.resposta && q.duracao < 900 && /^[ABCD]$/.test(q.letra) && typeof q.ativa === 'boolean'
 
 export async function POST(req: NextRequest) {
   if (!supervisorAutorizado(req)) return responde({ error: 'Não autorizado' }, 401)
@@ -29,6 +30,9 @@ export async function POST(req: NextRequest) {
     }
     if (b?.gravar !== undefined) {
       if (!Array.isArray(b.gravar) || !b.gravar.length || b.gravar.length > 50 || !b.gravar.every(questaoValida)) return responde({ error: 'pedido inválido' }, 400)
+      const letras = await letrasCertas(db, b.gravar.map((q: any) => q.id))
+      const outraLetra = b.gravar.filter((q: any) => letras.get(q.id) !== q.letra).map((q: any) => q.id)
+      if (outraLetra.length) return responde({ error: 'letra diferente do gabarito', ids: outraLetra }, 409)
       const semAudio: string[] = []
       for (const q of b.gravar) if (q.ativa) {
         const { data, error } = await db.storage.from(PASTA).list('', { search: `${q.id}.m4a`, limit: 100 })
