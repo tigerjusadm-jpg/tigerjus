@@ -21,7 +21,7 @@ const POR_VEZ = 5
 
 export async function POST(req: NextRequest) {
   if (!supervisorAutorizado(req)) return NextResponse.json({ error: 'Não autorizado' }, { status: 401 })
-  const b = (await req.json().catch(() => null)) as { contar?: boolean; para?: unknown; tipo?: unknown; envio?: unknown; erro?: unknown; provarLeads?: boolean; provarAvisoRenovacao?: boolean; apagarLead?: unknown; precos?: unknown; conferirComentarios?: unknown; corrigirComentario?: Record<string, unknown> } | null
+  const b = (await req.json().catch(() => null)) as { contar?: boolean; para?: unknown; tipo?: unknown; envio?: unknown; erro?: unknown; provarLeads?: boolean; provarAvisoRenovacao?: unknown; apagarLead?: unknown; precos?: unknown; conferirComentarios?: unknown; corrigirComentario?: Record<string, unknown> } | null
   try {
     if (b?.precos !== undefined) {
       const r = await trocarPrecos(b.precos)
@@ -32,7 +32,7 @@ export async function POST(req: NextRequest) {
       const r = await corrigirComentario(b.corrigirComentario)
       return NextResponse.json(r || { error: 'pedido inválido' }, { status: r ? 200 : 400 })
     }
-    if (b?.provarAvisoRenovacao === true) return NextResponse.json(await provarAvisoRenovacao())
+    if (b?.provarAvisoRenovacao) return NextResponse.json(await provarAvisoRenovacao(b.provarAvisoRenovacao))
     if (b?.provarLeads === true) return NextResponse.json(await provarLeads())
     if (b?.apagarLead !== undefined) {
       const email = limparEmail(b.apagarLead)

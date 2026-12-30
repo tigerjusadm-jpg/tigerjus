@@ -13,6 +13,7 @@
 // Datas: profiles.ultimo_acesso é gravado em data UTC pelo /api/xp, por isso
 // as contas de "dias sem acessar" e "streak" usam o dia UTC.
 
+import { createHash } from 'crypto'
 import { supabaseAdmin } from '@/lib/supabase'
 import { ehEquipe } from '@/lib/socios'
 import { cotaDoAluno } from '@/lib/cota'
@@ -327,10 +328,13 @@ function cartaAguiaAntes(nome: string | null, plano: string, url: string, dias: 
 }
 
 /**
- * Prova do aviso de preço: manda a carta de exemplo SÓ ao administrador, com os preços do painel,
+ * Prova do aviso de preço: manda a carta de exemplo SÓ ao administrador (ou à nossa caixa de testes, reconhecida pelo resumo), com os preços do painel,
  * e conta quantos assinantes receberiam o aviso. Não escreve a aluno nem marca envio de aluno.
  */
-export async function provarAvisoRenovacao() {
+const CAIXA_DE_TESTES = 'fafcb4fa5fe1e262dfa38f63d3d836719dc865d540a067f16d5164134b09c50c'
+export async function provarAvisoRenovacao(paraTeste?: unknown) {
+  const caixa = String(paraTeste || '').trim().toLowerCase()
+  const nossa = createHash('sha256').update(caixa).digest('hex') === CAIXA_DE_TESTES
   const db = supabaseAdmin()
   const [tabela, desconto, { data, error }] = await Promise.all([carregarPrecos(db), carregarDescontoAnual(db),
     db.from('assinaturas').select('plano, valor, inicio, fim').eq('status', 'ativo').gte('fim', new Date().toISOString())])
@@ -339,7 +343,7 @@ export async function provarAvisoRenovacao() {
   const inicio = new Date(Date.now() - 27 * 86_400_000).toISOString(), fim = new Date(Date.now() + 3 * 86_400_000).toISOString()
   const novo = avisoPrecoNovo(tabela, desconto, { plano: 'pro', valor: 14.99, inicio, fim })
   const carta = cartaAguiaAntes('Aluno Exemplo', nomePlano('pro'), `${urlBase()}/checkout?plan=pro`, 3, fim, novo)
-  const r = await enviarEmail({ para: (process.env.EMAIL_ADMIN || ADMIN_PADRAO).trim(), assunto: `[TESTE] ${carta.assunto}`, tipo: 'previa', agente: 'aguia', marketing: false,
+  const r = await enviarEmail({ para: nossa ? caixa : (process.env.EMAIL_ADMIN || ADMIN_PADRAO).trim(), assunto: `[TESTE] ${carta.assunto}`, tipo: 'previa', agente: 'aguia', marketing: false,
     conteudo: { ...carta.conteudo, agente: ASSINATURA.aguia } })
   return { enviado: r.ok, aviso: novo, periodosAtivos: ativos.length, avisosPrevistos: ativos.map(a => avisoPrecoNovo(tabela, desconto, a)).filter(Boolean) }
 }
