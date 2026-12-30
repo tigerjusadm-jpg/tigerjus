@@ -7,6 +7,7 @@ import { mundo, zerar, q, pool, aluno, silencio } from './mundo.mjs'
 mundo.sql.push('sql/tigercast.sql')
 const { NextRequest } = await import('next/server')
 const { GET, POST } = await import('../src/app/api/tigercast/route.ts')
+const central = await import('../src/app/api/central/tigercast/route.ts')
 silencio()
 const pedir = (a, corpo) => (corpo ? POST : GET)(new NextRequest('http://site.teste/api/tigercast', { method: corpo ? 'POST' : 'GET', headers: a ? { authorization: 'Bearer ' + a.token } : {}, ...(corpo && { body: JSON.stringify(corpo) }) }))
 const ver = async a => { const r = await pedir(a); assert.equal(r.status, 200); return r.json() }
@@ -75,4 +76,28 @@ test('o navegador não lê as tabelas nem chama as funções; o SQL roda duas ve
   for (const papel of ['anon', 'authenticated']) for (const s of ['select * from tigercast_questoes', 'select * from tigercast_ouvidas', 'select * from tigercast_estado', "select tigercast_fila('00000000-0000-0000-0000-000000000000', 5)", "select tigercast_marcar('00000000-0000-0000-0000-000000000000', '46-1', 1, true)"]) {
     const c = await pool.connect(); try { await c.query('set role ' + papel); await assert.rejects(c.query(s), /permission denied/, s) } finally { await c.query('reset role'); c.release() }
   }
+})
+test('entrada dos áudios: só com a chave do Supervisor', async () => {
+  for (const h of [{}, { authorization: 'Bearer errada' }]) for (const c of [{}, { enviar: ['46-1'] }, { gravar: [{ id: '46-1', materia: 'Penal', duracao: 90, resposta: 60, ativa: false }] }]) {
+    const r = await central.POST(new NextRequest('http://site.teste/api/central/tigercast', { method: 'POST', headers: h, body: JSON.stringify(c) })); assert.equal(r.status, 401)
+  }
+  assert.equal((await q('select 1 from tigercast_questoes')).length, 0)
+})
+test('entrada dos áudios: com a chave, só ativa o que já está na pasta e recusa o que não faz sentido', async () => {
+  const crypto = await import('node:crypto'), original = crypto.default.createHash
+  // a chave real não existe aqui: o ensaio troca só o cálculo da chave de ensaio pelo resumo esperado
+  const esperado = readFileSync(new URL('../src/lib/cronAuth.ts', import.meta.url), 'utf8').match(/SUPERVISOR_SHA256 = '([0-9a-f]{64})'/)[1]
+  crypto.default.createHash = (...a) => { const h = original(...a), u = h.update.bind(h); h.update = x => (x === 'chave-de-ensaio' ? { digest: () => Buffer.from(esperado, 'hex') } : u(x)); return h }
+  const { syncBuiltinESMExports } = await import('node:module'); syncBuiltinESMExports()
+  try {
+    const mandar = async c => { const r = await central.POST(new NextRequest('http://site.teste/api/central/tigercast', { method: 'POST', headers: { authorization: 'Bearer chave-de-ensaio' }, body: JSON.stringify(c) })); return [r.status, await r.json()] }
+    const x = { id: '46-1', materia: 'Penal', duracao: 90, resposta: 60, ativa: true }
+    mundo.pasta.clear()
+    let [s, c] = await mandar({}); assert.equal(s, 200); assert.deepEqual([c.tabelas, c.pasta, c.ativas], [true, true, []]);
+    [s, c] = await mandar({ enviar: ['46-1'] }); assert.equal(s, 200); assert.match(c.enderecos[0].url, /upload\/sign\/tigercast\/46-1\.m4a\?token=envio/)
+    assert.deepEqual((await mandar({ gravar: [x] })), [409, { error: 'sem áudio', ids: ['46-1'] }])
+    mundo.pasta.add('46-1.m4a'); assert.equal((await mandar({ gravar: [x] }))[0], 200); assert.equal((await mandar({ gravar: [{ ...x, duracao: 95 }] }))[0], 200)
+    assert.deepEqual((await q('select id, ativa, duracao from tigercast_questoes')), [{ id: '46-1', ativa: true, duracao: 95 }])
+    for (const ruim of [{ enviar: ['../x'] }, { enviar: [] }, { gravar: [{ ...x, resposta: 91 }] }, { gravar: [{ ...x, id: 'a' }] }, { gravar: 'x' }]) assert.equal((await mandar(ruim))[0], 400, JSON.stringify(ruim))
+  } finally { crypto.default.createHash = original; syncBuiltinESMExports() }
 })

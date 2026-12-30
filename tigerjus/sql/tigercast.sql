@@ -1,4 +1,6 @@
 -- TigerCast (só Elite): questões em áudio sorteadas, sem repetir até o aluno ouvir todas. Pode rodar mais de uma vez.
+-- Só cria coisa nova. Tudo ou nada: se algo falhar, nada fica pela metade.
+begin;
 create table if not exists public.tigercast_questoes (
   id text primary key check (id ~ '^[0-9]+-[0-9]+$'),      -- exame-questão; o arquivo é <id>.m4a
   materia text not null,
@@ -79,3 +81,10 @@ do $$ begin
     on conflict (id) do update set public = false;
   end if;
 end $$;
+commit;
+
+-- A última linha da tela precisa dizer "TigerCast pronto".
+select case when to_regclass('public.tigercast_questoes') is not null and to_regclass('public.tigercast_ouvidas') is not null and to_regclass('public.tigercast_estado') is not null
+  and not has_table_privilege('anon', 'public.tigercast_questoes', 'select') and not has_table_privilege('authenticated', 'public.tigercast_estado', 'select')
+  and not has_function_privilege('authenticated', 'public.tigercast_fila(uuid, int)', 'execute') and has_function_privilege('service_role', 'public.tigercast_fila(uuid, int)', 'execute')
+  then 'TigerCast pronto' else 'Algo faltou: avise o Claude' end as resultado;

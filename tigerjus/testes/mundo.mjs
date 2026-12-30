@@ -22,7 +22,7 @@ export async function zerar() {
   for (const f of mundo.sql) await pool.query(readFileSync(new URL('../' + f, import.meta.url), 'utf8'))
   mundo.pagamentos.clear(); mundo.usuarios.clear(); mundo.falhar = null; mundo.mp = null; mundo.cobrancas = []
 }
-export const mundo = { pagamentos: new Map(), usuarios: new Map(), falhar: null, mp: null, cobrancas: [], sql: [], assinados: [] }
+export const mundo = { pagamentos: new Map(), usuarios: new Map(), falhar: null, mp: null, cobrancas: [], sql: [], assinados: [], pasta: new Set() }
 
 const id = s => '"' + s.replace(/"/g, '""') + '"'
 const json = (c, s = 200, h = {}) => new Response(s === 204 ? null : JSON.stringify(c), { status: s, headers: { 'content-type': 'application/json', ...h } })
@@ -86,6 +86,8 @@ globalThis.fetch = async (ent, op = {}) => {
       const us = mundo.usuarios.get((cab.get('authorization') || '').replace('Bearer ', ''))
       return us ? json(us) : json({ message: 'sessão inválida' }, 401)
     }
+    if (u.pathname.startsWith('/storage/v1/object/upload/sign/') && metodo === 'POST') return json({ url: u.pathname.replace('/storage/v1', '') + '?token=envio' })
+    if (u.pathname.startsWith('/storage/v1/object/list/')) return json([...mundo.pasta].filter(n => !corpo.search || n.startsWith(corpo.search)).map(name => ({ name })))
     if (u.pathname.startsWith('/storage/v1/object/sign/') && metodo === 'POST') {
       mundo.assinados.push(corpo)
       return json({ signedURL: u.pathname.replace('/storage/v1', '') + '?token=ensaio' })
