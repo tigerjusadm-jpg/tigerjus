@@ -10,7 +10,8 @@ async function pedir(corpo?: object) {
   return fetch('/api/tigercast', corpo ? { method: 'POST', headers: { ...cab, 'Content-Type': 'application/json' }, body: JSON.stringify(corpo), keepalive: true } : { headers: cab, cache: 'no-store' })
 }
 const Barra = ({ parte }: { parte: number }) => <div className="tc-barra"><i style={{ width: `${Math.min(100, Math.max(parte > 0 ? 2 : 0, parte * 100))}%` }}/></div>
-const Aviso = () => <><div className="tc-aviso"><b aria-hidden="true">!</b><p><strong>Dê o play antes de sair.</strong> <span>Ao volante, não mexa no celular.</span></p></div><p className="tc-ia">Voz gerada por inteligência artificial.</p></>
+const Cuidado = () => <div className="tc-aviso"><b aria-hidden="true">!</b><p><strong>Dê o play antes de sair.</strong> <span>Ao volante, não mexa no celular.</span></p></div>
+const Ia = () => <p className="tc-ia">Voz gerada por inteligência artificial.</p>
 
 export default function TigerCastPage() {
   const audio = useRef<HTMLAudioElement>(null), tocador = useRef<Tocador | null>(null)
@@ -51,7 +52,7 @@ export default function TigerCastPage() {
             <Barra parte={e?.total ? e.ouvidas / e.total : 0}/>
             <p className="tc-sorteio">As questões vêm sorteadas e não se repetem até você ouvir todas.<br/>Entram questões novas aos poucos.</p>
           </div>
-          <Aviso/>
+          <Cuidado/><Ia/>
         </div>
       ) : (
         <div className="tc-tocando">
@@ -75,7 +76,7 @@ export default function TigerCastPage() {
             <Barra parte={e.duracao ? e.segundo / e.duracao : 0}/>
             <p className="tc-apagar">Pode apagar a tela. O áudio continua.</p>
           </div>
-          <Aviso/>
+          <Cuidado/><Ia/>
         </div>
       )}
       <style>{`
@@ -116,6 +117,11 @@ export default function TigerCastPage() {
         .tc-botoes button i{width:57px;height:57px;border-radius:50%;background:#1b2838;border:1px solid #283447;color:#f6f1e7;display:flex;align-items:center;justify-content:center;margin-bottom:9px}
         .tc-botoes button.tc-grande i{width:87px;height:87px;background:#d4a843;border:0;color:#080b12;margin-bottom:0}
         .tc-apagar{font-size:13.5px;margin:14px 0 0}
+        /* celular: o aviso de segurança fica acima do tocador, nunca atrás do menu de baixo */
+        @media(max-width:899px){.tc-tocando{display:flex;flex-direction:column}.tc-tocando .tc-cartao,.tc-tocando .tc-ia{order:2}.tc-tocando .tc-aviso{order:1;margin:0 0 12px}.tc-ouvidas{margin-bottom:12px}.tc-tocando .tc-botoes{margin-bottom:22px}.tc-tocando .tc-cartao{padding-top:16px;padding-bottom:18px}.tc-momento{min-height:192px;gap:14px}.tc-relogio{width:150px;height:150px}}
+        /* computador: o menu do alto inteiro, em duas linhas, só nesta tela */
+        .tj-nav-items.tj-nav-duas{flex-wrap:wrap;overflow:visible;row-gap:0;max-width:900px;margin:0 auto}
+        .tj-nav-items.tj-nav-duas button{padding-top:5px!important;padding-bottom:5px!important;line-height:1.3}
         @media(min-width:900px){
           .tc-entrada h1{font-size:51px}.tc-entrada h2{font-size:28px}
           .tc-linha{display:flex;justify-content:space-between;align-items:center;margin-bottom:30px}

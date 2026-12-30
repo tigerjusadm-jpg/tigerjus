@@ -3863,7 +3863,7 @@ export default function TigerJusApp() {
             <span className="tj-marca-sub">ESTUDO JURÍDICO DE ALTO DESEMPENHO</span>
           </span>
         </div>
-        <div className="nav-desktop tj-nav-items" style={{display:'flex',gap:'clamp(0px,0.25vw,4px)',alignItems:'center'}}>
+        <div className={`nav-desktop tj-nav-items${page==='tigercast'?' tj-nav-duas':''}`} style={{display:'flex',gap:'clamp(0px,0.25vw,4px)',alignItems:'center'}}>
           {SIDEBAR.map(i=>(<button key={i.key} className={`tj-topnav-item${page===i.key?' ativo':''}`} onClick={()=>navLocked(i.key)?showUpgrade():navOrRadar(i.key)} style={{color:page===i.key?'var(--gold)':'var(--tj-text,#F6EFE3)',fontSize:'clamp(9px,0.72vw,12px)',fontWeight:600,letterSpacing:'0.2px',textTransform:'uppercase',border:'1px solid transparent',borderRadius:9,background:'none',cursor:'pointer',fontFamily:'var(--font-body)',padding:'6px clamp(3px,0.42vw,9px)',whiteSpace:'nowrap'}}>{i.label}{navLocked(i.key)?' 🔒':''}</button>))}
         </div>
         <div style={{display:'flex',gap:8,alignItems:'center'}}>
