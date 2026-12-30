@@ -1,6 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import './carregar.mjs'
+process.env.NEXT_PUBLIC_SUPABASE_URL ||= 'http://banco.teste'
+process.env.SUPABASE_SERVICE_ROLE_KEY ||= 'servico-de-ensaio'
 const { letraDoComentario, semelhanca } = await import('../src/lib/comentarios.ts')
 
 test('comentário de outra questão fica perto de zero; o certo, não', () => {

@@ -33,9 +33,9 @@ export async function conferirComentarios(quantas = 40) {
     return { exame: l.provas_oab?.numero_exame ?? null, numero: l.numero_questao, disciplina: l.disciplina, status: l.status, certa: l.resposta_correta,
       semelhanca: Math.round(semelhanca([l.enunciado, l.opcao_a, l.opcao_b, l.opcao_c, l.opcao_d].join(' '), c) * 100) / 100,
       semComentario: !c, outraLetra: !!letra && letra !== String(l.resposta_correta || '').trim().toUpperCase(), repetido: (vistos.get(c) || 0) > 1,
-      enunciado: String(l.enunciado || '').slice(0, 450), comentario: c.slice(0, 350) }
+      enunciado: String(l.enunciado || '').slice(0, 450), comentario: c }
   })
-  const n = Math.min(80, Math.max(1, Number(quantas) || 40))
+  const n = Math.min(1200, Math.max(1, Number(quantas) || 40))
   const comTexto = lista.filter(l => !l.semComentario)
   const marca = (l: typeof lista[number]) => `${l.exame}/${l.numero}`
   return { total: lista.length, semComentario: lista.filter(l => l.semComentario).map(marca), outraLetra: comTexto.filter(l => l.outraLetra).map(marca), repetidos: comTexto.filter(l => l.repetido).map(marca),
