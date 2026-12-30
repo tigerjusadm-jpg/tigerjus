@@ -2931,3 +2931,38 @@ html[data-user-theme="claro"] { --danger: #B3261E !important; }
 }
 @media (max-height: 720px) { .tr-retrato.tigre { width: 118px; height: 118px; margin-top: 12px; } .tr-retrato.certa, .tr-retrato.errada { width: 130px; height: 130px; } .tr-sinais { margin: 10px 0; } }
 @media (prefers-reduced-motion: reduce) { .tr-mapa .atual circle, .tr-retrato { animation: none; } }
+
+/* ═══════════ CONFIRA SUA NOTA (/confira-sua-nota) ═══════════ */
+.cn { max-width: 480px; margin: 0 auto; }
+.cn-selo { font-size: 13.5px; font-weight: 700; color: #FFD66E; margin: 0 0 12px; }
+.cn-h1 { font-family: var(--font-display); font-weight: 900; font-size: clamp(28px, 7vw, 36px); line-height: 1.15; color: #F8F1E2; margin: 0 0 10px; }
+.cn-txt { font-size: 15.5px; line-height: 1.65; color: #E9E2D4; margin: 0 0 20px; }
+.cn-nota { font-size: 13.5px; line-height: 1.6; color: #B5AD9E; margin: 18px 0 0; text-align: center; text-wrap: balance; }
+.cn-tipos { border: 0; margin: 22px 0 0; padding: 0; display: grid; gap: 10px; min-width: 0; }
+.cn-tipos legend { font-size: 16px; font-weight: 800; color: #F8F1E2; margin: 0 0 12px; padding: 0; }
+.cn-tipos label { display: flex; align-items: center; gap: 14px; min-height: 56px; padding: 0 18px; border: 1.5px solid rgba(255,255,255,.18); border-radius: 14px; background: rgba(20,18,14,.8); font-size: 16px; font-weight: 700; color: #F8F1E2; cursor: pointer; }
+.cn-tipos i { width: 20px; height: 20px; border-radius: 50%; flex-shrink: 0; }
+.cn-tipos label.sel { border-color: #F5B921; background: rgba(245,185,33,.12); }
+.cn-tipos input, .cn-grade input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.cn-tipos label:focus-within, .cn-grade label:focus-within { outline: 2px solid #FFD66E; outline-offset: 2px; }
+.cn-acoes { display: grid; gap: 12px; margin: 14px 0; } .cn-acoes .qo-btn, .cn-aviso .qo-btn { width: 100%; min-height: 52px; font-size: 15.5px; }
+.cn-par { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; } .cn-par .qo-btn { min-height: 52px; font-size: 15.5px; padding: 0 12px; }
+.cn-bloco { font-size: 15px; font-weight: 700; color: #F8F1E2; margin: 0 0 12px; }
+.cn-grade { display: grid; gap: 8px; }
+.cn-grade > div { display: grid; grid-template-columns: 34px repeat(4, 1fr); gap: 8px; align-items: center; position: relative; }
+.cn-grade b { font-size: 15px; color: #E9E2D4; font-variant-numeric: tabular-nums lining-nums; }
+.cn-grade label { display: flex; align-items: center; justify-content: center; min-height: 46px; border: 1.5px solid rgba(255,255,255,.18); border-radius: 12px; background: rgba(20,18,14,.8); font-size: 16px; font-weight: 800; color: #F8F1E2; cursor: pointer; }
+.cn-grade label.sel { background: linear-gradient(180deg, #FFD66E, #F5B921); border-color: #F5B921; color: #1a1205; }
+.cn-ok { width: 68px; height: 68px; border-radius: 50%; border: 2px solid #F5B921; background: rgba(245,185,33,.12); color: #FFD66E; display: flex; align-items: center; justify-content: center; margin: 8px 0 18px; }
+.cn-aviso { padding: 22px 20px; margin: 22px 0; border: 1px solid rgba(245,185,33,.45); border-radius: 18px; background: linear-gradient(180deg, rgba(20,18,14,.92), rgba(9,9,10,.96)); }
+.cn-aviso h2 { font-size: 18px; font-weight: 800; color: #F8F1E2; margin: 0 0 4px; } .cn-aviso p { font-size: 14.5px; line-height: 1.6; color: #E9E2D4; margin: 0 0 12px; }
+.cn-aviso input[type=email] { width: 100%; min-height: 50px; padding: 0 16px; border-radius: 12px; border: 1.5px solid rgba(245,185,33,.45); background: rgba(255,255,255,.05); color: #F8F1E2; font: 500 16px var(--font-body); } .cn-aviso input::placeholder { color: #B5AD9E; } .cn-aviso input:focus-visible { outline: 2px solid #FFD66E; outline-offset: 2px; }
+.cn-aceite { display: flex; gap: 12px; align-items: flex-start; margin: 14px 0 4px; font-size: 14.5px; line-height: 1.5; color: #E9E2D4; cursor: pointer; } .cn-aceite input { flex-shrink: 0; width: 24px; height: 24px; margin: 0; accent-color: #F5B921; }
+.cn-aviso .ds-erro { margin: 4px 0; font-size: 14px; color: #FCA5A5; } .cn-aviso .ds-escondido { position: absolute; left: -9999px; width: 1px; height: 1px; }
+.cn-aviso small { display: block; margin: 10px 0 0; font-size: 13px; color: #B5AD9E; text-align: center; } .cn-aviso small a { color: inherit; }
+.cn-placar { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 10px; margin: 16px 0; } .cn-placar div { padding: 14px 6px; border: 1px solid rgba(255,255,255,.18); border-radius: 14px; background: rgba(20,18,14,.8); text-align: center; }
+.cn-placar dt { font-size: 13px; color: #C9C2B4; } .cn-placar dd { margin: 4px 0 0; font-size: 26px; font-weight: 800; color: #F8F1E2; font-variant-numeric: lining-nums; }
+.cn .ds-nota h1 { font-variant-numeric: lining-nums; }
+.cn-materias { list-style: none; margin: 0 0 20px; padding: 0; display: grid; gap: 10px; } .cn-materias li { padding: 14px 16px; border: 1px solid rgba(255,255,255,.18); border-radius: 14px; background: rgba(20,18,14,.8); }
+.cn-materias span { display: flex; justify-content: space-between; gap: 12px; font-size: 15.5px; font-weight: 700; color: #F8F1E2; } .cn-materias b { flex-shrink: 0; font-weight: 700; color: #FFD66E; }
+.cn-materias i { display: block; height: 7px; margin-top: 10px; border-radius: 99px; background: rgba(255,255,255,.14); overflow: hidden; } .cn-materias em { display: block; height: 100%; background: #F5B921; }

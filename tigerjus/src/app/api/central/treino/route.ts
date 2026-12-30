@@ -5,6 +5,7 @@
 // { para, envio } ou { para, erro } anota o que aconteceu com uma carta.
 import { NextRequest, NextResponse } from 'next/server'
 import { supervisorAutorizado } from '@/lib/cronAuth'
+import { AVISO_ENVIO, anotarAviso, avisosAMandar, cartaAviso } from '@/lib/avisoGabarito'
 import { BOAS_VINDAS, anotarBoasVindas, apagarLead, cartaBoasVindas, leadsSemBoasVindas, provarLeads } from '@/lib/leadsDesafio'
 import { anotarEnvio, cartaDoTreino, enviadosHoje, faltaMandar, lerPessoas, limparEmail, linkSaida, vagasHoje } from '@/lib/treinoEmail'
 
@@ -26,9 +27,9 @@ export async function POST(req: NextRequest) {
     if (b?.para !== undefined) {
       const email = limparEmail(b.para)
       const envio = typeof b.envio === 'string' && b.envio ? b.envio.slice(0, 200) : null
-      if (email && b.tipo === BOAS_VINDAS) {
+      if (email && (b.tipo === BOAS_VINDAS || b.tipo === AVISO_ENVIO)) {
         if (!envio && typeof b.erro !== 'string') return NextResponse.json({ error: 'pedido inválido' }, { status: 400 })
-        const achou = await anotarBoasVindas(email, envio, envio ? null : String(b.erro).slice(0, 200))
+        const achou = await (b.tipo === AVISO_ENVIO ? anotarAviso : anotarBoasVindas)(email, envio, envio ? null : String(b.erro).slice(0, 200))
         return NextResponse.json({ ok: achou }, { status: achou ? 200 : 400 })
       }
       const p = email ? (await lerPessoas(email))[0] : undefined
@@ -40,8 +41,10 @@ export async function POST(req: NextRequest) {
     const vagas = b?.contar === true ? 0 : Math.min(POR_VEZ, vagasHoje(await enviadosHoje()))
     // Quem acabou de fazer o Desafio vem primeiro. Falha aqui não para o treino de quem já pediu.
     const novos = await leadsSemBoasVindas(vagas).catch(e => { console.error('[central/treino] leads', e); return [] })
-    const fila = vagas > novos.length ? pessoas.filter(p => faltaMandar(p)).slice(0, vagas - novos.length) : []
-    const cartas = [...novos.map(l => cartaBoasVindas(l, linkSaida(l.email))), ...(await Promise.all(fila.map(cartaDoTreino)))]
+    const avisos = await avisosAMandar(vagas - novos.length).catch(e => { console.error('[central/treino] avisos', e); return [] })
+    const usadas = novos.length + avisos.length
+    const fila = vagas > usadas ? pessoas.filter(p => faltaMandar(p)).slice(0, vagas - usadas) : []
+    const cartas = [...novos.map(l => cartaBoasVindas(l, linkSaida(l.email))), ...avisos.map(e => cartaAviso(e, linkSaida(e))), ...(await Promise.all(fila.map(cartaDoTreino)))]
     return NextResponse.json({ ativos: pessoas.filter(p => p.ativo).length, sairam: pessoas.filter(p => !p.ativo).length, cartas })
   } catch (e) {
     console.error('[central/treino]', e)

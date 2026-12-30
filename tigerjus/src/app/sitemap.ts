@@ -10,6 +10,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${base}/`,             changeFrequency: 'weekly',  priority: 1 },
     { url: `${base}/trilha`,       changeFrequency: 'weekly',  priority: 0.9 },
     { url: `${base}/desafio`,      changeFrequency: 'weekly',  priority: 0.9 },
+    { url: `${base}/confira-sua-nota`, changeFrequency: 'daily', priority: 0.9 },
     { url: `${base}/questoes-oab`, changeFrequency: 'weekly',  priority: 0.9 },
     { url: `${base}/app`,          changeFrequency: 'monthly', priority: 0.6 },
     { url: `${base}/login`,        changeFrequency: 'monthly', priority: 0.5 },

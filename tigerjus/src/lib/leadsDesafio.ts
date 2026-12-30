@@ -28,16 +28,16 @@ function chave(uso: string): Buffer {
   if (!k) throw new Error('SUPABASE_SERVICE_ROLE_KEY ausente')
   return Buffer.from(hkdfSync('sha256', k, 'tigerjus-leads-desafio', uso, 32))
 }
-const codigo = (email: string) => `${createHmac('sha256', chave('codigo')).update(email).digest('hex').slice(0, 40)}@lead.invalid`
-function cifrar(d: Dados, dono: string): string {
+export const codigoLead = (email: string) => `${createHmac('sha256', chave('codigo')).update(email).digest('hex').slice(0, 40)}@lead.invalid`
+export function fecharTexto(t: string, dono: string): string {
   const iv = randomBytes(12), c = createCipheriv('aes-256-gcm', chave('dados'), iv).setAAD(Buffer.from(dono))
-  const corpo = Buffer.concat([c.update(JSON.stringify(d), 'utf8'), c.final()])
+  const corpo = Buffer.concat([c.update(t, 'utf8'), c.final()])
   return Buffer.concat([iv, c.getAuthTag(), corpo]).toString('base64')
 }
-function decifrar(t: string, dono: string): Dados {
+export function abrirTexto(t: string, dono: string): string {
   const b = Buffer.from(t, 'base64'), c = createDecipheriv('aes-256-gcm', chave('dados'), b.subarray(0, 12)).setAAD(Buffer.from(dono))
   c.setAuthTag(b.subarray(12, 28))
-  return JSON.parse(Buffer.concat([c.update(b.subarray(28)), c.final()]).toString('utf8'))
+  return Buffer.concat([c.update(b.subarray(28)), c.final()]).toString('utf8')
 }
 
 /** Junta as linhas de cada pessoa, da mais antiga para a mais nova. Guarda os aceites antigos e a primeira origem. */
@@ -47,7 +47,7 @@ export function juntarLeads(linhas: Linha[]): Lead[] {
     const antes = m.get(l.destinatario)
     if (l.tipo === LEAD_SAIDA) { if (antes && !antes.saiu_em) antes.saiu_em = l.created_at; continue }
     let d: Dados
-    try { d = decifrar(l.assunto, l.destinatario) } catch { console.error('[leads] linha que não abre'); continue }
+    try { d = JSON.parse(abrirTexto(l.assunto, l.destinatario)) } catch { console.error('[leads] linha que não abre'); continue }
     const aceitou = !!d.aceite_texto
     if (!antes) {
       m.set(l.destinatario, { ...d, id: l.destinatario.slice(0, 40), aceite_em: aceitou ? l.created_at : null, saiu_em: null, criado_em: l.created_at, atualizado_em: l.created_at, aceites_anteriores: [] })
@@ -66,7 +66,7 @@ export async function lerLeads(email?: string): Promise<Lead[]> {
   const linhas: Linha[] = []
   for (let de = 0; ; de += 1000) {
     let q = supabaseAdmin().from('email_envios').select('destinatario, tipo, assunto, created_at').in('tipo', [LEAD, LEAD_SAIDA])
-    if (email) q = q.eq('destinatario', codigo(email))
+    if (email) q = q.eq('destinatario', codigoLead(email))
     const { data, error } = await q.order('created_at').order('id').range(de, de + 999)
     if (error) throw new Error(error.message)
     linhas.push(...(data as Linha[]))
@@ -76,17 +76,17 @@ export async function lerLeads(email?: string): Promise<Lead[]> {
 
 export async function gravarLead(p: Dados) {
   if (p.whatsapp && !p.aceite_texto) throw new Error('WhatsApp sem aceite')
-  const email = p.email.toLowerCase(), dono = codigo(email)
+  const email = p.email.toLowerCase(), dono = codigoLead(email)
   const { count, error: e1 } = await supabaseAdmin().from('email_envios').select('id', { count: 'exact', head: true }).eq('tipo', LEAD).eq('destinatario', dono)
   if (e1) throw new Error(e1.message)
   if ((count ?? 0) >= MAX_LINHAS) return
-  const { error } = await supabaseAdmin().from('email_envios').insert({ destinatario: dono, tipo: LEAD, assunto: cifrar({ ...p, email }, dono), status: 'ignorado' })
+  const { error } = await supabaseAdmin().from('email_envios').insert({ destinatario: dono, tipo: LEAD, assunto: fecharTexto(JSON.stringify({ ...p, email }), dono), status: 'ignorado' })
   if (error) throw new Error(error.message)
 }
 
 /** Apaga tudo o que o formulário guardou da pessoa (pedido de exclusão, LGPD, ou contato de teste). */
 export async function apagarLead(email: string) {
-  const { error } = await supabaseAdmin().from('email_envios').delete().in('tipo', [LEAD, LEAD_SAIDA]).eq('destinatario', codigo(email))
+  const { error } = await supabaseAdmin().from('email_envios').delete().in('tipo', [LEAD, LEAD_SAIDA]).eq('destinatario', codigoLead(email))
   if (error) throw new Error(error.message)
   const r = await supabaseAdmin().from('email_envios').delete().eq('tipo', BOAS_VINDAS).eq('destinatario', email)
   if (r.error) throw new Error(r.error.message)
@@ -146,7 +146,7 @@ export async function anotarBoasVindas(email: string, envio: string | null, erro
 export async function sairDosLeads(email: string) {
   const [l] = await lerLeads(email)
   if (!l || l.saiu_em) return
-  const { error } = await supabaseAdmin().from('email_envios').insert({ destinatario: codigo(email), tipo: LEAD_SAIDA, assunto: 'Saiu pelo link do e-mail', status: 'ignorado' })
+  const { error } = await supabaseAdmin().from('email_envios').insert({ destinatario: codigoLead(email), tipo: LEAD_SAIDA, assunto: 'Saiu pelo link do e-mail', status: 'ignorado' })
   if (error) throw new Error(error.message)
 }
 

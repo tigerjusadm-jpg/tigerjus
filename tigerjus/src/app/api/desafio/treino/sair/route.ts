@@ -1,6 +1,7 @@
 // Saída do treino por e-mail (LGPD). GET mostra a confirmação, porque antivírus abre links sozinho.
 // POST tira a pessoa da lista e atende também o "cancelar inscrição" do Gmail e do Outlook (RFC 8058).
 import { NextRequest, NextResponse } from 'next/server'
+import { sairDoAviso } from '@/lib/avisoGabarito'
 import { sairDosLeads } from '@/lib/leadsDesafio'
 import { SAIDA, anotar, codigoConfere, lerPessoas, limparEmail } from '@/lib/treinoEmail'
 
@@ -34,6 +35,7 @@ export async function POST(req: NextRequest) {
   if (!email) return invalido()
   try {
     await sairDosLeads(email)
+    await sairDoAviso(email)
     if ((await lerPessoas(email))[0]?.ativo) await anotar(email, SAIDA, 'Saiu pelo link do e-mail')
     return pagina('Pronto', 'Você não vai mais receber e-mails nem WhatsApp do Desafio OAB. Bons estudos!')
   } catch (e) {

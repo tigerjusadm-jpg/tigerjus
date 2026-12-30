@@ -70,7 +70,7 @@ export async function anotar(email: string, tipo: typeof ACEITE | typeof SAIDA, 
 export async function enviadosHoje(): Promise<number> {
   const hoje = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Porto_Velho', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date())
   const { count, error } = await supabaseAdmin().from('email_envios').select('id', { count: 'exact', head: true })
-    .in('tipo', [ENVIO, BOAS_VINDAS]).eq('status', 'enviado').gte('created_at', `${hoje}T00:00:00-04:00`)
+    .in('tipo', [ENVIO, BOAS_VINDAS, 'aviso_gabarito_envio']).eq('status', 'enviado').gte('created_at', `${hoje}T00:00:00-04:00`)
   if (error) throw new Error(error.message)
   return count ?? 0
 }

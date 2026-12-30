@@ -99,7 +99,7 @@ export default function ModuloTocaDoTigre() {
     const { data } = await supabase
       .from('email_envios')
       .select('id, created_at, destinatario, assunto, tipo, agente, status, erro')
-      .not('tipo', 'like', 'lead_desafio%') // contatos do Desafio não são e-mails enviados
+      .not('tipo', 'like', 'lead_%') // contatos do Desafio e do gabarito não são e-mails enviados
       .order('created_at', { ascending: false })
       .limit(30)
     setEnvios((data as Envio[]) || [])
