@@ -154,10 +154,12 @@ export async function sairDosLeads(email: string) {
 export async function provarLeads() {
   const email = `prova-${randomBytes(6).toString('hex')}@lead.invalid`
   const d: Dados = { nome: 'Prova Çã', email, whatsapp: '5569999990000', desafio: 1, acertos: 6, total: 10, reforcar: ['Direito Processual do Trabalho'], utm_source: 'prova', utm_medium: null, utm_campaign: null, aceite_texto: 'prova' }
+  let ok = false
   try {
     await gravarLead(d); await gravarLead({ ...d, acertos: 9 })
     await sairDosLeads(email)
     const [l, ...resto] = await lerLeads(email)
-    return { ok: !resto.length && l?.acertos === 9 && l.nome === d.nome && l.whatsapp === d.whatsapp && !!l.aceite_em && !!l.saiu_em && l.aceites_anteriores.length === 1 }
+    ok = !resto.length && l?.acertos === 9 && l.nome === d.nome && l.whatsapp === d.whatsapp && !!l.aceite_em && !!l.saiu_em && l.aceites_anteriores.length === 1
   } finally { await apagarLead(email) }
+  return { ok, apagado: !(await lerLeads(email)).length }
 }
