@@ -4,6 +4,7 @@
 import Link from 'next/link'
 import { useEffect, useRef, useState } from 'react'
 import RodapePublico from '@/components/publico/RodapePublico'
+import { CONFIANCA, REGRA_GRATIS } from '@/lib/textosPublicos'
 import { rastrear } from '@/lib/jornada'
 import { useAppSettings } from '@/contexts/AppSettingsContext'
 import { brl, precoVigente, tabelaDeMapa } from '@/lib/precos'
@@ -131,11 +132,11 @@ export default function TrilhaOAB({ questoes: sorteadas }: { questoes: QuestaoDe
             <h2>Plano Pro</h2>
             <p>100 questões por dia, com comentário</p>
             <strong>{preco ? `R$ ${brl(preco)} por 30 dias` : '30 dias de acesso'}</strong>
-            <small>Pagamento por Pix, sem renovação automática</small>
+            <small>{CONFIANCA}</small>
           </section>
           <Link href="/checkout?plan=pro&ciclo=mensal&novo=1&de=trilha" className="tr-btn" onClick={() => rastrear('page_view', {}, '/trilha/assinar')}>ASSINAR O PRO</Link>
           <Link href="/login?modo=cadastro" className="tr-btn linha" onClick={() => rastrear('page_view', {}, '/trilha/gratis')}>Continuar grátis</Link>
-          <p className="tr-mini">Na conta grátis são mais 15 questões para experimentar. Estas {total} servem para treinar, não para prever sua nota.</p>
+          <p className="tr-mini">Na conta grátis: {REGRA_GRATIS}. Estas {total} servem para treinar, não para prever sua nota.</p>
           <a className="tr-outra" href={`https://wa.me/?text=${encodeURIComponent(convite)}`} target="_blank" rel="noopener noreferrer" onClick={() => rastrear('page_view', { acertos }, '/trilha/convidou')}>Desafiar um colega no WhatsApp</a>
           <button type="button" className="tr-outra" onClick={() => { try { sessionStorage.removeItem(GUARDADO) } catch {} window.location.reload() }}>Fazer outra trilha</button>
         </main>

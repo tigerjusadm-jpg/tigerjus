@@ -20,7 +20,7 @@ export async function POST(req: NextRequest) {
   const DIA = 86_400_000
   const inicio = new Date(Date.now() + (corpo?.renovacao ? 30 * DIA : 0))
   const { assunto, conteudo } = conteudoCompra({
-    plano: 'pro', valor: 14.99, inicio, fim: new Date(inicio.getTime() + 30 * DIA), agendada: !!corpo?.renovacao,
+    plano: 'pro', valor: 17.99, inicio, fim: new Date(inicio.getTime() + 30 * DIA), agendada: !!corpo?.renovacao,
   })
   const r = await enviarEmail({
     para, assunto: `[Teste] ${assunto}`, conteudo, tipo: 'teste_compra', marketing: false, responderPara: 'tigerjusadm@gmail.com',

@@ -1,12 +1,13 @@
 'use client'
-import { ComLinkCancelamento } from '@/components/publico/RodapePublico'
+import RodapePublico from '@/components/publico/RodapePublico'
+import { CONFIANCA } from '@/lib/textosPublicos'
 import { rastrear } from '@/lib/jornada'
 import { useState, useEffect, useRef, Suspense } from 'react'
 import { useSearchParams, useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { supabase } from '@/lib/supabase'
 import { useAppSettings } from '@/contexts/AppSettingsContext'
-import { brl, emLancamento, precoAnual, precoVigente, tabelaDeMapa } from '@/lib/precos'
+import { brl, descontoAnual, emLancamento, precoAnual, precoVigente, tabelaDeMapa } from '@/lib/precos'
 import PrecoLancamento, { SeloLancamento } from '@/components/PrecoLancamento'
 
 const PLANS: Record<string, any> = {
@@ -44,8 +45,9 @@ function CheckoutContent() {
 
   // Valor exibido conforme o ciclo = o mesmo que o servidor cobra (lib/precos.ts):
   // preço vigente (lançamento, se ligado) · anual = 12x com o desconto anual (Pix único).
-  const [descontoPercent, setDescontoPercent] = useState(0)
-  const tabela = tabelaDeMapa(settings as unknown as Record<string, unknown>)
+  const mapa = settings as unknown as Record<string, unknown>
+  const tabela = tabelaDeMapa(mapa)
+  const descontoPercent = descontoAnual(mapa)
   const planoChave = PLANS[planId] ? planId : 'pro'
   const mensalVigente = precoVigente(tabela, planoChave) ?? 0
   const lancamento = emLancamento(tabela, planoChave)
@@ -54,7 +56,7 @@ function CheckoutContent() {
   const precoExibido = brl(ehAnual ? precoAnual(mensalVigente, descontoPercent) : mensalVigente)
   const sufixoCiclo = ehAnual ? '/ano' : '/mês'
   // Opção A (Jomar, 15/12/2026): sem renovação automática — vale pelo período pago.
-  const labelCiclo = ehAnual ? 'Plano anual · 12 meses de acesso · Sem renovação automática · Cancele quando quiser' : 'Plano mensal · 30 dias de acesso · Sem renovação automática · Cancele quando quiser'
+  const labelCiclo = ehAnual ? 'Plano anual · 12 meses de acesso' : 'Plano mensal · 30 dias de acesso'
 
   const [tab, setTab] = useState<'pix'|'card'>('pix')
   const [pixData, setPixData] = useState<any>(null)
@@ -88,24 +90,6 @@ function CheckoutContent() {
     })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
-
-  // Lê o desconto anual do banco (só para EXIBIÇÃO).
-  useEffect(() => {
-    if (!ehAnual) return
-    supabase
-      .from('app_settings')
-      .select('key, value')
-      .in('key', ['desconto_anual_ativo', 'desconto_anual_percent'])
-      .then(({ data }) => {
-        const map: Record<string, string> = {}
-        for (const c of (data || []) as { key: string; value: string }[]) map[c.key] = c.value
-        const ativo = map['desconto_anual_ativo'] === 'true' || map['desconto_anual_ativo'] === '1'
-        if (ativo) {
-          const bruto = Number(map['desconto_anual_percent'] || '0')
-          setDescontoPercent(Number.isFinite(bruto) ? Math.min(50, Math.max(0, bruto)) : 0)
-        }
-      })
-  }, [ehAnual])
 
   // Validade real do Pix, informada pelo Mercado Pago (antes havia um cronômetro fixo de 10 min
   // que zerava com o código ainda válido e fazia o aluno desistir).
@@ -295,15 +279,15 @@ function CheckoutContent() {
             {lancamento && <SeloLancamento largura={210} style={{ margin: '0 0 14px' }} />}
             <div style={{fontSize:10,fontWeight:700,letterSpacing:'2.5px',textTransform:'uppercase',color:'var(--text-muted)',marginBottom:8}}>{plan.name}</div>
             <div style={{marginBottom:6}}>
-              <PrecoLancamento plano={planoChave} tabela={tabela} anual={ehAnual} descontoPct={descontoPercent} cor={plan.color} tamanho={50} />
+              <PrecoLancamento plano={planoChave} tabela={tabela} anual={ehAnual} descontoPct={descontoPercent} baseAnual="mensal" cor={plan.color} tamanho={50} />
             </div>
             {temDesconto && (
               <div style={{display:'flex',alignItems:'center',gap:8,marginBottom:6}}>
-                <span style={{fontSize:11,fontWeight:800,letterSpacing:1,background:'rgba(232,98,26,0.15)',border:'1px solid rgba(232,98,26,0.35)',color:'var(--orange)',padding:'2px 8px',borderRadius:100}}>−{descontoPercent}% OFF no anual</span>
+                <span style={{fontSize:11,fontWeight:800,letterSpacing:1,background:'rgba(232,98,26,0.15)',border:'1px solid rgba(232,98,26,0.35)',color:'var(--orange)',padding:'2px 8px',borderRadius:100}}>−{descontoPercent}% em relação a 12 meses do mensal</span>
               </div>
             )}
             {ehAnual && <p style={{fontSize:12,color:'var(--success)',marginBottom:6}}>Pagamento único · 12 meses de acesso</p>}
-            <p style={{fontSize:13,color:'var(--text-muted)',marginBottom:20}}><ComLinkCancelamento texto={labelCiclo} /></p>
+            <p style={{fontSize:13,color:'var(--text-muted)',marginBottom:20}}>{labelCiclo}</p>
             <ul style={{listStyle:'none',display:'flex',flexDirection:'column',gap:10}}>
               {plan.features.map((f: string) => (
                 <li key={f} style={{display:'flex',alignItems:'center',gap:10,fontSize:14}}>
@@ -313,7 +297,7 @@ function CheckoutContent() {
             </ul>
           </div>
           <div style={{background:'rgba(76,175,125,0.06)',border:'1px solid rgba(76,175,125,0.15)',borderRadius:12,padding:'14px 16px',fontSize:13,color:'var(--text-muted)'}}>
-            🔒 Pagamento 100% seguro · Via Mercado Pago · Dados criptografados
+            {CONFIANCA}. Pagamento pelo Mercado Pago. <a href="/assinatura" target="_blank" rel="noopener noreferrer" style={{color:'var(--gold)'}}>Ver regras</a>
           </div>
         </div>
 
@@ -321,7 +305,7 @@ function CheckoutContent() {
           <div style={{background:'linear-gradient(135deg,rgba(212,168,67,0.1),rgba(232,98,26,0.06))',padding:'20px 24px',borderBottom:'1px solid rgba(212,168,67,0.12)'}}>
             <div style={{fontFamily:'var(--font-display)',fontSize:20,fontWeight:900}}>Finalizar Assinatura</div>
             <div style={{fontSize:13,color:'var(--text-muted)',marginTop:4}}>TigerJus {plan.name} — R${precoExibido}{sufixoCiclo}</div>
-            <div className="ck-prazo" style={{fontSize:13,color:'var(--text-muted)',marginTop:4}}>{ehAnual ? '12 meses' : '30 dias'} de acesso, sem renovação automática</div>
+            <div className="ck-prazo" style={{fontSize:13,color:'var(--text-muted)',marginTop:4}}>{ehAnual ? '12 meses' : '30 dias'} de acesso. {CONFIANCA}.</div>
           </div>
           <div style={{padding:24}}>
 
@@ -442,6 +426,7 @@ function CheckoutContent() {
           </div>
         </div>
       </div>
+      <div style={{maxWidth:960,margin:'28px auto 0',position:'relative'}}><RodapePublico compacto /></div>
       <div className="grain-overlay" />
       <style>{`
         /* No celular, os dados e o Pix vêm primeiro; o resumo do plano desce. */

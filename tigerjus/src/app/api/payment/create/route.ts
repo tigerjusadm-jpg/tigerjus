@@ -3,7 +3,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 import { createServerClient } from '@supabase/ssr'
 import { rank } from '@/lib/trocaPlano'
-import { carregarPrecos, precoVigente } from '@/lib/precos'
+import { carregarDescontoAnual, carregarPrecos, precoVigente } from '@/lib/precos'
 import { PREFIXO_PEDIDO } from '@/lib/pagamento'
 
 const supabase = createClient(
@@ -37,21 +37,7 @@ export async function POST(req: NextRequest) {
 
     // Desconto promocional — SÓ no anual. Lido do banco (app_settings), nunca do cliente.
     // Trava de segurança: o percentual é forçado a ficar entre 0 e 50 no servidor.
-    let descontoPercent = 0
-    if (ehAnual) {
-      const { data: cfg } = await supabase
-        .from('app_settings')
-        .select('key, value')
-        .in('key', ['desconto_anual_ativo', 'desconto_anual_percent'])
-      const map: Record<string, string> = {}
-      for (const c of (cfg || []) as { key: string; value: string }[]) map[c.key] = c.value
-      const ativo = map['desconto_anual_ativo'] === 'true' || map['desconto_anual_ativo'] === '1'
-      if (ativo) {
-        const bruto = Number(map['desconto_anual_percent'] || '0')
-        // Trava: ignora valores inválidos; limita a faixa 0–50.
-        descontoPercent = Number.isFinite(bruto) ? Math.min(50, Math.max(0, bruto)) : 0
-      }
-    }
+    const descontoPercent = ehAnual ? await carregarDescontoAnual(supabase) : 0
 
     const precoAnualCheio = Math.round(precoMensal * 12 * 100) / 100
     const precoAnualComDesconto = Math.round(precoAnualCheio * (1 - descontoPercent / 100) * 100) / 100

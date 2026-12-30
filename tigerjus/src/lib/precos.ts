@@ -22,10 +22,14 @@ export type TabelaPrecos = {
 }
 
 export const PRECOS_PADRAO: TabelaPrecos = {
-  lancamentoAtivo: true,
-  normal: { start: 19.99, pro: 29.99, elite: 89.90 },
-  lancamento: { start: 9.99, pro: 14.99, elite: 39.99 },
+  lancamentoAtivo: false,
+  normal: { start: 12.99, pro: 17.99, elite: 43.99 },
+  lancamento: { start: 12.99, pro: 17.99, elite: 43.99 },
 }
+
+// Desconto do anual em vigor. Vale na tela enquanto o painel não responde e na cobrança se a leitura falhar:
+// sem isto, a primeira pintura mostrava o anual cheio e trocava para o valor certo.
+export const DESCONTO_ANUAL_PADRAO = 20
 
 /** Chaves em app_settings. */
 export const CHAVES_PRECO = [
@@ -96,6 +100,27 @@ export function precoAnual(mensal: number, descontoPct = 0): number {
   return Math.round(Math.round(mensal * 12 * 100) / 100 * (1 - d / 100) * 100) / 100
 }
 
+/** Desconto anual vigente (0–50), a partir de app_settings. Sem a informação, vale o padrão. */
+export function descontoAnual(m: Record<string, unknown>): number {
+  if (!bool(m['desconto_anual_ativo'], true)) return 0
+  const bruto = m['desconto_anual_percent']
+  const d = bruto === undefined || bruto === null || bruto === '' ? DESCONTO_ANUAL_PADRAO : Number(bruto)
+  return Number.isFinite(d) ? Math.min(50, Math.max(0, d)) : 0
+}
+
+/** Servidor: lê o desconto anual (cai no padrão só se o banco falhar). */
+export async function carregarDescontoAnual(db: { from: (t: string) => any }): Promise<number> {
+  try {
+    const { data, error } = await db.from('app_settings').select('key, value').in('key', ['desconto_anual_ativo', 'desconto_anual_percent'])
+    if (error || !data) return DESCONTO_ANUAL_PADRAO
+    const m: Record<string, unknown> = { desconto_anual_ativo: false }
+    for (const r of data as { key: string; value: string }[]) m[r.key] = r.value
+    return descontoAnual(m)
+  } catch {
+    return DESCONTO_ANUAL_PADRAO
+  }
+}
+
 /** 9.99 → "9,99" */
 export function brl(valor: number): string {
   return (Math.round(valor * 100) / 100).toFixed(2).replace('.', ',')
@@ -112,4 +137,17 @@ export async function carregarPrecos(db: { from: (t: string) => any }): Promise<
   } catch {
     return PRECOS_PADRAO
   }
+}
+
+/**
+ * Aviso de preço novo a quem vai renovar (as regras da assinatura pedem comunicação antes).
+ * Só quando o valor pago é diferente do de hoje. Período de 300 dias ou mais conta como anual.
+ */
+export function avisoPrecoNovo(t: TabelaPrecos, desconto: number, p: { plano: string; valor: number; inicio: string; fim: string }): string | null {
+  const mensal = precoVigente(t, p.plano), pago = Number(p.valor)
+  if (!mensal || !(pago > 0)) return null
+  const anual = (new Date(p.fim).getTime() - new Date(p.inicio).getTime()) / 86_400_000 >= 300
+  const hoje = anual ? precoAnual(mensal, desconto) : mensal
+  if (Math.round(hoje * 100) === Math.round(pago * 100)) return null
+  return `Mudança de preço: você pagou R$ ${brl(pago)} por este período, e ele não muda. Na renovação, o valor passa a ser R$ ${brl(hoje)} por ${anual ? 'ano' : 'mês'}.`
 }

@@ -13,13 +13,14 @@
 // Datas: profiles.ultimo_acesso é gravado em data UTC pelo /api/xp, por isso
 // as contas de "dias sem acessar" e "streak" usam o dia UTC.
 
+import { createHash } from 'crypto'
 import { supabaseAdmin } from '@/lib/supabase'
 import { ehEquipe } from '@/lib/socios'
 import { cotaDoAluno } from '@/lib/cota'
 import { rank } from '@/lib/trocaPlano'
 import { enviarEmail, urlBase, type ConteudoEmail } from '@/lib/email'
 import { getNivelByXp, getNextNivel, normalizePlano } from '@/lib/planos'
-import { brl as valorBR, carregarPrecos, emLancamento, precoNormal, precoVigente } from '@/lib/precos'
+import { avisoPrecoNovo, brl as valorBR, carregarDescontoAnual, carregarPrecos, emLancamento, precoNormal, precoVigente } from '@/lib/precos'
 
 export type SlugAgente = 'arara' | 'onca' | 'coruja' | 'elefante' | 'aguia' | 'beija-flor' | 'tucano' | 'jacare' | 'macaco' | 'lobo-guara' | 'cortesia' | 'comunicado'
 export const AGENTES_IMPLEMENTADOS: SlugAgente[] = ['arara', 'onca', 'coruja', 'elefante', 'aguia', 'beija-flor', 'tucano', 'jacare', 'macaco', 'lobo-guara', 'cortesia', 'comunicado']
@@ -313,6 +314,40 @@ async function planoElefante(lista: Aluno[], forcar = false): Promise<EnvioPlane
 }
 
 
+/** Carta de 3 dias antes do vencimento. `novo` é o aviso de preço, só para quem pagou outro valor. */
+function cartaAguiaAntes(nome: string | null, plano: string, url: string, dias: number, fim: string, novo: string | null): Pick<EnvioPlanejado, 'assunto' | 'conteudo'> {
+  return { assunto: `🦅 Seu plano ${plano} vence em ${dias} dias`, conteudo: {
+    nome, titulo: `Seu plano ${plano} vale até ${fmtData(fim)}`,
+    paragrafos: [
+      'A assinatura do TigerJus não renova sozinha: nada é cobrado sem você pedir. Para continuar com todos os recursos, basta renovar.',
+      ...(novo ? [novo] : []),
+      'Se renovar agora, o novo período começa só quando o atual terminar. Você não perde nenhum dia.',
+    ],
+    botao: { texto: `Renovar o plano ${plano}`, url },
+  } }
+}
+
+/**
+ * Prova do aviso de preço: manda a carta de exemplo SÓ ao administrador (ou à nossa caixa de testes, reconhecida pelo resumo), com os preços do painel,
+ * e conta quantos assinantes receberiam o aviso. Não escreve a aluno nem marca envio de aluno.
+ */
+const CAIXA_DE_TESTES = 'fafcb4fa5fe1e262dfa38f63d3d836719dc865d540a067f16d5164134b09c50c'
+export async function provarAvisoRenovacao(paraTeste?: unknown) {
+  const caixa = String(paraTeste || '').trim().toLowerCase()
+  const nossa = createHash('sha256').update(caixa).digest('hex') === CAIXA_DE_TESTES
+  const db = supabaseAdmin()
+  const [tabela, desconto, { data, error }] = await Promise.all([carregarPrecos(db), carregarDescontoAnual(db),
+    db.from('assinaturas').select('plano, valor, inicio, fim').eq('status', 'ativo').gte('fim', new Date().toISOString())])
+  if (error) throw new Error(error.message)
+  const ativos = (data || []) as { plano: string; valor: number; inicio: string; fim: string }[]
+  const inicio = new Date(Date.now() - 27 * 86_400_000).toISOString(), fim = new Date(Date.now() + 3 * 86_400_000).toISOString()
+  const novo = avisoPrecoNovo(tabela, desconto, { plano: 'pro', valor: 14.99, inicio, fim })
+  const carta = cartaAguiaAntes('Aluno Exemplo', nomePlano('pro'), `${urlBase()}/checkout?plan=pro`, 3, fim, novo)
+  const r = await enviarEmail({ para: nossa ? caixa : (process.env.EMAIL_ADMIN || ADMIN_PADRAO).trim(), assunto: `[TESTE] ${carta.assunto}`, tipo: 'previa', agente: 'aguia', marketing: false,
+    conteudo: { ...carta.conteudo, agente: ASSINATURA.aguia } })
+  return { enviado: r.ok, aviso: novo, periodosAtivos: ativos.length, avisosPrevistos: ativos.map(a => avisoPrecoNovo(tabela, desconto, a)).filter(Boolean) }
+}
+
 // Águia — aviso de vencimento da assinatura (não há renovação automática).
 // Etapas: 3 dias antes, no dia (ou véspera) e logo depois de vencer.
 async function planoAguia(lista: Aluno[]): Promise<EnvioPlanejado[]> {
@@ -323,11 +358,15 @@ async function planoAguia(lista: Aluno[]): Promise<EnvioPlanejado[]> {
   const ids = lista.map(a => a.id)
   if (!ids.length) return []
   // Fim do acesso pago = o fim mais distante entre os períodos ativos (inclui renovação já paga).
-  const { data } = await db.from('assinaturas').select('user_id, plano, fim').in('user_id', ids).eq('status', 'ativo').gte('fim', desde)
-  const fimPorAluno = new Map<string, { fim: string; plano: string }>()
-  for (const r of (data || []) as { user_id: string; plano: string; fim: string }[]) {
+  const [{ data }, tabela, desconto] = await Promise.all([
+    db.from('assinaturas').select('user_id, plano, valor, inicio, fim').in('user_id', ids).eq('status', 'ativo').gte('fim', desde),
+    carregarPrecos(db), carregarDescontoAnual(db),
+  ])
+  type Periodo = { plano: string; valor: number; inicio: string; fim: string }
+  const fimPorAluno = new Map<string, Periodo>()
+  for (const r of (data || []) as (Periodo & { user_id: string })[]) {
     const atual = fimPorAluno.get(r.user_id)
-    if (!atual || new Date(r.fim).getTime() > new Date(atual.fim).getTime()) fimPorAluno.set(r.user_id, { fim: r.fim, plano: r.plano })
+    if (!atual || new Date(r.fim).getTime() > new Date(atual.fim).getTime()) fimPorAluno.set(r.user_id, r)
   }
   const ja = await tiposJaEnviados(ids, 'vencimento_')
   const out: EnvioPlanejado[] = []
@@ -342,14 +381,8 @@ async function planoAguia(lista: Aluno[]): Promise<EnvioPlanejado[]> {
     if (ja.has(`${a.id}|${tipo}`)) continue
     const plano = nomePlano(v.plano)
     const url = `${urlBase()}/checkout?plan=${encodeURIComponent(String(v.plano || 'pro').toLowerCase() === 'plus' ? 'pro' : String(v.plano || 'pro').toLowerCase())}`
-    if (etapa === 'antes') out.push({ aluno: a, tipo, assunto: `🦅 Seu plano ${plano} vence em ${dias} dias`, conteudo: {
-      nome: a.nome, titulo: `Seu plano ${plano} vale até ${fmtData(v.fim)}`,
-      paragrafos: [
-        'A assinatura do TigerJus não renova sozinha: nada é cobrado sem você pedir. Para continuar com todos os recursos, basta renovar.',
-        'Se renovar agora, o novo período começa só quando o atual terminar. Você não perde nenhum dia.',
-      ],
-      botao: { texto: `Renovar o plano ${plano}`, url },
-    } })
+    const novo = avisoPrecoNovo(tabela, desconto, v)
+    if (etapa === 'antes') out.push({ aluno: a, tipo, ...cartaAguiaAntes(a.nome, plano, url, dias, v.fim, novo) })
     if (etapa === 'dia') out.push({ aluno: a, tipo, assunto: dias === 0 ? `🦅 Seu plano ${plano} vence hoje` : `🦅 Seu plano ${plano} vence amanhã`, conteudo: {
       nome: a.nome, titulo: dias === 0 ? 'Último dia do seu plano' : 'Seu plano vence amanhã',
       paragrafos: [

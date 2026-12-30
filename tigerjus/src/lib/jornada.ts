@@ -7,13 +7,27 @@ import { supabase } from '@/lib/supabase'
 
 const CHAVE = 'tj-visitante'
 
+const ESCOLHA = 'tj-medicao'
+
+/** 'sim', 'nao' ou null (ainda não respondeu). */
+export function escolhaMedicao(): 'sim' | 'nao' | null {
+  try { const v = localStorage.getItem(ESCOLHA); return v === 'sim' || v === 'nao' ? v : null } catch { return null }
+}
+export function escolherMedicao(sim: boolean) {
+  try {
+    localStorage.setItem(ESCOLHA, sim ? 'sim' : 'nao')
+    if (sim) { localStorage.setItem(CHAVE, idVisitante()) } else { localStorage.removeItem(CHAVE) }
+    sessionStorage.removeItem(CHAVE)
+  } catch {}
+}
+
+/** Com o aceite, o código fica no aparelho. Sem resposta, vale só até fechar a aba. */
 export function idVisitante(): string {
   try {
-    let v = localStorage.getItem(CHAVE)
-    if (!v || !/^[a-z0-9]{8,40}$/.test(v)) {
-      v = (Math.random().toString(36).slice(2) + Date.now().toString(36)).slice(0, 24)
-      localStorage.setItem(CHAVE, v)
-    }
+    const guardado = localStorage.getItem(CHAVE) || sessionStorage.getItem(CHAVE)
+    if (guardado && /^[a-z0-9]{8,40}$/.test(guardado)) return guardado
+    const v = (Math.random().toString(36).slice(2) + Date.now().toString(36)).slice(0, 24)
+    ;(escolhaMedicao() === 'sim' ? localStorage : sessionStorage).setItem(CHAVE, v)
     return v
   } catch {
     return 'semstorage' + Math.random().toString(36).slice(2, 10)
@@ -22,6 +36,7 @@ export function idVisitante(): string {
 
 export async function rastrear(evento: string, meta: Record<string, unknown> = {}, pagina?: string) {
   if (typeof navigator !== 'undefined' && navigator.webdriver) return // navegador automático não é visitante
+  if (escolhaMedicao() === 'nao') return
   try {
     if (typeof window === 'undefined') return
     let token = ''

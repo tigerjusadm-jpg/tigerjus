@@ -5,6 +5,7 @@
 import Link from 'next/link'
 import { useEffect, useRef, useState } from 'react'
 import FormularioDesafio, { type Contato } from '@/components/publico/FormularioDesafio'
+import { CONFIANCA, REGRA_GRATIS } from '@/lib/textosPublicos'
 import { rastrear } from '@/lib/jornada'
 import { useAppSettings } from '@/contexts/AppSettingsContext'
 import { brl, precoVigente, tabelaDeMapa } from '@/lib/precos'
@@ -106,7 +107,7 @@ export default function DesafioOAB({ numero, questoes, notaAmigo }: { numero: nu
         <aside className="qo-convite">
           <h2>{fracas.length || res.acertos < res.total ? 'Treine onde você errou' : 'Gabaritou. Mantenha o ritmo até a prova'}</h2>
           <p>{fracas.length ? `${fracas.length > 1 ? 'Seus pontos' : 'Seu ponto'} a reforçar: ${fracas.join(', ')}. ` : ''}No plano Pro são 100 questões por dia com o comentário de cada uma, resumos completos e o seu desempenho por disciplina.</p>
-          <p><strong>{preco ? `R$ ${brl(preco)} por 30 dias de acesso.` : '30 dias de acesso.'}</strong> Pagamento por Pix, sem renovação automática.</p>
+          <p><strong>{preco ? `R$ ${brl(preco)} por 30 dias de acesso.` : '30 dias de acesso.'}</strong> {CONFIANCA}.</p>
           <div>
             <Link href="/checkout?plan=pro&ciclo=mensal&novo=1" className="qo-btn">ASSINAR O PRO</Link>
             <Link href="/#planos" className="qo-btn linha">COMPARAR PLANOS</Link>
@@ -136,7 +137,7 @@ export default function DesafioOAB({ numero, questoes, notaAmigo }: { numero: nu
             <button type="button" className="qo-btn linha" onClick={() => { setErro(''); setRes(null); setForm(true) }}>VER GABARITO COMENTADO</button>
           </section>
         )}
-        <p className="ds-treino"><Link className="ds-conta-gratis" href="/login?modo=cadastro">Crie a conta grátis e responda mais 15 questões</Link></p>
+        <p className="ds-treino"><Link className="ds-conta-gratis" href="/login?modo=cadastro">Criar conta grátis: {REGRA_GRATIS}</Link></p>
       </div>
     )
   }
@@ -147,7 +148,8 @@ export default function DesafioOAB({ numero, questoes, notaAmigo }: { numero: nu
       <h1 className="qo-h1">{notaAmigo === null ? 'Você acerta quantas de 10?' : `Quem te convidou acertou ${notaAmigo} de 10. E você?`}</h1>
       <p className="qo-lead">{notaAmigo === null ? 'São 10 questões reais de provas anteriores da 1ª fase (FGV). Veja sua nota na hora e desafie os amigos.' : 'Você vai responder exatamente as mesmas questões da 1ª fase da OAB (FGV) e ver sua nota na hora.'}</p>
       <button type="button" className="qo-btn" onClick={comecar}>COMEÇAR O DESAFIO</button>
-      <p className="ds-mini">Grátis, resultado na hora.</p>
+      <p className="ds-mini"><b>Grátis, resultado na hora.</b></p>
+      <p className="ds-mini ds-antes">No fim, você vê quantas acertou. Para abrir o gabarito comentado, pedimos nome, e-mail e WhatsApp. Ofertas, só com o seu aceite.</p>
     </div>
   )
 

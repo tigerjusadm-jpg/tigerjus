@@ -7,7 +7,7 @@ import { supabaseAdmin } from '@/lib/supabase'
 
 export const dynamic = 'force-dynamic'
 
-const EVENTOS = new Set(['page_view', 'login_ok', 'login_google', 'cadastro_enviado', 'pix_gerado', 'pix_copiado', 'checkout_aberto', 'checkout_preencheu', 'checkout_tentou', 'pix_falhou', 'interagiu', 'ficou', 'planos_vistos', 'desafio_questao', 'trilha_parada'])
+const EVENTOS = new Set(['page_view', 'login_ok', 'login_google', 'cadastro_enviado', 'pix_gerado', 'pix_copiado', 'checkout_aberto', 'checkout_preencheu', 'checkout_tentou', 'pix_falhou', 'interagiu', 'ficou', 'planos_vistos', 'plano_clicado', 'desafio_questao', 'trilha_parada'])
 const BOT = /bot|crawl|spider|slurp|preview|facebookexternalhit|whatsapp|headless|lighthouse|vercel|compatible;|google-|googleother|inspectiontool|meta-external/i
 
 // Os aplicativos abrem o link num navegador próprio e nem sempre dizem de onde a pessoa veio. O nome do aplicativo fica no navegador.

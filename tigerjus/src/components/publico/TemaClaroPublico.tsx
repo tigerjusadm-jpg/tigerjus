@@ -33,22 +33,15 @@ ${P} .lp-stats{border-color:#E3D5B8}
 ${P} .lp-stats li{border-left-color:#E3D5B8}
 ${P} .lp-stats b{color:#8A5A00}
 ${P} .lp-tag{background:#FFFFFF;border-color:#E3D5B8;color:#8A5A00}
-${P} .lp-card,${P} .lp-plano,${P} .lp-jornada,${P} .lp-final{background:#FFFFFF;border-color:#E3D5B8;box-shadow:0 8px 22px -16px rgba(60,40,10,.35)}
+${P} .pn-ciclo,${P} .pn-plano{background:#FFFFFF;border-color:#E3D5B8}${P} .pn-plano.destaque{border-color:#C9930A}
+${P} .pn-ciclo button,${P} .pn-preco,${P} .pn-plano li{color:#2A1D0E}${P} .pn-plano h3,${P} .pn-plano li span,${P} .pn-plano a.pn-btn{color:#8A5A00}${P} .pn-conta,${P} .pn-grupo,${P} .pn-plano .fora li{color:#5C4A33}${P} .pn-plano .fora li span{color:#B3392B}${P} .pn-plano.destaque a.pn-btn,${P} .pn-ciclo button[aria-pressed=true]{color:#2A1D0E}
+${P} .lp-card,${P} .lp-jornada,${P} .lp-final{background:#FFFFFF;border-color:#E3D5B8;box-shadow:0 8px 22px -16px rgba(60,40,10,.35)}
 ${P} .lp-card:hover{border-color:#C9930A;box-shadow:0 14px 30px -18px rgba(60,40,10,.45)}
 ${P} .lp-card-ico{filter:drop-shadow(0 4px 8px rgba(80,50,0,.3))}
 ${P} .lp-jornada::before{background:linear-gradient(90deg,#C9930A,#A36A00)}
 ${P} .lp-hex::after{background:#FFF8EA}
 ${P} .lp-hex span{color:#8A5A00}
 ${P} .lp-passo.final strong{color:#8A5A00}
-${P} .lp-ciclo>div{border-color:#E3D5B8;background:#FFFFFF}
-${P} .lp-ciclo button{color:#5C4A33}
-${P} .lp-ciclo button.on{color:#2A1D0E}
-${P} .lp-ciclo-nota,${P} .lp-plano-anual{color:#1E6B34}
-${P} .lp-plano.destaque{border-color:#C9930A;box-shadow:0 18px 40px -22px rgba(138,90,0,.55)}
-${P} .lp-plano-selo{color:#2A1D0E}
-${P} .lp-plano-per{border-bottom-color:#E3D5B8}
-${P} .lp-plano li span{color:#8A5A00}
-${P} .lp-plano li.nao{color:#8A7A63}${P} .lp-plano li.nao span{color:#A98F5F}
 ${P} .lp-final-arte{border-color:#E3D5B8}
 ${P} .lp-sociais a{border-color:#E3D5B8;color:#8A5A00;background:#FFFFFF}
 ${P} .lp-rodape-app,${P} .lp-link,${P} .pub-link{color:#8A5A00}

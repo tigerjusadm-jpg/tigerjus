@@ -26,6 +26,7 @@ export default function RodapePublico({ topo, compacto = false }: { topo?: React
         <nav className="pub-rodape-links" aria-label="Questões e documentos legais">
           <Link href="/trilha">Trilha da OAB grátis</Link>
           <Link href="/desafio">Desafio OAB grátis</Link>
+          <Link href="/confira-sua-nota">Confira sua nota</Link>
           <Link href="/questoes-oab">Questões da OAB comentadas</Link>
           <Link href="/termos">Termos de Uso</Link>
           <Link href="/privacidade">Política de Privacidade</Link>
