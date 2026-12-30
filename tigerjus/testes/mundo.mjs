@@ -22,7 +22,7 @@ export async function zerar() {
   for (const f of mundo.sql) await pool.query(readFileSync(new URL('../' + f, import.meta.url), 'utf8'))
   mundo.pagamentos.clear(); mundo.usuarios.clear(); mundo.falhar = null; mundo.mp = null; mundo.cobrancas = []
 }
-export const mundo = { pagamentos: new Map(), usuarios: new Map(), falhar: null, mp: null, cobrancas: [], sql: [] }
+export const mundo = { pagamentos: new Map(), usuarios: new Map(), falhar: null, mp: null, cobrancas: [], sql: [], assinados: [], pasta: new Set(), oab: [] }
 
 const id = s => '"' + s.replace(/"/g, '""') + '"'
 const json = (c, s = 200, h = {}) => new Response(s === 204 ? null : JSON.stringify(c), { status: s, headers: { 'content-type': 'application/json', ...h } })
@@ -31,6 +31,7 @@ const json = (c, s = 200, h = {}) => new Response(s === 204 ? null : JSON.string
 async function rest(u, metodo, corpo, cab) {
   const nome = u.pathname.replace('/rest/v1/', '')
   if (mundo.falhar?.(nome, metodo, corpo)) return json({ message: 'falha provocada', code: 'XX000' }, 500)
+  if (nome === 'questoes_oab' && u.searchParams.get('select')?.includes('numero_exame')) return json(mundo.oab.map(([e, n, l]) => ({ numero_questao: n, resposta_correta: l, provas_oab: { numero_exame: e } })))
   const par = [], v = x => { par.push(x !== null && typeof x === 'object' ? JSON.stringify(x) : x); return '$' + par.length }
   const pref = cab.get('prefer') || '', um = (cab.get('accept') || '').includes('pgrst.object')
   const cli = await pool.connect()
@@ -45,7 +46,7 @@ async function rest(u, metodo, corpo, cab) {
     }
     const conds = []; let fim = ''
     for (const [k, x] of u.searchParams) {
-      if (k === 'select' || k === 'columns') continue
+      if (k === 'select' || k === 'columns' || k === 'on_conflict') continue
       if (k === 'order') { fim = ' order by ' + x.split(',').map(o => { const [c, d] = o.split('.'); return id(c) + (d === 'desc' ? ' desc' : '') }).join(',') + fim; continue }
       if (k === 'limit') { fim += ' limit ' + Number(x); continue }
       if (k === 'offset') { fim += ' offset ' + Number(x); continue }
@@ -59,8 +60,9 @@ async function rest(u, metodo, corpo, cab) {
     const onde = conds.length ? ' where ' + conds.join(' and ') : ''
     if (metodo === 'GET' || metodo === 'HEAD') r = await cli.query(`select * from ${id(nome)}${onde}${fim}`, par)
     else if (metodo === 'POST') {
-      const l = [corpo].flat()
-      r = await cli.query(`insert into ${id(nome)} (${Object.keys(l[0]).map(id)}) values ${l.map(o => '(' + Object.keys(l[0]).map(c => v(o[c])) + ')')} returning *`, par)
+      const l = [corpo].flat(), chave = u.searchParams.get('on_conflict')
+      const junta = chave && pref.includes('merge-duplicates') ? ` on conflict (${chave.split(',').map(id)}) do update set ${Object.keys(l[0]).map(c => id(c) + '=excluded.' + id(c))}` : ''
+      r = await cli.query(`insert into ${id(nome)} (${Object.keys(l[0]).map(id)}) values ${l.map(o => '(' + Object.keys(l[0]).map(c => v(o[c])) + ')')}${junta} returning *`, par)
     } else if (metodo === 'PATCH') r = await cli.query(`update ${id(nome)} set ${Object.entries(corpo).map(([c, x]) => id(c) + '=' + v(x))}${onde} returning *`, par)
     else if (metodo === 'DELETE') r = await cli.query(`delete from ${id(nome)}${onde} returning *`, par)
     await cli.query('commit')
@@ -84,6 +86,12 @@ globalThis.fetch = async (ent, op = {}) => {
     if (u.pathname === '/auth/v1/user') {
       const us = mundo.usuarios.get((cab.get('authorization') || '').replace('Bearer ', ''))
       return us ? json(us) : json({ message: 'sessão inválida' }, 401)
+    }
+    if (u.pathname.startsWith('/storage/v1/object/upload/sign/') && metodo === 'POST') return json({ url: u.pathname.replace('/storage/v1', '') + '?token=envio' })
+    if (u.pathname.startsWith('/storage/v1/object/list/')) return json([...mundo.pasta].filter(n => !corpo.search || n.startsWith(corpo.search)).map(name => ({ name })))
+    if (u.pathname.startsWith('/storage/v1/object/sign/') && metodo === 'POST') {
+      mundo.assinados.push(corpo)
+      return json({ signedURL: u.pathname.replace('/storage/v1', '') + '?token=ensaio' })
     }
     return json({ message: 'sem conta no ensaio' }, 404)
   }

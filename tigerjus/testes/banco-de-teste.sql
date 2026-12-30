@@ -3,6 +3,7 @@ drop schema if exists public cascade; create schema public;
 do $$ begin create role anon; exception when duplicate_object then null; end $$;
 do $$ begin create role authenticated; exception when duplicate_object then null; end $$;
 do $$ begin create role service_role; exception when duplicate_object then null; end $$;
+alter role service_role bypassrls; -- igual ao Supabase: o servidor passa pela trava de linha
 grant usage on schema public to service_role, authenticated, anon;
 create table profiles (id uuid primary key, email text, nome text, plano text default 'gratuito', role text default 'user',
   xp int default 0, nivel int default 1, streak int default 0, ultimo_acesso date, questoes_respondidas int default 0, questoes_corretas int default 0,
