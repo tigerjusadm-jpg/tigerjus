@@ -105,7 +105,7 @@ export default function DesafioOAB({ numero, questoes, notaAmigo }: { numero: nu
         </div>
         <aside className="qo-convite">
           <h2>{fracas.length || res.acertos < res.total ? 'Treine onde você errou' : 'Gabaritou. Mantenha o ritmo até a prova'}</h2>
-          <p>{fracas.length ? `Seu ponto a reforçar: ${fracas.join(', ')}. ` : ''}No plano Pro são 100 questões por dia com o comentário de cada uma, resumos completos e o seu desempenho por disciplina.</p>
+          <p>{fracas.length ? `${fracas.length > 1 ? 'Seus pontos' : 'Seu ponto'} a reforçar: ${fracas.join(', ')}. ` : ''}No plano Pro são 100 questões por dia com o comentário de cada uma, resumos completos e o seu desempenho por disciplina.</p>
           <p><strong>{preco ? `R$ ${brl(preco)} por 30 dias de acesso.` : '30 dias de acesso.'}</strong> Pagamento por Pix, sem renovação automática.</p>
           <div>
             <Link href="/checkout?plan=pro&ciclo=mensal&novo=1" className="qo-btn">ASSINAR O PRO</Link>
