@@ -4,7 +4,6 @@ import assert from 'node:assert/strict'
 import './carregar.mjs'
 import { mundo, zerar, q, pool, aluno, silencio } from './mundo.mjs'
 process.env.SUPERVISOR_SECRET ??= 'supervisor-de-ensaio'
-mundo.sql = ['leads-desafio.sql']
 const C = await import('../src/lib/leadCampos.ts')
 const L = await import('../src/lib/leadsDesafio.ts')
 const T = await import('../src/lib/treinoEmail.ts')
@@ -30,20 +29,26 @@ test('nome e e-mail', () => {
 })
 test('mesmo e-mail atualiza e guarda o aceite antigo e a primeira origem', async () => {
   await L.gravarLead(lead()); await L.gravarLead(lead({ email: 'ANA@ensaio.test', nome: 'Ana Dois', whatsapp: '5511988887777', acertos: 9, utm_source: 'tiktok' }))
-  const r = await q('select * from leads_desafio')
+  const r = await L.lerLeads()
   assert.equal(r.length, 1); assert.equal(r[0].nome, 'Ana Dois'); assert.equal(r[0].acertos, 9); assert.equal(r[0].whatsapp, '5511988887777')
   assert.equal(r[0].utm_source, 'instagram'); assert.equal(r[0].aceites_anteriores.length, 1); assert.equal(r[0].aceites_anteriores[0].texto, C.TEXTO_ACEITE_LEAD)
   assert.ok(r[0].aceite_em); assert.equal(r[0].aceite_texto, C.TEXTO_ACEITE_LEAD)
 })
 test('dez envios ao mesmo tempo, um registro só', async () => {
   await Promise.all(Array.from({ length: 10 }, (_, i) => L.gravarLead(lead({ acertos: i }))))
-  const r = await q('select * from leads_desafio'); assert.equal(r.length, 1); assert.equal(r[0].aceites_anteriores.length, 9)
+  const r = await L.lerLeads(); assert.equal(r.length, 1); assert.equal(r[0].aceites_anteriores.length, 9)
 })
-test('visitante e aluno não leem nem gravam', async () => {
-  for (const papel of ['anon', 'authenticated']) for (const sql of ['select * from leads_desafio', "select gravar_lead_desafio('{}')"]) {
-    const c = await pool.connect()
-    try { await c.query('begin'); await c.query('set local role ' + papel); await assert.rejects(c.query(sql), /permission denied/) } finally { await c.query('rollback'); c.release() }
-  }
+test('no banco não aparece nome, e-mail nem WhatsApp; linha trocada de dono não abre', async () => {
+  await L.gravarLead(lead()); await L.gravarLead(lead({ email: 'b@ensaio.test', nome: 'Bia' }))
+  const r = await q('select * from email_envios order by id'), tudo = JSON.stringify(r)
+  assert.doesNotMatch(tudo, /Ana|ana@|9999|Bia|b@ensaio/); assert.equal(new Set(r.map(x => x.destinatario)).size, 2)
+  await q('update email_envios set assunto=$1 where id=$2', [r[1].assunto, r[0].id])
+  assert.deepEqual((await L.lerLeads()).map(l => l.nome), ['Bia'])
+})
+test('prova no banco: passa e não deixa rastro; apagar tira só a pessoa pedida', async () => {
+  assert.deepEqual(await L.provarLeads(), { ok: true }); assert.equal((await q('select * from email_envios')).length, 0)
+  await L.gravarLead(lead()); await L.gravarLead(lead({ email: 'b@ensaio.test' })); await L.apagarLead('ana@ensaio.test')
+  assert.deepEqual((await L.lerLeads()).map(l => l.email), ['b@ensaio.test'])
 })
 test('boas-vindas: uma vez, com resultado, conta grátis e saída; falha espera e desiste na terceira', async () => {
   await L.gravarLead(lead())
@@ -59,11 +64,11 @@ test('boas-vindas: uma vez, com resultado, conta grátis e saída; falha espera 
   assert.equal((await L.leadsSemBoasVindas(5, Date.now() + 9e9)).length, 0)
 })
 test('saída pelo link: GET não tira, código errado não tira, POST tira; novo aceite volta', async () => {
-  await L.gravarLead(lead()); const u = T.linkSaida('ana@ensaio.test'), saiu = async () => (await q('select saiu_em from leads_desafio'))[0].saiu_em
+  await L.gravarLead(lead()); const u = T.linkSaida('ana@ensaio.test'), saiu = async () => (await L.lerLeads())[0].saiu_em
   await sair.GET(new NextRequest(u)); assert.equal(await saiu(), null)
   assert.equal((await sair.POST(new NextRequest(u.replace(/c=.{4}/, 'c=0000'), { method: 'POST' }))).status, 400); assert.equal(await saiu(), null)
   assert.equal((await sair.POST(new NextRequest(u, { method: 'POST' }))).status, 200); assert.ok(await saiu()); assert.equal((await L.leadsSemBoasVindas(5)).length, 0)
-  await L.gravarLead(lead()); assert.equal(await saiu(), null); assert.ok((await q('select aceites_anteriores a from leads_desafio'))[0].a[0].saiu_em)
+  await L.gravarLead(lead()); assert.equal(await saiu(), null); assert.ok((await L.lerLeads())[0].aceites_anteriores[0].saiu_em)
 })
 test('painel só para admin', async () => {
   await L.gravarLead(lead()); const a = await aluno(), adm = await aluno({ perfil: { role: 'admin' } })
@@ -77,10 +82,18 @@ test('CSV: aspas, ponto e vírgula e fórmula não quebram a planilha', () => {
 })
 test('sem o aceite: guarda sem WhatsApp, manda só o resultado e não apaga aceite que já existia', async () => {
   await L.gravarLead(lead({ whatsapp: null, aceite_texto: null }))
-  let r = (await q('select * from leads_desafio'))[0]; assert.equal(r.aceite_em, null); assert.equal(r.whatsapp, null)
+  let r = (await L.lerLeads())[0]; assert.equal(r.aceite_em, null); assert.equal(r.whatsapp, null)
   const c = L.cartaBoasVindas((await L.leadsSemBoasVindas(5))[0], T.linkSaida('ana@ensaio.test'))
   for (const corpo of [c.html, c.text]) { assert.match(corpo, /Direito Civil/); assert.match(corpo, /treino\/sair/); assert.doesNotMatch(corpo, /modo=cadastro|conta grátis/) }
-  await assert.rejects(L.gravarLead(lead({ aceite_texto: null }))) // WhatsApp sem aceite o banco recusa
+  await assert.rejects(L.gravarLead(lead({ aceite_texto: null }))) // WhatsApp sem aceite a gravação recusa
   await L.gravarLead(lead()); await sair.POST(new NextRequest(T.linkSaida('ana@ensaio.test'), { method: 'POST' })); await L.gravarLead(lead({ whatsapp: null, aceite_texto: null, acertos: 8 }))
-  r = (await q('select * from leads_desafio'))[0]; assert.ok(r.aceite_em); assert.ok(r.saiu_em); assert.equal(r.acertos, 8); assert.equal(r.whatsapp, '5569999990000')
+  r = (await L.lerLeads())[0]; assert.ok(r.aceite_em); assert.ok(r.saiu_em); assert.equal(r.acertos, 8); assert.equal(r.whatsapp, '5569999990000')
+})
+test('as linhas dos contatos não entram no treino, nos envios do dia nem nos números de e-mail', async () => {
+  const antes = await T.enviadosHoje()
+  await L.gravarLead(lead()); await L.gravarLead(lead({ email: 'b@ensaio.test' })); await L.sairDosLeads('b@ensaio.test')
+  assert.deepEqual(await T.lerPessoas(), []); assert.deepEqual(await T.lerPessoas('ana@ensaio.test'), []); assert.equal(await T.enviadosHoje(), antes)
+  // todo número de e-mail e toda trava de reenvio do site filtram status 'enviado'; nenhuma linha de contato tem esse status, agente ou aluno
+  const r = await q("select status, agente, user_id, erro from email_envios"); assert.equal(r.length, 3)
+  for (const l of r) assert.deepEqual(l, { status: 'ignorado', agente: null, user_id: null, erro: null })
 })

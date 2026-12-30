@@ -1,10 +1,11 @@
 // Treino por e-mail do Desafio, para a Central enviar pelo Gmail da empresa. Só com a chave do Supervisor.
 // {} devolve os números e as cartas prontas de quem pediu e ainda não recebeu. { contar: true } devolve só os números.
 // Junto vai o e-mail de boas-vindas de quem preencheu o formulário do Desafio (tipo desafio_boas_vindas; a Central devolve o tipo).
+// { provarLeads: true } testa a gravação no banco e apaga o teste. { apagarLead: email } apaga um contato (pedido de exclusão).
 // { para, envio } ou { para, erro } anota o que aconteceu com uma carta.
 import { NextRequest, NextResponse } from 'next/server'
 import { supervisorAutorizado } from '@/lib/cronAuth'
-import { BOAS_VINDAS, anotarBoasVindas, cartaBoasVindas, leadsSemBoasVindas } from '@/lib/leadsDesafio'
+import { BOAS_VINDAS, anotarBoasVindas, apagarLead, cartaBoasVindas, leadsSemBoasVindas, provarLeads } from '@/lib/leadsDesafio'
 import { anotarEnvio, cartaDoTreino, enviadosHoje, faltaMandar, lerPessoas, limparEmail, linkSaida, vagasHoje } from '@/lib/treinoEmail'
 
 export const dynamic = 'force-dynamic'
@@ -13,8 +14,15 @@ const POR_VEZ = 5
 
 export async function POST(req: NextRequest) {
   if (!supervisorAutorizado(req)) return NextResponse.json({ error: 'Não autorizado' }, { status: 401 })
-  const b = (await req.json().catch(() => null)) as { contar?: boolean; para?: unknown; tipo?: unknown; envio?: unknown; erro?: unknown } | null
+  const b = (await req.json().catch(() => null)) as { contar?: boolean; para?: unknown; tipo?: unknown; envio?: unknown; erro?: unknown; provarLeads?: boolean; apagarLead?: unknown } | null
   try {
+    if (b?.provarLeads === true) return NextResponse.json(await provarLeads())
+    if (b?.apagarLead !== undefined) {
+      const email = limparEmail(b.apagarLead)
+      if (!email) return NextResponse.json({ error: 'pedido inválido' }, { status: 400 })
+      await apagarLead(email)
+      return NextResponse.json({ ok: true })
+    }
     if (b?.para !== undefined) {
       const email = limparEmail(b.para)
       const envio = typeof b.envio === 'string' && b.envio ? b.envio.slice(0, 200) : null

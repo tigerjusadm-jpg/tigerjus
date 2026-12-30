@@ -15,7 +15,7 @@ export async function POST(req: NextRequest) {
   if (!numero || typeof b?.respostas !== 'object' || !b.respostas || b.site) return NextResponse.json({ error: 'dados inválidos' }, { status: 400 })
   const nome = limparNome(b.nome), email = limparEmail(b.email), aceite = b.aceite === true, whatsapp = aceite ? limparCelular(b.whatsapp) : null
   const campos = [!nome && 'nome', !email && 'email', aceite && !whatsapp && 'whatsapp'].filter(Boolean)
-  if (campos.length) return NextResponse.json({ error: 'confira os campos', campos }, { status: 400 })
+  if (!nome || !email || campos.length) return NextResponse.json({ error: 'confira os campos', campos }, { status: 400 })
   try {
     const r = await corrigir(numero, b.respostas)
     if (r.itens.some(i => !i.marcada)) return NextResponse.json({ error: 'desafio incompleto' }, { status: 400 })

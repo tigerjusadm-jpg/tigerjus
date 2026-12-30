@@ -29,7 +29,7 @@ export const limparEmail = (v: unknown): string | null => {
 }
 
 export type LeadPainel = {
-  id: number; nome: string; email: string; whatsapp: string | null; acertos: number; total: number
+  id: string; nome: string; email: string; whatsapp: string | null; acertos: number; total: number
   origem: string; campanha: string | null; atualizado_em: string; aceite_em: string | null; saiu_em: string | null
 }
 const quando = (v: string | null) => (v ? new Date(v).toLocaleString('pt-BR', { timeZone: 'America/Porto_Velho', dateStyle: 'short', timeStyle: 'short' }).replace(',', '') : '')
