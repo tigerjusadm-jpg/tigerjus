@@ -14,6 +14,9 @@ const nextConfig = {
       { source: '/stories', destination: '/desafio?utm_source=instagram&utm_medium=stories', permanent: false },
       { source: '/tiktok', destination: '/desafio?utm_source=tiktok&utm_medium=bio', permanent: false },
       { source: '/zap', destination: '/?utm_source=whatsapp&utm_medium=mensagem', permanent: false },
+      // Endereços que alguém pode digitar ou ter salvo para assinar: levam à tabela de planos, sem página de erro.
+      ...['planos', 'plano', 'assinar', 'assinaturas', 'assine', 'precos', 'campanha/reta-final.html'].map(e => (
+        { source: `/${e}`, destination: '/#planos', permanent: false })),
     ]
   },
   async headers() {
