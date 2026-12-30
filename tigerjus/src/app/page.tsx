@@ -60,7 +60,7 @@ const CSS_ABERTURA = [
   '.lp-h1>span:nth-of-type(3){animation:lpAbLinha .45s 1.3s ease both}',
   '.lp-h1>span:nth-of-type(4){animation:lpAbLinha .45s 1.5s ease both}',
   '.lp-sub{animation:lpAbSobe .45s 1.75s ease both}',
-  '.lp-ctas{animation:lpAbSobe .45s 1.95s ease both}',
+  '.lp-ctas,.lp-desafio-nota{animation:lpAbSobe .45s 1.95s ease both}',
   '.lp-hero .lp-stats{animation:lpAbSobe .45s 1.95s ease both}',
   '@keyframes lpAbArte{from{opacity:0;transform:scale(1.04)}to{opacity:1;transform:none}}',
   '@keyframes lpAbBrilho{to{transform:translateX(120%)}}',
