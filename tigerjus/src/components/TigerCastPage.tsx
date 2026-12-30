@@ -122,9 +122,6 @@ export default function TigerCastPage() {
         /* celular com a barra do navegador aberta: os três botões cabem acima do menu de baixo */
         @media(max-width:899px) and (max-height:770px){.tc-pagina{padding-top:10px!important}.tc-tocando h1{font-size:22px;margin:0 0 4px}.tc-tocando h2{font-size:19px;margin-bottom:2px}.tc-ouvidas{font-size:13px;margin-bottom:8px}.tc-tocando .tc-aviso{padding:5px 9px;margin-bottom:8px}.tc-tocando .tc-cartao{padding-top:10px}.tc-momento{min-height:124px;gap:7px}.tc-momento h3{font-size:19px}.tc-relogio{width:92px;height:92px;padding:6px}.tc-relogio b{font-size:32px}.tc-relogio span{font-size:11px;margin-top:2px}.tc-tocando .tc-botoes{margin:8px 0 14px}.tc-botoes button{gap:6px}.tc-botoes button i{width:48px;height:48px;margin-bottom:4px}.tc-botoes button.tc-grande i{width:64px;height:64px}.tc-grande svg{transform:scale(.8)}}
         @media(max-width:899px) and (min-height:640px) and (max-height:770px){.tc-momento{min-height:176px;gap:10px}.tc-relogio{width:130px;height:130px}.tc-relogio b{font-size:45px}.tc-relogio span{font-size:13px}}
-        /* computador: o menu do alto inteiro, em duas linhas, só nesta tela */
-        .tj-nav-items.tj-nav-duas{flex-wrap:wrap;overflow:visible;row-gap:0;max-width:900px;margin:0 auto}
-        .tj-nav-items.tj-nav-duas button{padding-top:5px!important;padding-bottom:5px!important;line-height:1.3}
         @media(min-width:900px){
           .tc-entrada h1{font-size:51px}.tc-entrada h2{font-size:28px}
           .tc-linha{display:flex;justify-content:space-between;align-items:center;margin-bottom:30px}

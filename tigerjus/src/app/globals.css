@@ -2994,3 +2994,9 @@ html[data-user-theme="claro"] { --danger: #B3261E !important; }
 .tj-atalho-cast .tj-card-nome { font-size: 18px !important; }
 .tj-atalho-selo { flex: none; font-size: 10px; font-weight: 800; letter-spacing: .5px; color: var(--gold); background: rgba(212,168,67,0.15); border: 1px solid rgba(212,168,67,0.3); padding: 4px 8px; border-radius: 100px; }
 @media (max-width: 560px) { .tj-atalho-cast { gap: 10px; padding: 12px; margin-bottom: 10px; } .tj-atalho-fone { width: 46px; height: 46px; } }
+
+/* Menu do alto inteiro: em janela onde os 16 itens não cabem em uma linha, usa duas */
+@media (max-width: 1900px) {
+  .tj-nav-items.tj-nav-duas { flex-wrap: wrap; overflow: visible; row-gap: 0; max-width: 900px; margin: 0 auto; }
+  .tj-nav-items.tj-nav-duas button { padding-top: 5px !important; padding-bottom: 5px !important; line-height: 1.3; }
+}
