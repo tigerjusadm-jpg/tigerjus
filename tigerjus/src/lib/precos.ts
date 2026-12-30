@@ -138,3 +138,16 @@ export async function carregarPrecos(db: { from: (t: string) => any }): Promise<
     return PRECOS_PADRAO
   }
 }
+
+/**
+ * Aviso de preço novo a quem vai renovar (as regras da assinatura pedem comunicação antes).
+ * Só quando o valor pago é diferente do de hoje. Período de 300 dias ou mais conta como anual.
+ */
+export function avisoPrecoNovo(t: TabelaPrecos, desconto: number, p: { plano: string; valor: number; inicio: string; fim: string }): string | null {
+  const mensal = precoVigente(t, p.plano), pago = Number(p.valor)
+  if (!mensal || !(pago > 0)) return null
+  const anual = (new Date(p.fim).getTime() - new Date(p.inicio).getTime()) / 86_400_000 >= 300
+  const hoje = anual ? precoAnual(mensal, desconto) : mensal
+  if (Math.round(hoje * 100) === Math.round(pago * 100)) return null
+  return `Mudança de preço: você pagou R$ ${brl(pago)} por este período, e ele não muda. Na renovação, o valor passa a ser R$ ${brl(hoje)} por ${anual ? 'ano' : 'mês'}.`
+}

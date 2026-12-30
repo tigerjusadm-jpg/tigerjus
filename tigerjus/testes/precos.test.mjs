@@ -1,7 +1,7 @@
 import './carregar.mjs'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-const { DESCONTO_ANUAL_PADRAO, PRECOS_PADRAO, brl, carregarDescontoAnual, carregarPrecos, descontoAnual, precoAnual, precoVigente, tabelaDeMapa } = await import('../src/lib/precos.ts')
+const { DESCONTO_ANUAL_PADRAO, PRECOS_PADRAO, avisoPrecoNovo, brl, carregarDescontoAnual, carregarPrecos, descontoAnual, precoAnual, precoVigente, tabelaDeMapa } = await import('../src/lib/precos.ts')
 const banco = r => ({ from: () => ({ select: () => ({ in: async () => { if (r instanceof Error) throw r; return r } }) }) })
 const PLANOS = ['start', 'pro', 'elite']
 
@@ -19,4 +19,14 @@ test('anual: o painel continua mandando no desconto', async () => {
   const p = (ativo, pct) => carregarDescontoAnual(banco({ data: [{ key: 'desconto_anual_ativo', value: ativo }, { key: 'desconto_anual_percent', value: pct }] }))
   assert.equal(await p('true', '20'), 20); assert.equal(await p('false', '20'), 0); assert.equal(await p('1', '90'), 50); assert.equal(await p('true', 'x'), 0)
   assert.equal(await carregarDescontoAnual(banco({ data: [] })), 0)
+})
+
+test('renovação: avisa o preço novo só a quem pagou outro valor', () => {
+  const p = { plano: 'pro', inicio: '2026-12-22T12:00:00Z', fim: '2027-01-21T12:00:00Z' }
+  assert.match(avisoPrecoNovo(PRECOS_PADRAO, 20, { ...p, valor: 14.99 }), /R\$ 14,99 .* R\$ 17,99 por mês/)
+  assert.equal(avisoPrecoNovo(PRECOS_PADRAO, 20, { ...p, valor: 17.99 }), null)
+  assert.equal(avisoPrecoNovo(PRECOS_PADRAO, 20, { ...p, valor: 0 }), null)
+  const ano = { ...p, fim: '2027-12-22T12:00:00Z' }
+  assert.match(avisoPrecoNovo(PRECOS_PADRAO, 20, { ...ano, valor: 143.9 }), /R\$ 172,70 por ano/)
+  assert.equal(avisoPrecoNovo(PRECOS_PADRAO, 20, { ...ano, valor: 172.7 }), null)
 })

@@ -3,6 +3,7 @@
 // Junto vai o e-mail de boas-vindas de quem preencheu o formulário do Desafio (tipo desafio_boas_vindas; a Central devolve o tipo).
 // { provarLeads: true } testa a gravação no banco e apaga o teste. { apagarLead: email } apaga um contato (pedido de exclusão).
 // { precos: 'novos' } põe no painel os preços de 30/12/2026; { precos: 'volta' } repõe os anteriores.
+// { provarAvisoRenovacao: true } manda a carta de renovação com preço novo só ao administrador.
 // { conferirComentarios: 40 } lista os comentários que menos combinam com a questão; { corrigirComentario: { exame, numero, comeca, novo } } troca um.
 // { para, envio } ou { para, erro } anota o que aconteceu com uma carta.
 import { NextRequest, NextResponse } from 'next/server'
@@ -10,6 +11,7 @@ import { supervisorAutorizado } from '@/lib/cronAuth'
 import { AVISO_ENVIO, anotarAviso, avisosAMandar, cartaAviso } from '@/lib/avisoGabarito'
 import { BOAS_VINDAS, anotarBoasVindas, apagarLead, cartaBoasVindas, leadsSemBoasVindas, provarLeads } from '@/lib/leadsDesafio'
 import { conferirComentarios, corrigirComentario } from '@/lib/comentarios'
+import { provarAvisoRenovacao } from '@/lib/tocaRun'
 import { trocarPrecos } from '@/lib/trocaPrecos'
 import { anotarEnvio, cartaDoTreino, enviadosHoje, faltaMandar, lerPessoas, limparEmail, linkSaida, vagasHoje } from '@/lib/treinoEmail'
 
@@ -19,7 +21,7 @@ const POR_VEZ = 5
 
 export async function POST(req: NextRequest) {
   if (!supervisorAutorizado(req)) return NextResponse.json({ error: 'Não autorizado' }, { status: 401 })
-  const b = (await req.json().catch(() => null)) as { contar?: boolean; para?: unknown; tipo?: unknown; envio?: unknown; erro?: unknown; provarLeads?: boolean; apagarLead?: unknown; precos?: unknown; conferirComentarios?: unknown; corrigirComentario?: Record<string, unknown> } | null
+  const b = (await req.json().catch(() => null)) as { contar?: boolean; para?: unknown; tipo?: unknown; envio?: unknown; erro?: unknown; provarLeads?: boolean; provarAvisoRenovacao?: boolean; apagarLead?: unknown; precos?: unknown; conferirComentarios?: unknown; corrigirComentario?: Record<string, unknown> } | null
   try {
     if (b?.precos !== undefined) {
       const r = await trocarPrecos(b.precos)
@@ -30,6 +32,7 @@ export async function POST(req: NextRequest) {
       const r = await corrigirComentario(b.corrigirComentario)
       return NextResponse.json(r || { error: 'pedido inválido' }, { status: r ? 200 : 400 })
     }
+    if (b?.provarAvisoRenovacao === true) return NextResponse.json(await provarAvisoRenovacao())
     if (b?.provarLeads === true) return NextResponse.json(await provarLeads())
     if (b?.apagarLead !== undefined) {
       const email = limparEmail(b.apagarLead)
