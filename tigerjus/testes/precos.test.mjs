@@ -7,13 +7,13 @@ const PLANOS = ['start', 'pro', 'elite']
 
 test('preço único: com o painel fora do ar, a tela mostra o mesmo preço definido', async () => {
   for (const t of [tabelaDeMapa({}), await carregarPrecos(banco(new Error('fora'))), await carregarPrecos(banco({ data: null, error: {} }))])
-    assert.deepEqual(PLANOS.map(p => brl(precoVigente(t, p))), ['9,99', '14,99', '39,99'])
+    assert.deepEqual(PLANOS.map(p => brl(precoVigente(t, p))), ['12,99', '17,99', '43,99'])
 })
 test('anual: antes do painel carregar vale o mesmo desconto, na tela e na cobrança', async () => {
   assert.equal(descontoAnual({}), DESCONTO_ANUAL_PADRAO)
   assert.equal(await carregarDescontoAnual(banco(new Error('fora'))), DESCONTO_ANUAL_PADRAO)
   assert.equal(await carregarDescontoAnual(banco({ data: null, error: {} })), DESCONTO_ANUAL_PADRAO)
-  assert.deepEqual(PLANOS.map(p => brl(precoAnual(PRECOS_PADRAO.lancamento[p], descontoAnual({})))), ['95,90', '143,90', '383,90'])
+  assert.deepEqual(PLANOS.map(p => brl(precoAnual(PRECOS_PADRAO.lancamento[p], descontoAnual({})))), ['124,70', '172,70', '422,30'])
 })
 test('anual: o painel continua mandando no desconto', async () => {
   const p = (ativo, pct) => carregarDescontoAnual(banco({ data: [{ key: 'desconto_anual_ativo', value: ativo }, { key: 'desconto_anual_percent', value: pct }] }))

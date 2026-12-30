@@ -22,13 +22,13 @@ export type TabelaPrecos = {
 }
 
 export const PRECOS_PADRAO: TabelaPrecos = {
-  lancamentoAtivo: true,
-  normal: { start: 19.99, pro: 29.99, elite: 89.90 },
-  lancamento: { start: 9.99, pro: 14.99, elite: 39.99 },
+  lancamentoAtivo: false,
+  normal: { start: 12.99, pro: 17.99, elite: 43.99 },
+  lancamento: { start: 12.99, pro: 17.99, elite: 43.99 },
 }
 
 // Desconto do anual em vigor. Vale na tela enquanto o painel não responde e na cobrança se a leitura falhar:
-// sem isto, a primeira pintura mostrava o anual cheio (R$ 119,88) e trocava para o valor certo (R$ 95,90).
+// sem isto, a primeira pintura mostrava o anual cheio e trocava para o valor certo.
 export const DESCONTO_ANUAL_PADRAO = 20
 
 /** Chaves em app_settings. */

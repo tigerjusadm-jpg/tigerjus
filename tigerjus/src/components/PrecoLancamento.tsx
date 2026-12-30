@@ -1,6 +1,6 @@
 // Exibição padrão de preço dos planos pagos (landing, planos, checkout, upgrade e
 // carteira). Durante o lançamento: selo no topo, preço normal pequeno e riscado em
-// vermelho ("de R$ 19,99") e o preço de lançamento grande ("por R$ 9,99/mês").
+// vermelho ("de R$ X") e o preço de lançamento grande ("por R$ Y/mês").
 // Com o lançamento desligado no painel, mostra só o preço normal, sem selo.
 import type { CSSProperties } from 'react'
 import { brl, emLancamento, precoAnual, precoNormal, precoVigente, type TabelaPrecos } from '@/lib/precos'
@@ -16,7 +16,7 @@ export function SeloLancamento({ largura = 190, style }: { largura?: number; sty
   )
 }
 
-/** "de R$ 19,99" com risco vermelho por cima. */
+/** "de R$ X" com risco vermelho por cima. */
 export function PrecoRiscado({ valor, tamanho = 16, oQue = 'preço normal' }: { valor: string; tamanho?: number; oQue?: string }) {
   return (
     <div className="tj-preco-de" style={{ fontSize: tamanho, color: 'var(--text-muted, #a8a8a8)', fontWeight: 600, lineHeight: 1.3 }}>
